@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+# nooit je eigen data of tokens committen
+*.fit
+*.fit.gz
+garmin_tokens/
+ledger.db

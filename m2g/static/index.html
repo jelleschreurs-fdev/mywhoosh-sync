@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyWhoosh naar Garmin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #EEF2F6;
+  --surface: #FFFFFF;
+  --ink: #15232E;
+  --muted: #5B6B78;
+  --line: #D5DDE5;
+  --lane: #F6F8FB;
+  --sync: #1F56D6;        /* nieuw / actie */
+  --sync-soft: #E3EBFC;
+  --ok: #217A54;          /* staat al in Garmin */
+  --ok-soft: #DFF2E8;
+  --warn: #A3640B;        /* aandacht */
+  --warn-soft: #FBEFD9;
+  --bad: #B42318;
+  --bad-soft: #FBE4E1;
+  --quiet: #8796A3;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--sync); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+header {
+  display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end;
+  justify-content: space-between;
+  padding: 24px 24px 16px; max-width: 1240px; margin: 0 auto;
+}
+h1 {
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+  font-weight: 700; font-size: 1.75rem; line-height: 1.1; margin: 0; letter-spacing: -0.01em;
+}
+.sub { color: var(--muted); margin: 4px 0 0; font-size: 0.95rem; }
+
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.field { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.field input {
+  padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-s);
+  background: var(--surface); color: var(--ink); min-height: 40px;
+}
+.btn {
+  min-height: 40px; padding: 8px 16px; border-radius: var(--radius-s); cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); font-weight: 500;
+}
+.btn:hover { border-color: var(--quiet); }
+.btn.primary { background: var(--sync); border-color: var(--sync); color: #fff; font-weight: 600; }
+.btn.primary:hover { background: #1747B5; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.link { border: 0; background: none; color: var(--sync); padding: 4px 6px; min-height: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+.conn {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 40px;
+  border-radius: var(--radius-s); background: var(--surface); border: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--quiet); flex: none; }
+.conn.on .dot { background: var(--ok); }
+.conn.csv .dot { background: var(--warn); }
+
+main { max-width: 1240px; margin: 0 auto; padding: 0 24px 120px; }
+
+.notice {
+  border-radius: var(--radius-m); padding: 12px 16px; margin: 0 0 16px;
+  background: var(--warn-soft); color: #5E3A05; font-size: 0.95rem;
+}
+.notice.bad { background: var(--bad-soft); color: #6B140D; }
+.notice p { margin: 0; }
+.notice p + p { margin-top: 4px; }
+
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; min-height: 36px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  cursor: pointer; font-size: 0.9rem;
+}
+.chip[aria-pressed="false"] { opacity: .55; }
+.chip b { font-weight: 600; }
+.chip .sw { width: 10px; height: 10px; border-radius: 3px; }
+
+/* De vergelijking: twee banen met een verbinding ertussen */
+.board { background: var(--surface); border-radius: var(--radius-m); border: 1px solid var(--line); overflow: hidden; }
+.head, .row {
+  display: grid;
+  grid-template-columns: 44px 112px minmax(0, 1fr) 56px minmax(0, 1fr) 190px;
+  align-items: stretch;
+}
+.head {
+  font-size: 0.82rem; color: var(--muted); border-bottom: 1px solid var(--line);
+  background: var(--surface); position: sticky; top: 0; z-index: 1;
+}
+.head > div { padding: 10px 12px; }
+.head .lane-h { background: var(--lane); }
+.row { border-bottom: 1px solid var(--line); min-height: 64px; }
+.row:last-child { border-bottom: 0; }
+.row > div { padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.row .sel { align-items: center; }
+.row .sel input { width: 18px; height: 18px; accent-color: var(--sync); }
+.when b { font-weight: 600; }
+.when span { color: var(--muted); font-size: 0.88rem; }
+.lane { background: var(--lane); }
+.lane .t { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lane .src { color: var(--muted); font-weight: 400; font-size: 0.88rem; margin-left: 4px; }
+.lane .m.shift { color: var(--ok); }
+.lane .m { color: var(--muted); font-size: 0.88rem; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.lane.empty { color: var(--quiet); font-size: 0.9rem; }
+.badge { display: inline-block; font-size: 0.78rem; padding: 1px 8px; border-radius: 999px; background: var(--warn-soft); color: #5E3A05; margin-top: 4px; width: fit-content; }
+
+.link-cell { align-items: center; position: relative; }
+.link-cell::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px;
+  background: transparent;
+}
+.row[data-match] .link-cell::before { background: var(--ok); }
+.row[data-match="overlap"] .link-cell::before { background: repeating-linear-gradient(90deg, var(--ok) 0 6px, transparent 6px 10px); }
+.link-cell .knot {
+  position: relative; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8rem; font-weight: 600;
+  background: var(--surface); border: 2px solid var(--line); color: var(--quiet);
+}
+.row[data-match] .knot { border-color: var(--ok); color: var(--ok); }
+
+.state { gap: 4px; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.92rem; }
+.pill .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.state .why { color: var(--muted); font-size: 0.82rem; }
+.state .acts { display: flex; gap: 2px; flex-wrap: wrap; margin-left: -6px; }
+.state .acts .btn.link { font-size: 0.85rem; color: var(--muted); }
+.state .acts .btn.link:hover { color: var(--sync); }
+
+.s-new .sw { background: var(--sync); }
+.s-in_garmin .sw, .s-done .sw { background: var(--ok); }
+.s-exported .sw, .s-garmin_device .sw { background: var(--warn); }
+.s-failed .sw { background: var(--bad); }
+.s-ignored .sw, .s-garmin_only .sw { background: var(--quiet); }
+.row.s-ignored .lane, .row.s-ignored .when { opacity: .55; }
+
+.empty-state { padding: 48px 24px; text-align: center; color: var(--muted); }
+.empty-state h2 { color: var(--ink); font-size: 1.15rem; margin: 0 0 6px; }
+.empty-state p { margin: 0 auto; max-width: 56ch; }
+
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface);
+  border-top: 1px solid var(--line); padding: 12px 24px; z-index: 5;
+}
+.bar .in { max-width: 1240px; margin: 0 auto; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.bar .msg { color: var(--muted); }
+.bar .msg b { color: var(--ink); }
+
+dialog { border: 0; border-radius: var(--radius-m); padding: 0; width: min(520px, calc(100vw - 32px)); color: var(--ink); }
+dialog::backdrop { background: rgba(21, 35, 46, .45); }
+.dlg { padding: 24px; display: grid; gap: 16px; }
+.dlg h2 { margin: 0; font-size: 1.25rem; font-family: "Barlow Semi Condensed", sans-serif; }
+.dlg p { margin: 0; color: var(--muted); }
+.dlg .field input { width: 100%; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.tab { border: 0; background: none; padding: 8px 12px; cursor: pointer; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 500; }
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--sync); }
+.dlg .row-btns { display: flex; gap: 8px; justify-content: end; flex-wrap: wrap; }
+.err { color: var(--bad); font-size: 0.92rem; }
+ol.steps { margin: 0; padding-left: 20px; color: var(--muted); }
+ol.steps li + li { margin-top: 4px; }
+
+.toast {
+  position: fixed; right: 24px; bottom: 84px; background: var(--ink); color: #fff;
+  padding: 12px 16px; border-radius: var(--radius-s); max-width: 420px; z-index: 10;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 900px) {
+  .head { display: none; }
+  .row { grid-template-columns: 44px 1fr; grid-template-areas: "sel when" "sel mine" "sel link" "sel theirs" "sel state"; }
+  .row .sel { grid-area: sel; }
+  .row .when { grid-area: when; padding-bottom: 4px; }
+  .row .mine { grid-area: mine; border-radius: var(--radius-s); margin: 0 12px 0 0; }
+  .row .link-cell { grid-area: link; min-height: 28px; padding: 0; align-items: flex-start; padding-left: 16px; }
+  .row .link-cell::before { left: 28px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; }
+  .row[data-match="overlap"] .link-cell::before { background: repeating-linear-gradient(180deg, var(--ok) 0 6px, transparent 6px 10px); }
+  .row .theirs { grid-area: theirs; border-radius: var(--radius-s); margin: 0 12px 0 0; }
+  .row .state { grid-area: state; }
+  header { padding: 16px; } main { padding: 0 16px 120px; } .bar { padding: 10px 16px; }
+  .row .sel { align-items: flex-start; justify-content: flex-start; padding-top: 14px; }
+  .bar .in { flex-wrap: nowrap; gap: 8px; }
+  .bar .msg { font-size: 0.9rem; }
+  #select-new { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .row { transition: background-color .15s; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MyWhoosh naar Garmin</h1>
+    <p class="sub">Leg je ritten naast Garmin Connect en kies zelf wat er geüpload wordt.</p>
+  </div>
+  <div class="controls">
+    <label class="field">Van <input type="date" id="from"></label>
+    <label class="field">Tot en met <input type="date" id="to"></label>
+    <button class="btn" id="scan">Ritten ophalen</button>
+    <button class="conn" id="conn" type="button"><span class="dot"></span><span id="conn-label">Garmin niet gekoppeld</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="notices"></div>
+  <div class="filters" id="filters" role="group" aria-label="Filter op status"></div>
+  <section class="board" aria-live="polite">
+    <div class="head" role="row">
+      <div></div><div>Datum</div><div class="lane-h">Jouw rit</div><div></div><div class="lane-h">In Garmin Connect</div><div>Status</div>
+    </div>
+    <div id="rows"><div class="empty-state"><p>Ritten worden gelezen. De eerste keer duurt dit langer, daarna onthoudt de tool wat hij al las.</p></div></div>
+  </section>
+</main>
+
+<div class="bar">
+  <div class="in">
+    <span class="msg" id="bar-msg">Niets geselecteerd</span>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="select-new">Selecteer alle nieuwe</button>
+      <button class="btn primary" id="go" disabled>Uploaden naar Garmin</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" class="dlg" id="dlg-form">
+    <h2>Garmin Connect koppelen</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" aria-selected="true" data-tab="login">Inloggen</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="csv">Zonder inloggen (CSV)</button>
+    </div>
+    <div data-panel="login" class="dlg" style="padding:0">
+      <p>Rechtstreeks uploaden. Garmin wijzigde zijn login in 2026, dus dit kan geweigerd worden. Je gegevens gaan enkel naar Garmin; de tool bewaart alleen het token op deze computer.</p>
+      <label class="field">E-mail <input type="email" id="email" autocomplete="username"></label>
+      <label class="field">Wachtwoord <input type="password" id="pw" autocomplete="current-password"></label>
+      <label class="field" id="mfa-wrap" hidden>Code uit je authenticator of e-mail <input id="mfa" inputmode="numeric" autocomplete="one-time-code"></label>
+    </div>
+    <div data-panel="csv" class="dlg" style="padding:0" hidden>
+      <p>Werkt altijd. Je vergelijkt met een export uit Garmin Connect en importeert nieuwe ritten zelf.</p>
+      <ol class="steps">
+        <li>Open Garmin Connect op het web, ga naar Activiteiten en kies Exporteer CSV.</li>
+        <li>Kies dat bestand hieronder.</li>
+        <li>Nieuwe ritten worden klaargezet in een map. Importeer ze via Garmin Connect, Importeer gegevens.</li>
+      </ol>
+      <label class="field">Garmin-export (.csv) <input type="file" id="csv" accept=".csv,text/csv"></label>
+    </div>
+    <p class="err" id="dlg-err" hidden></p>
+    <div class="row-btns">
+      <button class="btn" value="cancel">Annuleren</button>
+      <button class="btn primary" id="dlg-ok" type="button">Inloggen</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const STATES = {
+  new:           { label: "Nieuw", why: "Nog niet in Garmin" },
+  failed:        { label: "Mislukt", why: "Selecteer om opnieuw te proberen" },
+  exported:      { label: "Klaargezet", why: "Nog zelf importeren in Garmin" },
+  in_garmin:     { label: "Staat al in Garmin", why: "Wordt niet opnieuw geüpload" },
+  done:          { label: "Geüpload", why: "" },
+  garmin_device: { label: "Van je Garmin-toestel", why: "Komt al uit Garmin" },
+  ignored:       { label: "Genegeerd", why: "" },
+  garmin_only:   { label: "Alleen in Garmin", why: "Geen lokale rit gevonden" },
+};
+const ORDER = ["new", "failed", "exported", "in_garmin", "done", "garmin_device", "garmin_only", "ignored"];
+let plan = null, selected = new Set(), hidden = new Set(["ignored"]);
+
+function iso(d) { return d.toISOString().slice(0, 10); }
+const today = new Date();
+$("#from").value = iso(new Date(today.getFullYear(), today.getMonth(), 1, 12));
+$("#to").value = iso(today);
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { "X-M2G": "1", ...(opts.headers || {}) } });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Fout ${r.status}`);
+  return j;
+}
+
+function fmtDur(s) {
+  if (!s) return null;
+  s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+  return h ? `${h} u ${String(m).padStart(2, "0")}` : `${m} min`;
+}
+const fmtKm = m => m ? `${(m / 1000).toLocaleString("nl-BE", { maximumFractionDigits: 1 })} km` : null;
+const fmtW = w => w ? `${Math.round(w)} W` : null;
+const fmtHr = h => h ? `${Math.round(h)} bpm` : null;
+const SOURCE = { mywhoosh: "uit MyWhoosh", archive: "uit archief", inbox: "uit inbox" };
+const SPORT = { 1: "Loopsessie", 2: "Fietsrit", 5: "Zwemsessie", 11: "Wandeling", running: "Loopsessie", cycling: "Fietsrit", swimming: "Zwemsessie", walking: "Wandeling" };
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+function metrics(o) {
+  return [fmtDur(o.duration_s), fmtKm(o.distance_m), fmtW(o.avg_power), fmtHr(o.avg_hr)]
+    .filter(Boolean).map(x => `<span class="num">${x}</span>`).join("");
+}
+
+function render() {
+  if (!plan) return;
+  // verbinding
+  const c = $("#conn");
+  c.classList.toggle("on", plan.backend === "garmin" && plan.garmin_connected);
+  c.classList.toggle("csv", plan.backend === "csv" && plan.garmin_connected);
+  $("#conn-label").textContent = plan.backend === "garmin" && plan.garmin_connected ? "Gekoppeld met Garmin"
+    : plan.backend === "csv" && plan.garmin_connected ? "Vergelijking via CSV" : "Garmin niet gekoppeld";
+  $("#go").textContent = plan.can_upload ? "Uploaden naar Garmin" : "Klaarzetten voor import";
+
+  // meldingen
+  const n = [];
+  if (!plan.garmin_connected) n.push(`<div class="notice"><p><b>Nog geen vergelijking met Garmin.</b> Zonder koppeling kan de tool niet zien wat er al in Garmin staat. <button class="btn link" data-open-dlg>Garmin koppelen</button></p></div>`);
+  if (plan.garmin_error) n.push(`<div class="notice bad"><p><b>Garmin gaf een fout bij het ophalen.</b> ${esc(plan.garmin_error)}</p><p>Koppel opnieuw of gebruik de CSV-vergelijking.</p></div>`);
+  const miss = plan.rows.filter(r => r.avg_power_missing && ["new", "failed", "exported"].includes(r.state)).length;
+  if (miss) n.push(`<div class="notice"><p>Bij <b class="num">${miss}</b> ${miss === 1 ? "nieuwe rit" : "nieuwe ritten"} ontbreekt het gemiddeld vermogen in het bestand. De tool vult dat aan voor de upload, zodat Garmin het correct toont.</p></div>`);
+  if (!plan.mywhoosh_dir) n.push(`<div class="notice"><p><b>MyWhoosh-map niet gevonden op deze computer.</b> Oudere ritten kan je toevoegen via de inbox: <span class="num">${esc(plan.home)}/inbox</span></p></div>`);
+  $("#notices").innerHTML = n.join("");
+
+  // filters
+  const counts = {};
+  plan.rows.forEach(r => counts[r.state] = (counts[r.state] || 0) + 1);
+  $("#filters").innerHTML = ORDER.filter(s => counts[s]).map(s =>
+    `<button class="chip s-${s}" data-filter="${s}" aria-pressed="${!hidden.has(s)}"><span class="sw"></span>${STATES[s].label} <b class="num">${counts[s]}</b></button>`).join("");
+
+  // rijen
+  const rows = plan.rows.filter(r => !hidden.has(r.state));
+  if (!plan.rows.length) {
+    $("#rows").innerHTML = `<div class="empty-state"><h2>Geen ritten in deze periode</h2><p>Rijd een rit in MyWhoosh, of zet oudere FIT-bestanden in de inbox (bijvoorbeeld uit je Strava-archief) en haal de ritten opnieuw op.</p></div>`;
+  } else if (!rows.length) {
+    $("#rows").innerHTML = `<div class="empty-state"><p>Alle ritten zijn weggefilterd. Zet een statusfilter hierboven terug aan.</p></div>`;
+  } else {
+    $("#rows").innerHTML = rows.map(rowHtml).join("");
+  }
+  updateBar();
+}
+
+function rowHtml(r) {
+  const d = new Date(r.start);
+  const date = d.toLocaleDateString("nl-BE", { weekday: "short", day: "numeric", month: "short" });
+  const time = d.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+  const selectable = ["new", "failed", "exported"].includes(r.state);
+  const st = STATES[r.state];
+  const mine = r.kind === "local"
+    ? `<div class="lane mine"><span class="t">${SPORT[r.sport] || "Activiteit"} <span class="src">${SOURCE[r.source] || ""}</span></span><span class="m">${metrics(r)}</span></div>`
+    : `<div class="lane mine empty">Geen lokale rit</div>`;
+  const g = r.garmin;
+  const theirs = g
+    ? `<div class="lane theirs"><span class="t">${esc(g.name || g.type || "Activiteit")}</span><span class="m">${metrics(g)}</span>${r.kind === "local" ? `<span class="m shift">${shift(r.start, g.start, r.match)}</span>` : ""}</div>`
+    : `<div class="lane theirs empty">${plan.garmin_connected ? "Niet gevonden" : "Onbekend"}</div>`;
+  const knotTitle = r.match === "exact" ? "Zelfde starttijd" : r.match === "overlap" ? "Overlapt in tijd" : "Geen overeenkomst";
+  const acts = [];
+  if (r.kind === "local") {
+    if (["new", "failed", "exported"].includes(r.state)) acts.push(`<button class="btn link" data-mark="ignore" data-key="${r.key}">Negeren</button>`);
+    if (r.state === "exported") acts.push(`<button class="btn link" data-mark="uploaded" data-key="${r.key}">Ik heb hem geïmporteerd</button>`);
+    if (["ignored", "done", "failed", "exported"].includes(r.state) && r.ledger) acts.push(`<button class="btn link" data-mark="reset" data-key="${r.key}">Terugzetten</button>`);
+  }
+  const why = r.ledger?.detail && ["failed", "exported"].includes(r.state) ? r.ledger.detail : st.why;
+  return `<div class="row s-${r.state}" ${r.match ? `data-match="${r.match}"` : ""}>
+    <div class="sel">${selectable ? `<input type="checkbox" data-key="${r.key}" ${selected.has(r.key) ? "checked" : ""} aria-label="Selecteer rit van ${date} ${time}">` : ""}</div>
+    <div class="when"><b>${date}</b><span class="num">${time}</span></div>
+    ${mine}
+    <div class="link-cell" title="${knotTitle}">${r.match ? `<span class="knot" aria-label="${knotTitle}">=</span>` : ""}</div>
+    ${theirs}
+    <div class="state"><span class="pill s-${r.state}"><span class="sw"></span>${st.label}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}${acts.length ? `<span class="acts">${acts.join("")}</span>` : ""}</div>
+  </div>`;
+}
+
+function shift(a, b, kind) {
+  const d = Math.round((new Date(b) - new Date(a)) / 60000);
+  const t = d === 0 ? "Zelfde starttijd" : `Start ${Math.abs(d)} min ${d > 0 ? "later" : "vroeger"}`;
+  return kind === "overlap" ? `${t}, overlapt in tijd` : t;
+}
+
+function updateBar() {
+  const n = selected.size;
+  $("#bar-msg").innerHTML = n ? `<b class="num">${n}</b> ${n === 1 ? "rit" : "ritten"} geselecteerd` : "Niets geselecteerd";
+  $("#go").disabled = !n;
+}
+
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), 5000);
+}
+
+async function load() {
+  $("#scan").disabled = true; $("#scan").textContent = "Ophalen…";
+  try {
+    plan = await api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`);
+    const valid = new Set(plan.rows.filter(r => ["new", "failed", "exported"].includes(r.state)).map(r => r.key));
+    selected = new Set([...selected].filter(k => valid.has(k)));
+    render();
+  } catch (e) { toast(e.message); }
+  finally { $("#scan").disabled = false; $("#scan").textContent = "Ritten ophalen"; }
+}
+
+document.addEventListener("click", async e => {
+  const f = e.target.closest("[data-filter]");
+  if (f) { const s = f.dataset.filter; hidden.has(s) ? hidden.delete(s) : hidden.add(s); render(); return; }
+  const m = e.target.closest("[data-mark]");
+  if (m) { await api("/api/mark", { method: "POST", body: JSON.stringify({ key: m.dataset.key, action: m.dataset.mark }) }); selected.delete(m.dataset.key); load(); return; }
+  if (e.target.closest("[data-open-dlg]") || e.target.closest("#conn")) openDlg();
+});
+document.addEventListener("change", e => {
+  if (e.target.matches("input[type=checkbox][data-key]")) {
+    e.target.checked ? selected.add(e.target.dataset.key) : selected.delete(e.target.dataset.key); updateBar();
+  }
+});
+$("#scan").onclick = load;
+$("#select-new").onclick = () => {
+  plan?.rows.filter(r => r.state === "new").forEach(r => selected.add(r.key)); render();
+};
+$("#go").onclick = async () => {
+  const n = selected.size;
+  const verb = plan.can_upload ? "uploaden naar Garmin Connect" : "klaarzetten voor import";
+  if (!confirm(`${n} ${n === 1 ? "rit" : "ritten"} ${verb}? De tool controleert vlak voor de upload nog eens op duplicaten.`)) return;
+  $("#go").disabled = true; $("#go").textContent = plan.can_upload ? "Bezig met uploaden…" : "Bezig…";
+  try {
+    const { results } = await api("/api/execute", { method: "POST", body: JSON.stringify({ keys: [...selected], from: $("#from").value, to: $("#to").value }) });
+    const c = s => results.filter(r => r.status === s).length;
+    const parts = [];
+    if (c("uploaded")) parts.push(`${c("uploaded")} geüpload`);
+    if (c("exported")) parts.push(`${c("exported")} klaargezet in ${plan.home}/to_upload`);
+    if (c("duplicate") + c("in_garmin")) parts.push(`${c("duplicate") + c("in_garmin")} stonden al in Garmin`);
+    if (c("failed")) parts.push(`${c("failed")} mislukt`);
+    toast(parts.join(", ") || "Niets gedaan.");
+    selected.clear();
+  } catch (e) { toast(e.message); }
+  await load();
+};
+
+// koppel-dialoog
+let tab = "login", mfaStep = false;
+function openDlg() { $("#dlg-err").hidden = true; $("#dlg").showModal(); }
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  tab = t.dataset.tab;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
+  $("#dlg-ok").textContent = tab === "login" ? (mfaStep ? "Code bevestigen" : "Inloggen") : "CSV gebruiken";
+});
+$("#dlg-ok").onclick = async () => {
+  const err = $("#dlg-err"); err.hidden = true; $("#dlg-ok").disabled = true;
+  try {
+    if (tab === "csv") {
+      const f = $("#csv").files[0]; if (!f) throw new Error("Kies eerst het CSV-bestand uit Garmin Connect.");
+      await api("/api/csv", { method: "POST", body: await f.text() });
+    } else if (mfaStep) {
+      await api("/api/mfa", { method: "POST", body: JSON.stringify({ code: $("#mfa").value.trim() }) });
+    } else {
+      const r = await api("/api/login", { method: "POST", body: JSON.stringify({ email: $("#email").value, password: $("#pw").value }) });
+      if (r.status === "needs_mfa") {
+        mfaStep = true; $("#mfa-wrap").hidden = false; $("#mfa").focus(); $("#dlg-ok").textContent = "Code bevestigen"; return;
+      }
+    }
+    $("#pw").value = ""; mfaStep = false; $("#mfa-wrap").hidden = true;
+    $("#dlg").close(); toast("Garmin gekoppeld."); load();
+  } catch (e) {
+    err.textContent = /429/.test(e.message)
+      ? "Garmin blokkeert de login (429). Probeer later opnieuw of gebruik Zonder inloggen (CSV)."
+      : e.message;
+    err.hidden = false;
+  } finally { $("#dlg-ok").disabled = false; }
+};
+
+load();
+</script>
+</body>
+</html>

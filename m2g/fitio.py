@@ -1,0 +1,124 @@
+"""FIT lezen, samenvatten en opschonen.
+
+clean_fit() is gebaseerd op MyWhoosh2Garmin (JayQueue, GPL-3.0), dat op zijn beurt
+mw2gc (embeddedc) als voorbeeld gebruikte.
+"""
+import gzip
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fit_tool.fit_file import FitFile
+from fit_tool.fit_file_builder import FitFileBuilder
+from fit_tool.profile.messages.file_id_message import FileIdMessage
+from fit_tool.profile.messages.record_message import RecordMessage, RecordTemperatureField
+from fit_tool.profile.messages.session_message import SessionMessage
+
+FIT_EPOCH = 631065600  # 1989-12-31T00:00:00Z
+GARMIN_MANUFACTURER = 1
+
+
+def read_fit(path: Path) -> FitFile:
+    data = path.read_bytes()
+    if path.name.lower().endswith(".gz"):
+        data = gzip.decompress(data)
+    return FitFile.from_bytes(data)
+
+
+def to_dt(v):
+    if v is None:
+        return None
+    if v > 1e12:  # ms sinds unix-epoch (fit_tool)
+        return datetime.fromtimestamp(v / 1000, timezone.utc)
+    if v > 1e9:   # s sinds unix-epoch
+        return datetime.fromtimestamp(v, timezone.utc)
+    return datetime.fromtimestamp(v + FIT_EPOCH, timezone.utc)
+
+
+def _enum(v):
+    return getattr(v, "name", v)
+
+
+def summarize(fit: FitFile) -> dict:
+    """Kerngegevens van een rit. Ontbrekende sessiewaarden worden uit de records berekend."""
+    s = {"start": None, "manufacturer": None, "sport": None, "duration_s": None,
+         "distance_m": None, "avg_power": None, "avg_hr": None}
+    pwr, hr, first_ts, last_ts, last_dist = [], [], None, None, None
+    for r in fit.records:
+        m = r.message
+        if isinstance(m, FileIdMessage):
+            s["manufacturer"] = m.manufacturer
+            s["start"] = s["start"] or to_dt(m.time_created)
+        elif isinstance(m, RecordMessage):
+            ts = to_dt(m.timestamp)
+            if ts:
+                first_ts = first_ts or ts
+                last_ts = ts
+            if m.power is not None:
+                pwr.append(m.power)
+            if m.heart_rate is not None:
+                hr.append(m.heart_rate)
+            if m.distance is not None:
+                last_dist = m.distance
+        elif isinstance(m, SessionMessage):
+            s["start"] = to_dt(m.start_time) or s["start"]
+            s["sport"] = _enum(m.sport)
+            s["duration_s"] = m.total_elapsed_time
+            s["distance_m"] = m.total_distance
+            s["avg_power"] = m.avg_power or None
+            s["avg_hr"] = m.avg_heart_rate or None
+    if s["start"] is None:
+        s["start"] = first_ts
+    if not s["duration_s"] and first_ts and last_ts:
+        s["duration_s"] = (last_ts - first_ts).total_seconds()
+    if not s["distance_m"]:
+        s["distance_m"] = last_dist
+    if not s["avg_power"] and pwr:
+        s["avg_power"] = sum(pwr) / len(pwr)
+    if not s["avg_hr"] and hr:
+        s["avg_hr"] = sum(hr) / len(hr)
+    s["avg_power_missing"] = bool(pwr) and not any(
+        isinstance(r.message, SessionMessage) and r.message.avg_power for r in fit.records)
+    return s
+
+
+def clean_fit(fit: FitFile, out: Path) -> None:
+    """Temperatuur verwijderen en ontbrekende gemiddelden (vermogen, HR, cadans) invullen."""
+    b = FitFileBuilder()
+    cad, pwr, hr = [], [], []
+    avg = lambda v: sum(v) / len(v) if v else 0
+    for r in fit.records:
+        m = r.message
+        if isinstance(m, RecordMessage):
+            m.remove_field(RecordTemperatureField.ID)
+            cad.append(m.cadence or 0)
+            pwr.append(m.power or 0)
+            hr.append(m.heart_rate or 0)
+        elif isinstance(m, SessionMessage):
+            fills = {"avg_cadence": avg(cad), "avg_power": avg(pwr), "avg_heart_rate": avg(hr)}
+            missing = {k: round(v) for k, v in fills.items() if not getattr(m, k) and v}
+            if missing:
+                m = _rebuild_session(m)  # origineel heeft die velden soms niet gedefinieerd
+                for k, v in missing.items():
+                    setattr(m, k, v)
+            cad, pwr, hr = [], [], []
+        b.add(m)
+    b.build().to_file(str(out))
+
+
+def _rebuild_session(old: SessionMessage) -> SessionMessage:
+    """Nieuw sessiebericht met alle profielvelden, waarden overgenomen van het origineel."""
+    new = SessionMessage()
+    for f in old.fields:
+        if f.is_valid() and f.name and hasattr(new, f.name):
+            try:
+                setattr(new, f.name, getattr(old, f.name))
+            except Exception:
+                pass
+    return new
+
+
+def write_plain(path: Path, out: Path) -> None:
+    data = path.read_bytes()
+    if path.name.lower().endswith(".gz"):
+        data = gzip.decompress(data)
+    out.write_bytes(data)
