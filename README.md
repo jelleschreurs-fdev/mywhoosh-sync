@@ -16,7 +16,7 @@ MyWhoosh has no Garmin Connect integration. Existing scripts upload your latest 
 
 ## Install
 
-Python 3.10+.
+Python 3.12+.
 
 ```
 pipx install git+https://github.com/<you>/mywhoosh-sync
@@ -27,17 +27,19 @@ This opens the interface at http://127.0.0.1:8787. It only listens on your own c
 
 ## Connecting Garmin
 
-Garmin changed its login in March 2026, and [garth](https://github.com/matin/garth), the library almost every Garmin tool uses, is no longer maintained. Logging in may be refused (HTTP 429). Saved tokens usually keep working.
+Reading and uploading are separate, because only reading has an official route.
 
-So there are two ways:
-
-| | Log in | Without login (CSV) |
+| | How | Official |
 |---|---|---|
-| Compare with Garmin | Live | From a CSV export |
-| Upload | Automatic | You import the prepared files yourself |
-| Reliability | Depends on Garmin | Always works |
+| **Read** what is in Garmin, verify uploads, training load, HRV, sleep, Body Battery | [Garmin Personal API](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) key you create yourself | Yes, read-only |
+| **Upload** rides | Your Garmin login via [python-garminconnect](https://github.com/cyberjunky/python-garminconnect) (`import_activity`, not re-shared to Strava) | No, can break |
+| Fallback | CSV export from Garmin Connect, files prepared in `to_upload/` for manual import | Yes |
 
-**CSV route:** in Garmin Connect on the web, go to Activities and choose *Export CSV*. Load that file in the tool. New rides are cleaned and placed in `~/.mywhoosh-sync/to_upload`. Import them via *Import Data* in Garmin Connect, then mark them as imported, or load a fresh CSV and the tool sees them.
+After every upload the tool checks Garmin again: is the ride there, and did Garmin calculate a training load? Rides that land without training load are flagged, because they don't count toward Training Status.
+
+## Body impact
+
+The top of the page shows the selected ride as a blueprint (power, cadence, heart rate, zones), this week's load against the last four weeks, and recovery (HRV, resting HR, sleep, Body Battery). Rides that are missing in Garmin are shown as an estimated addition, based on your own load per minute in Garmin. The notes describe, they don't prescribe; the 0.8–1.3 load ratio band is a common rule of thumb, not a diagnosis.
 
 ## Getting your history in
 

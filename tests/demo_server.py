@@ -45,13 +45,37 @@ ACTS = [
     # eerder geüpload: één met en één zonder trainingsbelasting
     a("5", "Fietsrit", "virtual_ride", now - timedelta(days=15), 2400, 140, 19200, load=None),
     a("6", "Fietsrit", "virtual_ride", now - timedelta(days=3), 3600, 140, 28800, load=63),
+    # oudere weken voor de chronische belasting
+    a("7", "Ochtendrit", "road_biking", now - timedelta(days=20, hours=9), 1680, 128, 10800, load=21),
+    a("8", "Lange rit", "road_biking", now - timedelta(days=22, hours=8), 12600, 142, 92000, load=212),
+    a("9", "Lopen", "running", now - timedelta(days=25, hours=10), 2700, 149, 8100, load=64),
+    a("10", "Indoorfietsen", "indoor_cycling", now - timedelta(days=19), 3300, 139, None, load=70),
+    a("11", "Ochtendrit", "road_biking", now - timedelta(days=13, hours=9), 1700, 127, 10900, load=19),
+    a("12", "Ochtendrit", "road_biking", now - timedelta(days=2, hours=9), 1650, 126, 10700, load=18),
 ]
+import math, random  # noqa: E402
+random.seed(4)
+
+
+def demo_health(d0, d1):
+    out, d, i = [], d0, 0
+    while d <= d1:
+        late = (d1 - d).days < 3
+        out.append({"date": d.isoformat(), "hrv": round(58 - (9 if late else 0) + random.uniform(-3, 3)),
+                    "hrv_low": 52, "hrv_high": 66, "hrv_status": "UNBALANCED" if late else "BALANCED",
+                    "rhr": round(49 + (4 if late else 0) + random.uniform(-1, 1)),
+                    "sleep_score": round(78 + 8 * math.sin(i / 2) - (10 if late else 0)),
+                    "sleep_s": 25200 + random.randint(-3600, 1800), "bb_max": round(82 - (20 if late else 0) + random.uniform(-5, 5))})
+        d += timedelta(days=1); i += 1
+    return out
 
 
 class Reader:
     name, label, official = "personal_api", "Garmin Personal API", True
     def connected(self): return True
     def list_activities(self, a_, b_): return ACTS
+    def health(self, d0, d1): return demo_health(d0, d1)
+    def hr_zones(self): return {"floors": [100, 120, 138, 155, 170], "max": 186}
 
 
 class DemoGarmin:

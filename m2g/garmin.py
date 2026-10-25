@@ -52,6 +52,10 @@ def activity_from_json(a):
         "avg_power": a.get("avgPower"),
         "avg_hr": a.get("averageHR"),
         "training_load": a.get("activityTrainingLoad"),
+        "aerobic_te": a.get("aerobicTrainingEffect"),
+        "anaerobic_te": a.get("anaerobicTrainingEffect"),
+        "hr_zones_s": [a.get(f"hrTimeInZone_{i}") for i in range(1, 6)]
+        if any(a.get(f"hrTimeInZone_{i}") for i in range(1, 6)) else None,
         "manufacturer": a.get("manufacturer"),
     }
 
@@ -171,6 +175,71 @@ class PersonalApiReader:
             start += limit
             time.sleep(0.3)
         return out
+
+
+    # --- lichaam: herstel en zones ---
+    def health(self, d_from, d_to):
+        """Per dag: HRV, rusthartslag, slaap, Body Battery. Ontbrekende dagen zijn normaal."""
+        days = {}
+        day = lambda d: days.setdefault(d, {"date": d})
+        a, b = d_from.isoformat(), d_to.isoformat()
+        try:
+            hrv = self._get(f"/hrv-service/hrv/daily/{a}/{b}", {}) or {}
+            for h in hrv.get("hrvSummaries", []) or []:
+                d = h.get("calendarDate")
+                if d:
+                    base = h.get("baseline") or {}
+                    day(d).update(hrv=h.get("lastNightAvg"), hrv_week=h.get("weeklyAvg"),
+                                  hrv_status=h.get("status"),
+                                  hrv_low=base.get("balancedLow"), hrv_high=base.get("balancedUpper"))
+        except PersonalApiError:
+            pass
+        start = d_from
+        while start <= d_to:  # dagoverzichten per 60 dagen (grotere antwoorden geven 500)
+            end = min(start + timedelta(days=59), d_to)
+            try:
+                ds = self._get("/usersummary-service/v2/dailysummaries",
+                               {"startDate": start.isoformat(), "endDate": end.isoformat()}) or {}
+                for x in ds.get("data", []) or []:
+                    d = x.get("calendarDate") or x.get("date")
+                    if d:
+                        day(d).update(rhr=(x.get("heartRate") or {}).get("restingValue"),
+                                      bb_max=(x.get("bodyBattery") or {}).get("maxValue"),
+                                      bb_min=(x.get("bodyBattery") or {}).get("minValue"),
+                                      stress=(x.get("stress") or {}).get("avgLevel"))
+            except PersonalApiError:
+                pass
+            start = end + timedelta(days=1)
+        start = d_from
+        while start <= d_to:  # slaap per 31 dagen
+            end = min(start + timedelta(days=30), d_to)
+            try:
+                sl = self._get("/sleep-service/sleep/dailySleepSummariesByDate",
+                               {"startDate": start.isoformat(), "endDate": end.isoformat()}) or []
+                for x in (sl if isinstance(sl, list) else sl.get("data", [])):
+                    d = x.get("calendarDate")
+                    if d:
+                        day(d).update(sleep_s=x.get("sleepTimeSeconds"),
+                                      sleep_score=((x.get("sleepScores") or {}).get("overall") or {}).get("value"))
+            except PersonalApiError:
+                pass
+            start = end + timedelta(days=1)
+        return [days[k] for k in sorted(days)]
+
+    def hr_zones(self):
+        """Ondergrenzen van hartslagzones 1-5 (fietsen als het bestaat)."""
+        try:
+            z = self._get("/biometric-service/heartRateZones/v2", {}) or []
+        except PersonalApiError:
+            return None
+        items = z if isinstance(z, list) else [z]
+        pick = next((i for i in items if "CYCL" in str(i.get("sport", "")).upper()), None) or \
+            next((i for i in items if str(i.get("sport", "")).upper() in ("DEFAULT", "GENERIC")), None) or \
+            (items[0] if items else None)
+        if not pick:
+            return None
+        lows = [pick.get(f"zone{i}Floor") for i in range(1, 6)]
+        return {"floors": lows, "max": pick.get("maxHeartRateUsed")} if all(lows) else None
 
 
 # ---------- Garmin-login (python-garminconnect) ----------

@@ -8,7 +8,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, urlparse
 
-from . import garmin, paths, plan
+from pathlib import Path
+
+from . import body, fitio, garmin, paths, plan
 from .ledger import Ledger
 
 log = logging.getLogger("m2g")
@@ -76,6 +78,18 @@ class Handler(BaseHTTPRequestHandler):
             d_to = _d(q.get("to", [None])[0], today)
             with STATE.lock:
                 return self._send(200, plan.build_plan(d_from, d_to, STATE.backend, STATE.ledger))
+        if u.path == "/api/body":
+            q = parse_qs(u.query)
+            d_to = _d(q.get("to", [None])[0], date.today())
+            with STATE.lock:
+                return self._send(200, body.summary(d_to, STATE.backend, STATE.ledger))
+        if u.path == "/api/ride":
+            key = parse_qs(u.query).get("key", [""])[0]
+            ride = plan.scan().get(key)
+            if not ride:
+                return self._send(404, {"error": "Rit niet gevonden."})
+            st = fitio.streams(fitio.read_fit(Path(ride["path"])))
+            return self._send(200, st)
         if u.path == "/api/ledger":
             return self._send(200, STATE.ledger.all())
         return self._send(404, {"error": "Niet gevonden."})

@@ -5,350 +5,420 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MyWhoosh naar Garmin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@200;300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root {
-  --canvas: #F3F4F6;
-  --surface: #FFFFFF;
-  --sunken: #F8F9FA;
-  --ink: #101418;
-  --muted: #5E6773;
-  --faint: #9AA2AD;
-  --line: #E1E4E8;
-  --line-strong: #CBD0D6;
-
-  --add: #1E8A4C;            /* wordt toegevoegd aan Garmin */
-  --add-bg: #E7F6EC;
-  --add-bg-strong: #CDEFD9;
-  --add-ghost: #F3FAF5;
-  --ctx: #5E6773;            /* staat al aan beide kanten */
-  --warn: #9A6206;           /* overlap / klaargezet */
-  --warn-bg: #FDF4E3;
-  --bad: #C0362C;
-  --bad-bg: #FDECEA;
-  --accent: #2C5BE6;         /* selectie, acties */
-  --accent-ink: #FFFFFF;
-  --hatch: rgba(16, 20, 24, .05);
-
-  --r-s: 6px;
-  --r-m: 12px;
-  --sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --canvas: #E7E9EC;
+  --glass: rgba(255, 255, 255, .72);
+  --glass-strong: rgba(255, 255, 255, .9);
+  --solid: #F5F6F7;
+  --ink: #15171B;
+  --muted: #6A707A;
+  --faint: #A2A7AF;
+  --line: rgba(21, 23, 27, .09);
+  --line-strong: rgba(21, 23, 27, .16);
+  --cobalt: #2442D4;
+  --cobalt-deep: #1B32A8;
+  --on-cobalt: #FFFFFF;
+  --add: #1F8A4D;
+  --add-bg: #E3F4E9;
+  --add-bg-strong: #C9EBD5;
+  --add-ghost: rgba(31, 138, 77, .06);
+  --warn: #E2621E;
+  --warn-bg: #FCEDE3;
+  --bad: #C9352B;
+  --bad-bg: #FBE6E4;
+  --hatch: rgba(21, 23, 27, .05);
+  --shadow: 0 1px 2px rgba(21, 23, 27, .04), 0 18px 40px -24px rgba(21, 23, 27, .28);
+  --r-hero: 28px; --r-card: 22px; --r-tile: 16px; --r-s: 10px;
+  --sans: "Urbanist", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --canvas: #0D1014; --surface: #151A20; --sunken: #11151A;
-    --ink: #E8ECF0; --muted: #98A2AE; --faint: #67717D;
-    --line: #262D36; --line-strong: #353E49;
-    --add: #4CC583; --add-bg: #12301F; --add-bg-strong: #1A4A2F; --add-ghost: #132219;
-    --ctx: #98A2AE; --warn: #E3A53B; --warn-bg: #2E2410; --bad: #F2685D; --bad-bg: #3A1714;
-    --accent: #6D8EFF; --accent-ink: #0D1014; --hatch: rgba(255, 255, 255, .04);
+    --canvas: #0F1114; --glass: rgba(30, 34, 40, .72); --glass-strong: rgba(30, 34, 40, .92);
+    --solid: #1A1D22; --ink: #ECEEF1; --muted: #9AA1AB; --faint: #646B75;
+    --line: rgba(255, 255, 255, .08); --line-strong: rgba(255, 255, 255, .15);
+    --cobalt: #3557F0; --cobalt-deep: #2441C9;
+    --add: #4CC583; --add-bg: #13301F; --add-bg-strong: #1B4A2F; --add-ghost: rgba(76, 197, 131, .07);
+    --warn: #F08A4B; --warn-bg: #36200F; --bad: #F2685D; --bad-bg: #3A1714; --hatch: rgba(255, 255, 255, .04);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -24px rgba(0, 0, 0, .7);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --canvas: #0D1014; --surface: #151A20; --sunken: #11151A;
-  --ink: #E8ECF0; --muted: #98A2AE; --faint: #67717D;
-  --line: #262D36; --line-strong: #353E49;
-  --add: #4CC583; --add-bg: #12301F; --add-bg-strong: #1A4A2F; --add-ghost: #132219;
-  --ctx: #98A2AE; --warn: #E3A53B; --warn-bg: #2E2410; --bad: #F2685D; --bad-bg: #3A1714;
-  --accent: #6D8EFF; --accent-ink: #0D1014; --hatch: rgba(255, 255, 255, .04);
+  --canvas: #0F1114; --glass: rgba(30, 34, 40, .72); --glass-strong: rgba(30, 34, 40, .92);
+  --solid: #1A1D22; --ink: #ECEEF1; --muted: #9AA1AB; --faint: #646B75;
+  --line: rgba(255, 255, 255, .08); --line-strong: rgba(255, 255, 255, .15);
+  --cobalt: #3557F0; --cobalt-deep: #2441C9;
+  --add: #4CC583; --add-bg: #13301F; --add-bg-strong: #1B4A2F; --add-ghost: rgba(76, 197, 131, .07);
+  --warn: #F08A4B; --warn-bg: #36200F; --bad: #F2685D; --bad-bg: #3A1714; --hatch: rgba(255, 255, 255, .04);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 18px 40px -24px rgba(0, 0, 0, .7);
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
 html { background: var(--canvas); }
 body {
-  margin: 0; background: var(--canvas); color: var(--ink);
-  font: 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+  margin: 0; color: var(--ink); font: 500 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
+  background: radial-gradient(1200px 600px at 20% -10%, var(--solid), transparent 60%), var(--canvas);
+  min-height: 100vh;
 }
 button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; border-radius: 6px; }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 28px; }
 
-/* ---------- kop: bron -> doel ---------- */
-header { padding: 28px 0 20px; }
-.route { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ref {
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px;
-  border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
-  font-family: var(--mono); font-size: 13px;
-}
-.ref svg { width: 14px; height: 14px; }
-.route .into { color: var(--faint); }
-h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02em; margin: 14px 0 6px; }
-.lede { color: var(--muted); margin: 0; max-width: 64ch; }
-
-.toolbar {
-  display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px;
-  margin-top: 20px;
-}
-.range { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-.field input {
-  height: 36px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong);
-  background: var(--surface); color: var(--ink); font-family: var(--mono); font-size: 13px;
-}
+/* ---------- topbalk ---------- */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 22px 0 18px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-mark { width: 38px; height: 38px; border-radius: 12px; background: var(--cobalt); display: grid; place-items: center; }
+.brand-mark svg { width: 24px; height: 24px; }
+.route { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+.ref { padding: 4px 10px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); color: var(--ink); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pill-input { display: flex; align-items: center; gap: 2px; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 3px 4px 3px 14px; }
+.pill-input label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.pill-input input { border: 0; background: none; font-family: var(--mono); font-size: 12.5px; padding: 6px 6px; color: var(--ink); }
 .btn {
-  height: 36px; padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line-strong);
-  background: var(--surface); cursor: pointer; font-weight: 500; font-size: 14px;
+  height: 38px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-strong);
+  background: var(--glass-strong); cursor: pointer; font-weight: 600; font-size: 14px;
   display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
 }
 .btn:hover { border-color: var(--faint); }
-.btn.primary { background: var(--add); border-color: var(--add); color: #fff; }
-.btn.primary:hover { filter: brightness(1.06); }
-.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
-.btn.ghost { border-color: transparent; background: none; color: var(--muted); padding: 0 8px; height: 30px; font-size: 13px; }
-.btn.ghost:hover { color: var(--ink); background: var(--sunken); }
+.btn.dark { background: var(--ink); color: var(--canvas); border-color: var(--ink); }
+.btn.go { background: var(--add); border-color: var(--add); color: #fff; }
+.btn.cobalt { background: var(--cobalt); border-color: var(--cobalt); color: var(--on-cobalt); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.ghost { border-color: transparent; background: none; color: var(--muted); padding: 0 8px; height: 30px; font-size: 13.5px; }
+.btn.ghost:hover { color: var(--ink); background: var(--line); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
+.dot.ok { background: var(--add); } .dot.w { background: var(--warn); } .dot.b { background: var(--cobalt); }
 
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
-.dot.ok { background: var(--add); }
-.dot.w { background: var(--warn); }
-.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r-s); overflow: hidden; background: var(--surface); }
-.seg button { border: 0; background: none; height: 34px; padding: 0 12px; cursor: pointer; font-size: 13px; color: var(--muted); }
-.seg button[aria-pressed="true"] { background: var(--sunken); color: var(--ink); font-weight: 500; }
-.seg button + button { border-left: 1px solid var(--line); }
-
-/* ---------- diffstat ---------- */
-.stat { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 20px 0 12px; font-size: 14px; }
-.stat .blocks { display: inline-flex; gap: 2px; }
-.stat .blocks i { width: 9px; height: 9px; border-radius: 2px; background: var(--line-strong); }
-.stat .blocks i.a { background: var(--add); }
-.stat .blocks i.w { background: var(--warn); }
-.stat .blocks i.b { background: var(--bad); }
-.stat .n-add { color: var(--add); font-weight: 600; }
-.stat .n-ctx { color: var(--muted); }
-.stat .filter {
-  border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--muted); font-size: 14px;
-  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px;
+/* ---------- bovenste raster ---------- */
+.stage { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+.card {
+  background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-card);
+  box-shadow: var(--shadow); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
 }
-.stat .filter[aria-pressed="true"] { color: var(--ink); text-decoration-color: currentColor; }
+.card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 20px 0; }
+.card-head h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+.card-head .sub { color: var(--muted); font-size: 13px; }
+
+/* ---------- held: kobalt ritkaart ---------- */
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--r-hero); color: var(--on-cobalt);
+  background:
+    radial-gradient(700px 360px at 85% 0%, rgba(255, 255, 255, .16), transparent 60%),
+    linear-gradient(160deg, var(--cobalt) 0%, var(--cobalt-deep) 100%);
+  box-shadow: 0 30px 60px -30px rgba(27, 50, 168, .7);
+  padding: 22px 24px 20px; min-height: 540px; display: flex; flex-direction: column;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1.2px);
+  background-size: 22px 22px; mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent);
+}
+.hero > * { position: relative; }
+.hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.hero-kicker { font-size: 15px; font-weight: 600; }
+.hero-kicker span { opacity: .6; font-weight: 500; }
+.hero-sub { font-size: 13px; opacity: .65; margin-top: 2px; }
+.hero-nav { display: flex; gap: 6px; }
+.hero-nav button {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; display: grid; place-items: center;
+}
+.hero-nav button:hover { background: rgba(255, 255, 255, .18); }
+.hero-nav button:disabled { opacity: .3; cursor: default; }
+.hero-figure { position: relative; flex: 1; min-height: 260px; margin: 4px -8px 0; }
+.hero-figure svg.art { width: 100%; height: 100%; display: block; overflow: visible; }
+.art .main { stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.art .thin { stroke: rgba(255, 255, 255, .5); stroke-width: 1.2; fill: none; }
+.art .fill { fill: rgba(255, 255, 255, .07); stroke: none; }
+.art .call { stroke: rgba(255, 255, 255, .55); stroke-width: 1; fill: none; stroke-dasharray: 2 3; }
+.art text { fill: #fff; font-family: var(--mono); font-size: 12px; }
+.art text.lbl { fill: rgba(255, 255, 255, .6); font-size: 10.5px; }
+.art .cursor { stroke: #fff; stroke-width: 1.5; }
+@media (prefers-reduced-motion: no-preference) {
+  .art.draw .main { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+}
+.hero-num { position: absolute; right: 8px; top: 2px; text-align: right; }
+.hero-num .n { font-weight: 200; font-size: 76px; line-height: .95; letter-spacing: -0.03em; }
+.hero-num .l { font-size: 13px; opacity: .7; margin-top: 6px; max-width: 18ch; margin-left: auto; }
+.hero-strip { margin-top: 6px; }
+.strip { position: relative; height: 26px; display: flex; align-items: flex-end; gap: 1px; cursor: crosshair; touch-action: none; }
+.strip i { flex: 1; background: rgba(255, 255, 255, .55); border-radius: 1px; min-height: 2px; }
+.strip i.peak { background: var(--warn); }
+.strip i.lo { background: rgba(255, 255, 255, .22); }
+.strip-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; opacity: .55; margin-top: 6px; gap: 12px; }
+#strip-mid.live { opacity: 1; color: #fff; font-weight: 500; }
+.readout { position: absolute; top: -26px; transform: translateX(-50%); font-family: var(--mono); font-size: 11.5px; white-space: nowrap; background: rgba(255, 255, 255, .16); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
+.hero-bottom { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; align-items: end; margin-top: 18px; }
+.zones { display: grid; grid-template-columns: repeat(5, auto); gap: 14px; justify-content: start; }
+.zone { display: grid; gap: 6px; justify-items: start; }
+.zone .dots { display: grid; grid-template-columns: repeat(4, 7px); gap: 4px; }
+.zone .dots b { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.zone .dots b.on { background: #fff; }
+.zone .dots b.hot { background: var(--warn); }
+.zone span { font-family: var(--mono); font-size: 10.5px; opacity: .7; }
+.zones-cap { font-size: 12.5px; opacity: .7; margin-bottom: 8px; }
+.hero-state { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.hero-state .tag { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+.hero-state .tag .dot { background: #fff; }
+.hero-state .tag.add .dot { background: #6BE29E; }
+.hero-state .tag.warn .dot { background: var(--warn); }
+.hero .btn.on-cobalt { background: #fff; color: var(--cobalt-deep); border-color: #fff; }
+.hero .btn.on-cobalt.sel { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .5); }
+.hero-empty { margin: auto; text-align: center; opacity: .8; max-width: 40ch; }
+
+/* ---------- rechterkolom: lichaam ---------- */
+.side-col { display: grid; gap: 20px; }
+.load-body { padding: 10px 20px 18px; }
+.big { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.big .n { font-weight: 200; font-size: 58px; line-height: 1; letter-spacing: -0.03em; }
+.big .u { color: var(--muted); font-size: 14px; }
+.big .plus { font-family: var(--mono); font-size: 13px; color: var(--add); background: var(--add-bg); padding: 2px 8px; border-radius: 999px; }
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 74px; margin: 16px 0 6px; }
+.bars .b { flex: 1; display: flex; flex-direction: column-reverse; gap: 1px; height: 100%; }
+.bars .b i { display: block; border-radius: 3px; background: var(--ink); opacity: .8; }
+.bars .b i.miss { background: repeating-linear-gradient(-45deg, var(--add) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px var(--add); opacity: 1; }
+.bars .b.wk i:not(.miss):not(.zero) { background: var(--cobalt); opacity: 1; }
+.bars .b i.zero { background: var(--line-strong); height: 2px; opacity: 1; }
+.bars-axis { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.gauge { margin-top: 18px; }
+.gauge-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); margin-bottom: 10px; }
+.gauge-top b { color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+.track { position: relative; height: 8px; border-radius: 999px; background: var(--line); }
+.track .band { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--add) 24%, transparent); border-radius: 999px; }
+.track .m { position: absolute; top: 50%; width: 14px; height: 14px; border-radius: 50%; transform: translate(-50%, -50%); border: 2px solid var(--solid); }
+.track .m.now { background: var(--ink); }
+.track .m.full { background: var(--add); }
+.track-axis { position: relative; height: 18px; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.track-axis span { position: absolute; transform: translateX(-50%); top: 5px; }
+.notes { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.notes li { display: grid; grid-template-columns: 10px 1fr; gap: 10px; font-size: 14px; line-height: 1.45; }
+.notes li .dot { margin-top: 7px; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 14px 14px; }
+.tile { background: var(--glass-strong); border: 1px solid var(--line); border-radius: var(--r-tile); padding: 12px 14px 10px; display: grid; gap: 2px; min-width: 0; }
+.tile .k { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.tile .k .st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+.tile .v { font-weight: 300; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em; }
+.tile .v small { font-size: 13px; color: var(--muted); font-weight: 500; margin-left: 4px; letter-spacing: 0; }
+.tile svg { width: 100%; height: 26px; display: block; }
+.tile svg path { fill: none; stroke: var(--ink); stroke-width: 1.4; opacity: .6; }
+.tile svg rect { fill: color-mix(in srgb, var(--add) 16%, transparent); }
+.tile.empty .v { color: var(--faint); }
+.body-empty { padding: 6px 20px 18px; color: var(--muted); font-size: 14px; }
 
 /* ---------- diff ---------- */
-.diff { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
-.diff-head {
-  display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line);
-  font-size: 13px; color: var(--muted); background: var(--sunken);
-}
-.diff-head > div { padding: 10px 16px 10px 74px; display: flex; align-items: center; gap: 8px; }
+.diff-sec { margin-top: 28px; }
+.diff-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 12px; }
+.diff-bar h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.stat { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.stat .blocks { display: inline-flex; gap: 2px; }
+.stat .blocks i { width: 9px; height: 9px; border-radius: 2px; background: var(--line-strong); }
+.stat .blocks i.a { background: var(--add); } .stat .blocks i.w { background: var(--warn); } .stat .blocks i.b { background: var(--bad); }
+.stat .n-add { color: var(--add); font-weight: 600; font-family: var(--mono); }
+.diff-bar .grow { flex: 1; }
+.seg { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: none; height: 30px; padding: 0 12px; cursor: pointer; font-size: 13px; color: var(--muted); border-radius: 999px; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--glass-strong); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+.diff { overflow: hidden; }
+.diff-head { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.diff-head > div { padding: 12px 16px 12px 74px; display: flex; gap: 8px; align-items: center; }
 .diff-head > div + div { border-left: 1px solid var(--line); padding-left: 34px; }
-.diff-head b { color: var(--ink); font-weight: 500; font-family: var(--mono); font-size: 12.5px; }
-
-.hunk {
-  font-family: var(--mono); font-size: 12.5px; color: var(--muted);
-  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
-  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  padding: 6px 16px; display: flex; justify-content: space-between; gap: 12px;
-}
-.hunk:first-of-type { border-top: 0; }
+.diff-head b { color: var(--ink); font-family: var(--mono); font-size: 12.5px; font-weight: 500; }
+.hunk { font-family: var(--mono); font-size: 12px; color: var(--muted); background: color-mix(in srgb, var(--cobalt) 6%, transparent); border-bottom: 1px solid var(--line); padding: 7px 16px; display: flex; justify-content: space-between; }
 .hunk .h-add { color: var(--add); }
-
+.line, .uline { cursor: pointer; }
 .line { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); }
-.line:last-child { border-bottom: 0; }
-.side { display: grid; grid-template-columns: 40px 32px minmax(0, 1fr); min-height: 56px; min-width: 0; }
+.line:last-child, .uline:last-child { border-bottom: 0; }
+.side { display: grid; grid-template-columns: 40px 32px minmax(0, 1fr); min-height: 58px; min-width: 0; }
 .side.right { grid-template-columns: 32px minmax(0, 1fr) auto; border-left: 1px solid var(--line); }
-.gut {
-  font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: right;
-  padding: 12px 8px 0 0; background: var(--sunken); user-select: none;
-}
-.mark {
-  font-family: var(--mono); font-size: 14px; text-align: center; padding-top: 10px; color: var(--faint);
-  user-select: none;
-}
-.cell { padding: 9px 12px 9px 2px; min-width: 0; }
-.cell .t { font-weight: 500; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
-.cell .t span.nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cell .t time { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-weight: 400; }
-.cell .m { font-family: var(--mono); font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 14px; }
-.cell .note { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.cell.empty { color: var(--faint); font-size: 13px; display: flex; align-items: center; }
+.gut { font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: right; padding: 13px 8px 0 0; user-select: none; }
+.mark { font-family: var(--mono); font-size: 14px; text-align: center; padding-top: 11px; color: var(--faint); user-select: none; }
+.cell { padding: 10px 12px 10px 2px; min-width: 0; }
+.cell .t { font-weight: 600; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; min-width: 0; }
+.cell .t .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cell .t time { font-family: var(--mono); font-size: 12px; color: var(--muted); font-weight: 400; }
+.cell .m { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0 14px; }
+.cell .note, .cell .via { font-size: 13px; color: var(--muted); margin-top: 1px; }
+.cell.empty { color: var(--faint); font-size: 13.5px; display: flex; align-items: center; }
 .tail { display: flex; align-items: center; gap: 4px; padding-right: 10px; }
-
-.pick { display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; }
+.pick { display: flex; align-items: flex-start; justify-content: center; padding-top: 13px; }
 .pick input { width: 16px; height: 16px; margin: 0; accent-color: var(--add); cursor: pointer; }
-
-.expand {
-  width: 28px; height: 28px; border-radius: var(--r-s); border: 1px solid transparent; background: none;
-  cursor: pointer; color: var(--faint); display: grid; place-items: center;
-}
-.expand:hover { border-color: var(--line); color: var(--ink); }
+.expand { width: 28px; height: 28px; border-radius: 8px; border: 1px solid transparent; background: none; cursor: pointer; color: var(--faint); display: grid; place-items: center; }
+.expand:hover { border-color: var(--line-strong); color: var(--ink); }
 .expand svg { width: 14px; height: 14px; transition: transform .15s; }
-.line.open .expand svg { transform: rotate(90deg); }
-
-/* lijntypes */
+.open .expand svg { transform: rotate(90deg); }
 .hatch { background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 6px, transparent 6px 12px); }
-
-.l-new .right { background: var(--add-ghost); }
-.l-new .right .mark { color: var(--add); }
-.l-new .right .cell .t { color: color-mix(in srgb, var(--add) 70%, var(--ink)); }
-.l-new .right .cell { opacity: .72; }
-.l-new.on .right { background: var(--add-bg); }
-.l-new.on .right .cell { opacity: 1; }
-.l-new.on .right .gut, .l-new.on .right .mark { background: var(--add-bg-strong); }
-.l-new.on .left .gut { background: color-mix(in srgb, var(--add) 12%, var(--sunken)); color: var(--add); }
-
-.l-failed .right { background: var(--bad-bg); }
-.l-failed .right .mark { color: var(--bad); }
-.l-failed.on .right .cell { opacity: 1; }
-.l-exported .right { background: var(--warn-bg); }
-.l-exported .right .mark { color: var(--warn); }
-
-.l-overlap .mark { color: var(--warn); }
-.l-unverified .right { background: var(--warn-bg); }
-.l-unverified .mark { color: var(--warn); }
-.uline.l-unverified { background: var(--warn-bg); }
-.uline.l-unverified .mark { color: var(--warn); }
-.l-done.noload .right .mark { color: var(--warn); }
+.focus { box-shadow: inset 3px 0 0 var(--cobalt); }
+.focus .gut { color: var(--cobalt); font-weight: 600; }
+.l-new .right { background: var(--add-ghost); } .l-new .right .mark { color: var(--add); }
+.l-new .right .cell { opacity: .72; } .l-new .right .cell .t { color: var(--add); }
+.l-new.on .right { background: var(--add-bg); } .l-new.on .right .cell { opacity: 1; }
+.l-new.on .right .mark { background: var(--add-bg-strong); }
+.l-new.on .left .gut { color: var(--add); }
+.l-failed .right { background: var(--bad-bg); } .l-failed .right .mark { color: var(--bad); }
+.l-exported .right, .l-unverified .right { background: var(--warn-bg); }
+.l-exported .right .mark, .l-unverified .mark, .l-overlap .mark, .noload .right .mark { color: var(--warn); }
 .l-done .right .mark { color: var(--add); }
-.l-ignored .cell { opacity: .5; }
-.l-ignored .left .cell .t .nm { text-decoration: line-through; }
-
-.badge {
-  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px;
-  font-size: 12px; font-weight: 500; white-space: nowrap; background: var(--sunken); color: var(--muted);
-  border: 1px solid var(--line);
-}
-.badge.add { color: var(--add); border-color: color-mix(in srgb, var(--add) 35%, transparent); background: transparent; }
-.badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, transparent); background: transparent; }
-.badge.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); background: transparent; }
-
-/* uitgeklapt: veldvergelijking */
-.detail { grid-column: 1 / -1; border-top: 1px dashed var(--line); background: var(--sunken); padding: 14px 16px 16px 74px; }
-.detail table { border-collapse: collapse; font-size: 13px; width: 100%; max-width: 680px; }
-.detail th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 16px 4px 0; width: 140px; }
-.detail thead th { font-size: 12px; color: var(--faint); font-weight: 500; }
+.l-ignored .cell { opacity: .5; } .l-ignored .left .cell .t .nm { text-decoration: line-through; }
+.uline { display: grid; grid-template-columns: 40px 32px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); min-height: 58px; }
+.uline.l-new { background: var(--add-ghost); } .uline.l-new .mark { color: var(--add); }
+.uline.l-new .cell { opacity: .8; } .uline.l-new.on { background: var(--add-bg); } .uline.l-new.on .cell { opacity: 1; }
+.uline.l-failed { background: var(--bad-bg); } .uline.l-exported, .uline.l-unverified { background: var(--warn-bg); }
+.unified .diff-head { grid-template-columns: 1fr; } .unified .diff-head > div + div { display: none; }
+.badge { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--muted); border: 1px solid var(--line-strong); }
+.badge.add { color: var(--add); border-color: color-mix(in srgb, var(--add) 40%, transparent); }
+.badge.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.badge.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
+.detail { grid-column: 1 / -1; border-top: 1px dashed var(--line-strong); background: color-mix(in srgb, var(--solid) 60%, transparent); padding: 14px 16px 16px 74px; cursor: default; }
+.detail table { border-collapse: collapse; font-size: 13.5px; width: 100%; max-width: 680px; }
+.detail th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 16px 4px 0; width: 150px; }
+.detail thead th { font-size: 12px; color: var(--faint); }
 .detail td { font-family: var(--mono); font-size: 12.5px; padding: 4px 16px 4px 0; }
-.detail td.diff-a { color: var(--add); }
-.detail td.diff-a span, .detail td.diff-b span { padding: 1px 4px; border-radius: 3px; }
-.detail td.diff-a span { background: var(--add-bg); }
+.detail td.diff-a span, .detail td.diff-b span { padding: 1px 5px; border-radius: 4px; }
+.detail td.diff-a span { background: var(--add-bg); color: var(--add); }
 .detail td.diff-b span { background: var(--bad-bg); color: var(--bad); }
-.detail .why { margin: 12px 0 0; font-size: 13px; color: var(--muted); max-width: 72ch; }
+.detail .why { margin: 12px 0 0; font-size: 14px; color: var(--muted); max-width: 72ch; }
 .detail .acts { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 0 -8px; }
-
 .empty-state { padding: 56px 24px; text-align: center; color: var(--muted); }
-.empty-state h2 { color: var(--ink); font-size: 17px; margin: 0 0 6px; font-weight: 600; }
+.empty-state h3 { color: var(--ink); font-size: 18px; margin: 0 0 6px; font-weight: 600; }
 .empty-state p { margin: 0 auto; max-width: 56ch; }
 
-/* ---------- unified ---------- */
-.unified .diff-head { grid-template-columns: 1fr; }
-.unified .diff-head > div { padding-left: 74px; }
-.unified .diff-head > div + div { display: none; }
-.uline { display: grid; grid-template-columns: 40px 32px minmax(0, 1fr) auto; border-bottom: 1px solid var(--line); min-height: 56px; }
-.uline:last-child { border-bottom: 0; }
-.uline .tail { padding-right: 8px; }
-.uline .via { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
-.uline.l-new { background: var(--add-ghost); }
-.uline.l-new .mark { color: var(--add); }
-.uline.l-new .cell { opacity: .8; }
-.uline.l-new.on { background: var(--add-bg); }
-.uline.l-new.on .cell { opacity: 1; }
-.uline.l-new.on .gut { background: var(--add-bg-strong); color: var(--add); }
-.uline.l-failed { background: var(--bad-bg); }
-.uline.l-exported { background: var(--warn-bg); }
-.uline.l-overlap .mark { color: var(--warn); }
-.uline.l-done .mark { color: var(--add); }
-.uline.l-ignored .cell { opacity: .5; }
-.uline .detail { padding-left: 74px; }
-.uline.open .expand svg { transform: rotate(90deg); }
-
-/* ---------- merge-box ---------- */
+/* ---------- uploadbalk ---------- */
 .merge {
-  position: sticky; bottom: 16px; margin-top: 20px; z-index: 5;
-  background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--r-m);
-  box-shadow: 0 8px 24px -12px rgba(16, 20, 24, .25);
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center;
-  padding: 14px 16px 14px 20px;
+  position: sticky; bottom: 16px; margin-top: 18px; z-index: 5;
+  background: var(--glass-strong); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--line-strong); border-radius: var(--r-card); box-shadow: var(--shadow);
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 24px; align-items: center; padding: 14px 16px 14px 20px;
 }
-.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 14px; }
 .checks li { display: flex; align-items: baseline; gap: 10px; }
 .checks .ic { font-family: var(--mono); width: 14px; flex: none; text-align: center; font-weight: 600; }
-.checks .ok .ic { color: var(--add); }
-.checks .wn .ic { color: var(--warn); }
-.checks .no .ic { color: var(--bad); }
-.checks .btn.ghost { height: auto; padding: 0 4px; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.checks .ok .ic { color: var(--add); } .checks .wn .ic { color: var(--warn); } .checks .no .ic { color: var(--bad); }
+.checks li.more .btn.ghost { color: var(--muted); text-decoration: none; }
+.checks .btn.ghost { height: auto; padding: 0 4px; color: var(--cobalt); text-decoration: underline; text-underline-offset: 3px; }
 .merge-act { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: end; }
 .merge-act .sel-n { font-size: 13px; color: var(--muted); }
-
 main { padding-bottom: 32px; }
 
-dialog { border: 1px solid var(--line); border-radius: var(--r-m); padding: 0; width: min(520px, calc(100vw - 32px)); color: var(--ink); background: var(--surface); }
-dialog::backdrop { background: rgba(8, 10, 12, .5); }
+dialog { border: 1px solid var(--line); border-radius: var(--r-card); padding: 0; width: min(540px, calc(100vw - 32px)); color: var(--ink); background: var(--solid); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(15, 17, 20, .45); backdrop-filter: blur(4px); }
 .dlg { padding: 24px; display: grid; gap: 16px; }
-.dlg h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.dlg h2 { margin: 0; font-size: 20px; font-weight: 600; }
 .dlg p { margin: 0; color: var(--muted); font-size: 14px; }
-.dlg .field input { width: 100%; font-family: var(--sans); font-size: 14px; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.field input { height: 40px; padding: 0 12px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 14px; width: 100%; }
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
-.tab { border: 0; background: none; padding: 8px 10px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 500; font-size: 14px; }
-.tab[aria-selected="true"] { color: var(--ink); border-color: var(--accent); }
-.dlg .row-btns { display: flex; gap: 8px; justify-content: end; flex-wrap: wrap; }
-.dlg .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tab { border: 0; background: none; padding: 8px 10px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; font-size: 14px; }
+.tab[aria-selected="true"] { color: var(--ink); border-color: var(--cobalt); }
+.row-btns { display: flex; gap: 8px; justify-content: end; flex-wrap: wrap; }
 .err { color: var(--bad); font-size: 14px; }
-.dlg .hint { font-size: 13px; }
-.dlg .hint.ok { color: var(--add); }
+.hint { font-size: 13px; } .hint.ok { color: var(--add); }
 ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
 ol.steps li + li { margin-top: 4px; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 112px; z-index: 20; background: var(--ink); color: var(--canvas); padding: 10px 16px; border-radius: 999px; font-size: 14px; max-width: min(520px, calc(100vw - 32px)); }
 
-.toast {
-  position: fixed; left: 50%; transform: translateX(-50%); bottom: 112px; z-index: 20;
-  background: var(--ink); color: var(--canvas); padding: 10px 16px; border-radius: var(--r-s);
-  font-size: 14px; max-width: min(480px, calc(100vw - 32px));
+@media (max-width: 1020px) {
+  .stage { grid-template-columns: 1fr; }
+  .side-col { grid-template-columns: 1fr 1fr; align-items: start; }
 }
-
-@media (max-width: 860px) {
-  .wrap { padding: 0 16px; }
-  header { padding-top: 20px; }
-  h1 { font-size: 22px; }
+@media (max-width: 760px) {
+  .wrap { padding: 0 14px; }
+  .side-col { grid-template-columns: 1fr; }
+  .hero { min-height: 0; padding: 18px 16px; border-radius: 24px; }
+  .hero-figure { min-height: 0; display: flex; flex-direction: column-reverse; margin: 6px 0 0; }
+  .hero-num { position: static; text-align: left; display: flex; align-items: baseline; gap: 10px; }
+  .hero-num .n { font-size: 52px; }
+  .hero-num .l { margin: 0; }
+  .hero-bottom { grid-template-columns: 1fr; }
+  .hero-state { align-items: stretch; }
+  .hero-state .btn { justify-content: center; }
+  .zones { gap: 10px; }
   .seg.view { display: none; }
   .detail { padding-left: 16px; }
   .merge { grid-template-columns: 1fr; bottom: 8px; padding: 12px 14px; gap: 10px; }
-  .checks { font-size: 13px; }
-  .checks li.ok { display: none; }
+  .checks { font-size: 13px; } .checks li.ok { display: none; }
+  .merge-act .btn.go { flex: 1; justify-content: center; }
   #select-new { display: none; }
   .uline .tail .badge { display: none; }
-  .uline .detail { padding-left: 16px; }
-  .merge-act { justify-content: stretch; }
-  .merge-act .btn.primary { flex: 1; justify-content: center; }
+  .tile .k { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .tile .v { font-size: 32px; }
+  .checks li.wn ~ li.wn:not(.more) { display: none; }
+  .top .controls, .pill-input { width: 100%; }
+  .pill-input { flex-wrap: wrap; border-radius: 18px; padding: 6px; }
+  .pill-input .btn { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .expand svg { transition: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="route" aria-label="Van MyWhoosh naar Garmin Connect">
-      <span class="ref"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="4" r="2"/><circle cx="4" cy="12" r="2"/><path d="M4 6v4"/></svg>mywhoosh</span>
-      <svg class="into" width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 6h15M11 1l5 5-5 5"/></svg>
-      <span class="ref" id="target-ref"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="4" cy="4" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="4" cy="12" r="2"/><path d="M4 6v4M6 4c3 0 6 1 6 2"/></svg>garmin-connect</span>
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="15" r="4"/><circle cx="18" cy="15" r="4"/><path d="M6 15l4-7h6l2 7M10 8l2 7"/></svg></span>
+      <div class="route" aria-label="Van MyWhoosh naar Garmin Connect">
+        <span class="ref">mywhoosh</span>
+        <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 5h13M10 1l4 4-4 4"/></svg>
+        <span class="ref">garmin-connect</span>
+      </div>
     </div>
-    <h1>Ritten naar Garmin Connect</h1>
-    <p class="lede">Je ritten naast Garmin Connect. Groen wordt toegevoegd, de rest staat er al. Klap een rit open om de verschillen per veld te zien.</p>
-
-    <div class="toolbar">
-      <div class="range">
-        <label class="field">Van <input type="date" id="from"></label>
-        <label class="field">Tot en met <input type="date" id="to"></label>
-        <button class="btn" id="scan">Vergelijken</button>
+    <div class="controls">
+      <div class="pill-input">
+        <label>Van <input type="date" id="from"></label>
+        <label>tot <input type="date" id="to"></label>
+        <button class="btn dark" id="scan">Vergelijken</button>
       </div>
-      <div class="range">
-        <div class="seg view" role="group" aria-label="Weergave">
-          <button type="button" data-view="split" aria-pressed="true">Naast elkaar</button>
-          <button type="button" data-view="unified" aria-pressed="false">Onder elkaar</button>
-        </div>
-        <button class="btn" id="conn" type="button">Garmin koppelen</button>
-      </div>
+      <button class="btn" id="conn" type="button">Garmin koppelen</button>
     </div>
   </header>
 
   <main>
-    <div class="stat" id="stat"></div>
-    <section class="diff" id="diff" aria-live="polite">
-      <div class="diff-head">
-        <div id="head-left">Jouw ritten <b>MyWhoosh</b></div>
-        <div>Na uploaden <b>Garmin Connect</b></div>
+    <section class="stage">
+      <article class="hero" id="hero" aria-live="polite">
+        <div class="hero-empty">Ritten worden gelezen…</div>
+      </article>
+      <div class="side-col">
+        <section class="card" aria-labelledby="load-h">
+          <div class="card-head"><h2 id="load-h">Belasting deze week</h2><span class="sub" id="load-sub"></span></div>
+          <div id="load"><div class="body-empty">Wordt berekend…</div></div>
+        </section>
+        <section class="card" aria-labelledby="rec-h">
+          <div class="card-head"><h2 id="rec-h">Herstel</h2><span class="sub">laatste 14 dagen</span></div>
+          <div id="rec"></div>
+        </section>
       </div>
-      <div id="lines"><div class="empty-state"><p>Ritten worden gelezen. De eerste keer duurt dit langer, daarna onthoudt de tool wat hij al las.</p></div></div>
+    </section>
+
+    <section class="diff-sec" aria-labelledby="diff-h">
+      <div class="diff-bar">
+        <h2 id="diff-h">Ritten naast Garmin</h2>
+        <div class="stat" id="stat"></div>
+        <span class="grow"></span>
+        <div class="seg" role="group" aria-label="Filter">
+          <button type="button" data-filter="all" aria-pressed="true">Alles</button>
+          <button type="button" data-filter="changes" aria-pressed="false">Wijzigingen</button>
+        </div>
+        <div class="seg view" role="group" aria-label="Weergave">
+          <button type="button" data-view="split" aria-pressed="true">Naast elkaar</button>
+          <button type="button" data-view="unified" aria-pressed="false">Onder elkaar</button>
+        </div>
+      </div>
+      <div class="card diff" id="diff">
+        <div class="diff-head">
+          <div id="head-left">Jouw ritten <b>MyWhoosh</b></div>
+          <div>Na uploaden <b>Garmin Connect</b></div>
+        </div>
+        <div id="lines"></div>
+      </div>
     </section>
 
     <section class="merge" aria-label="Uploaden">
@@ -356,7 +426,7 @@ ol.steps li + li { margin-top: 4px; }
       <div class="merge-act">
         <span class="sel-n mono" id="sel-n"></span>
         <button class="btn" id="select-new">Alle nieuwe selecteren</button>
-        <button class="btn primary" id="go" disabled>Uploaden</button>
+        <button class="btn go" id="go" disabled>Uploaden</button>
       </div>
     </section>
   </main>
@@ -372,7 +442,7 @@ ol.steps li + li { margin-top: 4px; }
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="csv">Zonder login (CSV)</button>
     </div>
     <div data-panel="key" class="dlg" style="padding:0">
-      <p>Met de officiële Personal API ziet de tool wat er al in Garmin staat en controleert hij na elke upload of de rit aankwam, met trainingsbelasting. Alleen-lezen.</p>
+      <p>Met de officiële Personal API ziet de tool wat er al in Garmin staat, controleert hij na elke upload of de rit aankwam en leest hij je herstelgegevens. Alleen-lezen.</p>
       <ol class="steps">
         <li>Open <span class="mono">connect.garmin.com/app/settings/personalApiToken</span> en log in.</li>
         <li>Kies Create Key, aanvaard de voorwaarden en kies 1 jaar.</li>
@@ -399,7 +469,7 @@ ol.steps li + li { margin-top: 4px; }
     <p class="err" id="dlg-err" hidden></p>
     <div class="row-btns">
       <button class="btn" value="cancel">Sluiten</button>
-      <button class="btn primary" id="dlg-ok" type="button">Key opslaan</button>
+      <button class="btn cobalt" id="dlg-ok" type="button">Key opslaan</button>
     </div>
   </form>
 </dialog>
@@ -410,7 +480,9 @@ const SELECTABLE = ["new", "failed", "exported"];
 const SPORT = { 1: "Loopsessie", 2: "Fietsrit", 5: "Zwemsessie", 11: "Wandeling",
   running: "Loopsessie", cycling: "Fietsrit", swimming: "Zwemsessie", walking: "Wandeling" };
 const SOURCE = { mywhoosh: "MyWhoosh", archive: "archief", inbox: "inbox" };
-let plan = null, selected = new Set(), open = new Set(), filter = "all";
+let checksOpen = false;
+let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
+const rideCache = new Map();
 let view = (() => { try { return localStorage.getItem("m2g-view") || "split"; } catch { return "split"; } })();
 
 const iso = d => d.toISOString().slice(0, 10);
@@ -426,11 +498,16 @@ async function api(path, opts = {}) {
 }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtDur = s => { if (!s) return null; s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}u${String(m).padStart(2, "0")}` : `${m} min`; };
+const fmtClock = s => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}` : `${m}:${String(s % 60).padStart(2, "0")}`; };
 const fmtKm = m => m ? `${(m / 1000).toLocaleString("nl-BE", { maximumFractionDigits: 1 })} km` : null;
 const fmtW = w => w ? `${Math.round(w)} W` : null;
 const fmtHr = h => h ? `${Math.round(h)} bpm` : null;
+const fmtLoad = l => l ? `load ${Math.round(l)}` : null;
 const fmtTime = s => new Date(s).toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" });
+const fmtDate = s => new Date(s).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
 const metrics = o => [fmtDur(o.duration_s), fmtKm(o.distance_m), fmtW(o.avg_power), fmtHr(o.avg_hr)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
+const metricsG = g => [fmtDur(g.duration_s), fmtKm(g.distance_m), fmtW(g.avg_power), fmtHr(g.avg_hr), fmtLoad(g.training_load)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
+const isRun = r => r.kind === "local" ? r.sport === 1 || r.sport === "running" : /run/i.test(r.garmin?.type || "");
 
 function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
 function isoWeek(d) {
@@ -439,84 +516,270 @@ function isoWeek(d) {
   return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7);
 }
 
-// Elke rij krijgt een lijntype zoals in een diff.
+/* ---------- diff-lijntypes ---------- */
 function lineType(r) {
   if (r.state === "in_garmin") return r.match === "overlap" ? "overlap" : "ctx";
   if (r.state === "garmin_device") return "ctx";
-  return r.state; // new, failed, exported, done, unverified, ignored, garmin_only
+  return r.state;
 }
 const MARK = { new: "+", failed: "!", exported: "+", ctx: " ", overlap: "≈", done: "✓", unverified: "?", ignored: "", garmin_only: " " };
-const fmtLoad = l => l ? `load ${Math.round(l)}` : null;
-const metricsG = g => [fmtDur(g.duration_s), fmtKm(g.distance_m), fmtW(g.avg_power), fmtHr(g.avg_hr), fmtLoad(g.training_load)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
 function doneBadge(r) {
   if (r.verify === "no_load") return `<span class="badge warn">Geen trainingsbelasting</span>`;
   if (r.verify === "verified") return `<span class="badge add">Staat in Garmin</span>`;
   return `<span class="badge add">Geüpload</span>`;
 }
+const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? null;
 
+/* ---------- held: fiets of schoen als blauwdruk ---------- */
+function bikeSvg(r, st) {
+  const pw = fmtW(r.avg_power || r.garmin?.avg_power), hr = fmtHr(r.avg_hr || r.garmin?.avg_hr);
+  const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
+  const cad = st?.cadence?.filter(Boolean);
+  const cadAvg = cad?.length ? Math.round(cad.reduce((a, b) => a + b, 0) / cad.length) + " rpm" : null;
+  const spokes = (cx, cy, n, r0, r1) => Array.from({ length: n }, (_, i) => {
+    const a = i / n * Math.PI * 2; return `M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}`;
+  }).join("");
+  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 640 330" role="img" aria-label="Fiets met de kerncijfers van de rit">
+    <circle class="fill" cx="140" cy="236" r="90"/>
+    <circle class="main" cx="140" cy="236" r="90"/><circle class="thin" cx="140" cy="236" r="82"/>
+    <circle class="thin" cx="140" cy="236" r="38"/><circle class="main" cx="140" cy="236" r="8"/>
+    <circle class="main" cx="452" cy="236" r="90"/><circle class="thin" cx="452" cy="236" r="82"/>
+    <circle class="thin" cx="452" cy="236" r="58"/><circle class="main" cx="452" cy="236" r="7"/>
+    <path class="thin" d="${spokes(452, 236, 18, 7, 58)}"/>
+    <path class="main" d="M140 236 L268 244 L258 112"/>
+    <path class="main" d="M140 236 L262 152"/>
+    <path class="main" d="M258 112 L424 126 L436 162 L268 244"/>
+    <path class="main" d="M424 126 L436 162 L452 236"/>
+    <path class="main" d="M258 112 L250 86 M224 84 L282 82"/>
+    <path class="main" d="M424 126 L442 120 L512 116 M442 120 L458 134 L466 152"/>
+    <path class="thin" d="M446 112 h20 M488 110 h18"/>
+    <circle class="main" cx="268" cy="244" r="23"/><circle class="thin" cx="268" cy="244" r="15"/>
+    <path class="main" d="M268 244 L284 278 M276 278 h18"/>
+    ${pw ? `<path class="call" d="M286 268 L330 304 L380 304"/><text x="386" y="308">${pw}</text><text class="lbl" x="386" y="322">gem. vermogen</text>` : ""}
+    ${cadAvg ? `<path class="call" d="M250 252 L206 304 L172 304"/><text x="104" y="308">${cadAvg}</text><text class="lbl" x="104" y="322">cadans</text>` : ""}
+    ${hr ? `<path class="call" d="M500 114 L560 180 L566 180"/><text x="570" y="184">${hr}</text><text class="lbl" x="570" y="198">hartslag</text>` : ""}
+    ${dur || km ? `<path class="thin" d="M140 36 V54 M452 36 V54 M140 45 H452"/><text x="296" y="30" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
+  </svg>`;
+}
+function shoeSvg(r) {
+  const g = r.garmin || r;
+  const hr = fmtHr(g.avg_hr), dur = fmtDur(g.duration_s), km = fmtKm(g.distance_m);
+  const d = "M120 250 C130 200 170 170 230 160 L300 120 C330 105 360 112 372 140 L392 170 C430 186 500 196 540 214 C566 226 570 252 548 262 L140 270 C122 270 116 262 120 250 Z";
+  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 640 330" role="img" aria-label="Loopschoen met de kerncijfers van de sessie">
+    <path class="fill" d="${d}"/><path class="main" d="${d}"/>
+    <path class="main" d="M116 262 C150 284 520 288 556 262"/>
+    <path class="thin" d="M300 120 L338 182 M318 140 L360 136 M326 154 L370 150 M334 168 L380 164"/>
+    <path class="thin" d="M150 236 C240 230 420 236 548 240"/>
+    ${hr ? `<path class="call" d="M520 214 L556 160 L580 160"/><text x="586" y="164">${hr}</text><text class="lbl" x="586" y="178">hartslag</text>` : ""}
+    ${dur || km ? `<path class="thin" d="M120 60 V78 M560 60 V78 M120 69 H560"/><text x="340" y="54" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
+  </svg>`;
+}
+
+function zonesHtml(r, st) {
+  const z = body?.zones?.floors;
+  let cnt = null;
+  if (z && st?.hr_samples?.length) {
+    cnt = [0, 0, 0, 0, 0];
+    st.hr_samples.forEach(h => { let i = -1; z.forEach((f, k) => { if (h >= f) i = k; }); if (i >= 0) cnt[i]++; });
+  } else if (r.garmin?.hr_zones_s) cnt = r.garmin.hr_zones_s.map(x => x || 0);
+  if (!cnt) return "";
+  const tot = cnt.reduce((a, b) => a + b, 0) || 1;
+  return `<div><div class="zones-cap">Tijd per hartslagzone</div><div class="zones">${cnt.map((c, i) => {
+    const pct = c / tot, on = Math.round(pct * 28);
+    return `<div class="zone" title="Zone ${i + 1}: ${Math.round(pct * 100)}%"><div class="dots">${Array.from({ length: 28 }, (_, k) => `<b class="${k >= 28 - on ? (i >= 3 ? "hot" : "on") : ""}"></b>`).join("")}</div><span>Z${i + 1} ${Math.round(pct * 100)}%</span></div>`;
+  }).join("")}</div></div>`;
+}
+
+function stripHtml(st) {
+  const usePower = st?.power?.some(Boolean), p = usePower ? st.power : st?.hr;
+  if (!p?.length) return "";
+  const vals = p.map(v => v || 0), max = Math.max(...vals) || 1;
+  const sorted = [...vals].sort((a, b) => a - b), p95 = sorted[Math.floor(sorted.length * .95)];
+  return `<div class="hero-strip"><div class="strip" id="strip" aria-label="Verloop van ${usePower ? "vermogen" : "hartslag"} over de rit">
+      ${vals.map(v => `<i class="${v >= p95 && v > 0 ? "peak" : v < max * .35 ? "lo" : ""}" style="height:${Math.max(8, v / max * 100).toFixed(1)}%"></i>`).join("")}
+    </div><div class="strip-axis"><span>0:00</span><span id="strip-mid" data-idle="${usePower ? "vermogen" : "hartslag"}, oranje is de zwaarste 5%">${usePower ? "vermogen" : "hartslag"}, oranje is de zwaarste 5%</span><span>${fmtClock(st.t.at(-1))}</span></div></div>`;
+}
+
+function focusRows() { return (plan?.rows || []).filter(r => r.kind === "local" || r.garmin); }
+function pickDefaultFocus() {
+  const rows = focusRows();
+  if (!rows.length) return null;
+  if (focusKey && rows.some(r => r.key === focusKey)) return focusKey;
+  const n = [...rows].reverse().find(r => SELECTABLE.includes(r.state));
+  return (n || rows.at(-1)).key;
+}
+
+async function renderHero() {
+  const el = $("#hero"), rows = focusRows();
+  if (!rows.length) { el.innerHTML = `<div class="hero-empty">Nog geen ritten in deze periode. Rijd een rit in MyWhoosh of zet oudere FIT-bestanden in de inbox.</div>`; return; }
+  focusKey = pickDefaultFocus();
+  const idx = rows.findIndex(r => r.key === focusKey), r = rows[idx];
+  let st = null;
+  if (r.kind === "local") {
+    if (!rideCache.has(r.key)) rideCache.set(r.key, api(`/api/ride?key=${encodeURIComponent(r.key)}`).catch(() => null));
+    st = await rideCache.get(r.key);
+    if (focusKey !== r.key) return;
+  }
+  const g = r.garmin, est = estimateFor(r.key), t = lineType(r);
+  let num, lbl;
+  if (g?.training_load) { num = Math.round(g.training_load); lbl = "trainingsbelasting in Garmin"; }
+  else if (est) { num = "±" + est; lbl = "geschatte belasting, nog niet in Garmin"; }
+  else { num = fmtDur(r.duration_s || g?.duration_s) || "–"; lbl = "duur"; }
+  const tag = {
+    new: ["add", selected.has(r.key) ? "Wordt toegevoegd aan Garmin" : "Nog niet in Garmin"],
+    failed: ["warn", "Upload mislukt"], exported: ["warn", "Klaargezet, nog importeren"],
+    unverified: ["warn", "Geüpload, nog niet bevestigd"], overlap: ["", "Waarschijnlijk al in Garmin"],
+    ctx: ["", "Staat al in Garmin"], ignored: ["", "Genegeerd"], garmin_only: ["", "Alleen in Garmin"],
+    done: r.verify === "no_load" ? ["warn", "In Garmin, telt niet mee"] : ["add", "Staat in Garmin"],
+  }[t];
+  const canPick = SELECTABLE.includes(r.state);
+  const title = r.kind === "local" ? (SPORT[r.sport] || "Activiteit") : (g?.name || "Activiteit");
+  el.innerHTML = `
+    <div class="hero-top">
+      <div><div class="hero-kicker">${esc(title)}${r.kind === "local" ? ` <span>uit ${esc(SOURCE[r.source] || "")}</span>` : ""}</div>
+        <div class="hero-sub">${fmtDate(r.start)}, ${fmtTime(r.start)}</div></div>
+      <div class="hero-nav">
+        <button type="button" data-step="-1" aria-label="Vorige rit" ${idx <= 0 ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"/></svg></button>
+        <button type="button" data-step="1" aria-label="Volgende rit" ${idx >= rows.length - 1 ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg></button>
+      </div>
+    </div>
+    <div class="hero-figure">
+      ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
+      <div class="hero-num"><div class="n">${esc(num)}</div><div class="l">${lbl}</div></div>
+    </div>
+    ${stripHtml(st)}
+    <div class="hero-bottom">
+      ${zonesHtml(r, st) || "<div></div>"}
+      <div class="hero-state">
+        <span class="tag ${tag[0]}"><span class="dot"></span>${tag[1]}</span>
+        ${canPick ? `<button class="btn on-cobalt${selected.has(r.key) ? " sel" : ""}" data-hero-pick="${r.key}">${selected.has(r.key) ? "Niet uploaden" : "Selecteren voor upload"}</button>` : ""}
+      </div>
+    </div>`;
+  drawn = true;
+  wireStrip(st);
+}
+
+function wireStrip(st) {
+  const s = $("#strip"); if (!s || !st) return;
+  const fig = $(".hero-figure svg");
+  const move = e => {
+    const rect = s.getBoundingClientRect();
+    const x = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1);
+    const i = Math.min(st.t.length - 1, Math.floor(x * st.t.length));
+    const mid = $("#strip-mid");
+    mid.textContent = [fmtClock(st.t[i]), st.power[i] ? `${st.power[i]} W` : null, st.hr[i] ? `${st.hr[i]} bpm` : null].filter(Boolean).join("   ");
+    mid.classList.add("live");
+    let c = fig.querySelector(".cursor");
+    if (!c) { c = document.createElementNS("http://www.w3.org/2000/svg", "line"); c.setAttribute("class", "cursor"); fig.appendChild(c); }
+    const vx = 20 + x * 600; c.setAttribute("x1", vx); c.setAttribute("x2", vx); c.setAttribute("y1", 40); c.setAttribute("y2", 330);
+  };
+  s.addEventListener("pointermove", move);
+  s.addEventListener("pointerdown", move);
+  s.addEventListener("pointerleave", () => { const mid = $("#strip-mid"); mid.textContent = mid.dataset.idle; mid.classList.remove("live"); fig.querySelector(".cursor")?.remove(); });
+}
+
+/* ---------- lichaam ---------- */
+function renderBody() {
+  if (!body) { $("#load").innerHTML = `<div class="body-empty">Belasting kon niet berekend worden.</div>`; return; }
+  const b = body;
+  const hasLoad = b.series.some(x => x.load || x.missing);
+  $("#load-sub").textContent = b.source === "personal_api" ? "via Garmin Personal API" : "";
+  if (!hasLoad) {
+    $("#load").innerHTML = `<div class="body-empty">Geen trainingsbelasting gevonden. Die komt uit Garmin: koppel de Personal API om ze te zien. <button class="btn ghost" data-open-dlg="key">Key instellen</button></div>`;
+  } else {
+    const max = Math.max(...b.series.map(x => x.load + x.missing), 1), extra = b.acute_full - b.acute;
+    const scale = v => Math.min(Math.max((v - .4) / (1.8 - .4), 0), 1) * 100;
+    const moved = b.ratio_full != null && b.ratio != null && Math.abs(b.ratio_full - b.ratio) > .01;
+    const fmtR = v => v.toFixed(2).replace(".", ",");
+    $("#load").innerHTML = `<div class="load-body">
+      <div class="big"><span class="n">${b.acute}</span><span class="u">in Garmin, laatste 7 dagen</span>${extra > 0 ? `<span class="plus" title="Geschat op basis van je eigen ritten in Garmin">+${extra} na uploaden</span>` : ""}</div>
+      <div class="bars" role="img" aria-label="Belasting per dag over 28 dagen">
+        ${b.series.map((x, i) => `<div class="b${i >= 21 ? " wk" : ""}" title="${new Date(x.date).toLocaleDateString("nl-BE", { day: "numeric", month: "short" })}: ${Math.round(x.load)}${x.missing ? `, ±${Math.round(x.missing)} ontbreekt` : ""}">
+          ${x.load ? `<i style="height:${(x.load / max * 100).toFixed(1)}%"></i>` : ""}${x.missing ? `<i class="miss" style="height:${Math.max(x.missing / max * 100, 6).toFixed(1)}%"></i>` : ""}${!x.load && !x.missing ? `<i class="zero"></i>` : ""}</div>`).join("")}
+      </div>
+      <div class="bars-axis"><span>4 weken geleden</span><span>vandaag</span></div>
+      <div class="legend"><span><i style="background:var(--cobalt)"></i>deze week</span><span><i style="background:var(--ink);opacity:.8"></i>vorige weken</span>${b.missing.length ? `<span><i style="background:repeating-linear-gradient(-45deg,var(--add) 0 2px,transparent 2px 4px);box-shadow:inset 0 0 0 1px var(--add)"></i>ontbreekt in Garmin (schatting)</span>` : ""}</div>
+      ${b.ratio != null ? `<div class="gauge">
+        <div class="gauge-top"><span>Deze week tegenover het gemiddelde van 4 weken</span><b>${fmtR(b.ratio)}${moved ? ` <span style="color:var(--add)">wordt ${fmtR(b.ratio_full)}</span>` : ""}</b></div>
+        <div class="track"><span class="band" style="left:${scale(.8)}%;right:${100 - scale(1.3)}%"></span>
+          <span class="m now" style="left:${scale(b.ratio)}%" title="Nu in Garmin"></span>
+          ${moved ? `<span class="m full" style="left:${scale(b.ratio_full)}%" title="Na uploaden"></span>` : ""}</div>
+        <div class="track-axis"><span style="left:${scale(.8)}%">0,8</span><span style="left:${scale(1.3)}%">1,3</span></div>
+      </div>` : ""}
+      ${b.notes.length ? `<ul class="notes">${b.notes.map(n => `<li><span class="dot ${n.level === "warn" ? "w" : "b"}"></span><span>${esc(n.text)}</span></li>`).join("")}</ul>` : ""}
+    </div>`;
+  }
+  const rec = b.recovery;
+  if (!rec) { $("#rec").innerHTML = `<div class="body-empty">HRV, rusthartslag, slaap en Body Battery komen uit de Garmin Personal API. <button class="btn ghost" data-open-dlg="key">Key instellen</button></div>`; return; }
+  const spark = (vals, band) => {
+    const v = vals.map(x => x ?? null), ok = v.filter(x => x != null);
+    if (ok.length < 2) return "";
+    const lo = Math.min(...ok, band?.[0] ?? Infinity), hi = Math.max(...ok, band?.[1] ?? -Infinity), W = 100, H = 26;
+    const y = x => H - 3 - (x - lo) / ((hi - lo) || 1) * (H - 6);
+    const pts = v.map((x, i) => x == null ? null : [(i / (v.length - 1) * W).toFixed(1), y(x).toFixed(1)]).filter(Boolean);
+    return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${band ? `<rect x="0" width="${W}" y="${y(band[1]).toFixed(1)}" height="${(y(band[0]) - y(band[1])).toFixed(1)}"/>` : ""}<path d="M${pts.map(p => p.join(" ")).join("L")}" vector-effect="non-scaling-stroke"/></svg>`;
+  };
+  const tile = (k, v, unit, state, svg) => `<div class="tile${v == null ? " empty" : ""}"><div class="k">${k}${state ? `<span class="st"><span class="dot ${state[1]}"></span>${state[0]}</span>` : ""}</div><div class="v">${v ?? "–"}${v != null && unit ? `<small>${unit}</small>` : ""}</div>${svg || ""}</div>`;
+  const hrvS = rec.hrv == null || !rec.hrv_low ? null : rec.hrv < rec.hrv_low ? ["Onder je bereik", "w"] : rec.hrv > rec.hrv_high ? ["Boven je bereik", "b"] : ["In je bereik", "ok"];
+  const rhrS = rec.rhr == null || rec.rhr_avg == null ? null : rec.rhr >= rec.rhr_avg + 3 ? ["Hoger dan normaal", "w"] : ["Normaal", "ok"];
+  const slS = rec.sleep_score == null ? null : rec.sleep_score < 60 ? ["Matig", "w"] : rec.sleep_score < 80 ? ["Goed", "ok"] : ["Uitstekend", "ok"];
+  const bbS = rec.bb_max == null ? null : rec.bb_max < 50 ? ["Laag opgeladen", "w"] : ["Opgeladen", "ok"];
+  $("#rec").innerHTML = `<div class="tiles">
+    ${tile("HRV vannacht", rec.hrv, "ms", hrvS, spark(rec.hrv_series, rec.hrv_low ? [rec.hrv_low, rec.hrv_high] : null))}
+    ${tile("Rusthartslag", rec.rhr, "bpm", rhrS, spark(rec.rhr_series))}
+    ${tile("Slaapscore", rec.sleep_score, rec.sleep_s ? fmtDur(rec.sleep_s) : "", slS, spark(rec.sleep_score_series))}
+    ${tile("Body Battery", rec.bb_max, "max", bbS, spark(rec.bb_max_series))}
+  </div>`;
+}
+
+/* ---------- diff ---------- */
 function render() {
   if (!plan) return;
-  document.body.classList.toggle("unified", view === "unified" || matchMedia("(max-width: 860px)").matches);
+  const unified = view === "unified" || matchMedia("(max-width: 760px)").matches;
+  document.body.classList.toggle("unified", unified);
   document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
-  $("#head-left").innerHTML = document.body.classList.contains("unified") ? "Wijzigingen voor <b>Garmin Connect</b>" : "Jouw ritten <b>MyWhoosh</b>";
-
-  const connected = plan.garmin_connected;
-  const both = connected && plan.can_upload;
+  document.querySelectorAll("[data-filter]").forEach(b => b.setAttribute("aria-pressed", b.dataset.filter === filter));
+  $("#head-left").innerHTML = unified ? "Wijzigingen voor <b>Garmin Connect</b>" : "Jouw ritten <b>MyWhoosh</b>";
+  const connected = plan.garmin_connected, both = connected && plan.can_upload;
   $("#conn").innerHTML = `<span class="dot ${both ? "ok" : connected ? "w" : ""}"></span>${!connected ? "Garmin koppelen" : both ? "Gekoppeld" : "Alleen lezen"}`;
-  $("#target-ref").lastChild.textContent = plan.backend === "csv" && connected ? "garmin-connect (csv)" : "garmin-connect";
 
-  const rows = plan.rows;
-  const count = t => rows.filter(r => lineType(r) === t).length;
+  const rows = plan.rows, count = t => rows.filter(r => lineType(r) === t).length;
   const nAdd = count("new") + count("failed") + count("exported");
   const nCtx = count("ctx") + count("overlap") + count("done") + count("unverified");
   const nOnly = count("garmin_only");
+  const blocks = rows.map(r => { const t = lineType(r); return `<i class="${t === "new" ? "a" : ["exported", "overlap", "unverified"].includes(t) || r.verify === "no_load" ? "w" : t === "failed" ? "b" : ""}"></i>`; }).slice(0, 40).join("");
+  $("#stat").innerHTML = rows.length ? `<span class="blocks" aria-hidden="true">${blocks}</span><span class="n-add">+${nAdd}</span><span>toe te voegen, ${nCtx} al in Garmin${nOnly ? `, ${nOnly} alleen in Garmin` : ""}</span>` : "";
 
-  // diffstat
-  const blocks = rows.map(r => { const t = lineType(r); return `<i class="${t === "new" ? "a" : t === "exported" || t === "overlap" ? "w" : t === "failed" ? "b" : ""}"></i>`; }).slice(0, 40).join("");
-  const f = (key, label) => `<button class="filter" data-filter="${key}" aria-pressed="${filter === key}">${label}</button>`;
-  $("#stat").innerHTML = rows.length ? `
-    <span class="blocks" aria-hidden="true">${blocks}</span>
-    <span class="n-add mono">+${nAdd}</span>
-    <span class="n-ctx">${nAdd === 1 ? "rit" : "ritten"} toe te voegen, ${nCtx} al in Garmin${nOnly ? `, ${nOnly} alleen in Garmin` : ""}</span>
-    <span style="flex:1"></span>
-    ${f("all", "Alles")} ${f("changes", "Enkel wijzigingen")}` : "";
-
-  // lijnen per week
-  const shown = rows.filter(r => filter === "all" || ["new", "failed", "exported", "overlap"].includes(lineType(r)));
+  const shown = rows.filter(r => filter === "all" || ["new", "failed", "exported", "overlap", "unverified"].includes(lineType(r)) || r.verify === "no_load");
   if (!rows.length) {
-    $("#lines").innerHTML = `<div class="empty-state"><h2>Geen ritten in deze periode</h2><p>Rijd een rit in MyWhoosh, of zet oudere FIT-bestanden in de inbox (bijvoorbeeld uit je Strava-archief) en vergelijk opnieuw.</p></div>`;
+    $("#lines").innerHTML = `<div class="empty-state"><h3>Geen ritten in deze periode</h3><p>Rijd een rit in MyWhoosh, of zet oudere FIT-bestanden in de inbox (bijvoorbeeld uit je Strava-archief) en vergelijk opnieuw.</p></div>`;
   } else if (!shown.length) {
-    $("#lines").innerHTML = `<div class="empty-state"><h2>Geen wijzigingen</h2><p>Alles in deze periode staat al in Garmin Connect.</p></div>`;
+    $("#lines").innerHTML = `<div class="empty-state"><h3>Geen wijzigingen</h3><p>Alles in deze periode staat al in Garmin Connect.</p></div>`;
   } else {
     const groups = new Map();
     shown.forEach(r => { const k = weekStart(new Date(r.start)).getTime(); (groups.get(k) || groups.set(k, []).get(k)).push(r); });
-    $("#lines").innerHTML = [...groups].map(([k, list]) => {
+    $("#lines").innerHTML = [...groups].reverse().map(([k, list]) => {
       const s = new Date(k), e = new Date(k + 6 * 864e5);
       const span = `${s.getDate()} ${s.toLocaleDateString("nl-BE", { month: "short" })} – ${e.getDate()} ${e.toLocaleDateString("nl-BE", { month: "short" })}`;
       const adds = list.filter(r => SELECTABLE.includes(r.state)).length;
-      const unified = document.body.classList.contains("unified");
-      return `<div class="hunk"><span>@@ week ${isoWeek(s)}, ${span} @@</span>${adds ? `<span class="h-add">+${adds}</span>` : ""}</div>` + list.map(unified ? ulineHtml : lineHtml).join("");
+      return `<div class="hunk"><span>@@ week ${isoWeek(s)}, ${span} @@</span>${adds ? `<span class="h-add">+${adds}</span>` : ""}</div>` + [...list].reverse().map(unified ? ulineHtml : lineHtml).join("");
     }).join("");
   }
   renderChecks(nAdd);
 }
 
 function lineHtml(r) {
-  const t = lineType(r), d = new Date(r.start);
-  const day = d.getDate();
+  const t = lineType(r), d = new Date(r.start), day = d.getDate();
   const dayName = d.toLocaleDateString("nl-BE", { weekday: "short" });
-  const sel = selected.has(r.key), isOpen = open.has(r.key);
-  const canPick = SELECTABLE.includes(r.state);
-  const g = r.garmin;
-  const cls = `line l-${t}${t === "ctx" || t === "overlap" || t === "done" ? " l-ctx" : ""}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}`;
-
-  const left = r.kind === "local" ? `
-    <div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time></div>
-    <div class="m">${metrics(r)}</div></div>` : `<div class="cell empty">Geen lokale rit</div>`;
-
+  const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
+  const cls = `line l-${t}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}${focusKey === r.key ? " focus" : ""}`;
+  const left = r.kind === "local"
+    ? `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}</div></div>`
+    : `<div class="cell empty">Geen lokale rit</div>`;
   let right, badge = "";
   if (t === "new" || t === "failed" || t === "exported") {
-    right = `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${fmtTime(r.start)}</time></div><div class="m">${metrics({ ...r })}</div></div>`;
+    const est = estimateFor(r.key);
+    right = `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}${est ? `<span>±load ${est}</span>` : ""}</div></div>`;
     badge = t === "failed" ? `<span class="badge bad">Mislukt</span>` : t === "exported" ? `<span class="badge warn">Nog importeren</span>` : sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`;
   } else if (t === "ignored") {
     right = `<div class="cell empty">Genegeerd, wordt niet geüpload</div>`;
@@ -529,19 +792,15 @@ function lineHtml(r) {
     if (t === "done") badge = doneBadge(r);
   } else if (r.state === "garmin_device") {
     right = `<div class="cell empty">Opgenomen door je Garmin-toestel</div>`;
-  } else {
-    right = `<div class="cell empty">Niet gevonden</div>`;
-  }
-
-  return `<div class="${cls}" data-key="${r.key}">
+  } else right = `<div class="cell empty">Niet gevonden</div>`;
+  return `<div class="${cls}" data-row="${r.key}">
     <div class="side left${r.kind === "local" ? "" : " hatch"}">
       <div class="gut">${day}</div>
       ${canPick ? `<div class="pick"><input type="checkbox" data-pick="${r.key}" ${sel ? "checked" : ""} aria-label="Selecteer rit van ${dayName} ${day}"></div>` : `<div class="mark" aria-hidden="true"></div>`}
       ${left}
     </div>
     <div class="side right${!g && !["new", "failed", "exported", "unverified"].includes(t) ? " hatch" : ""}">
-      <div class="mark" aria-hidden="true">${MARK[t]}</div>
-      ${right}
+      <div class="mark" aria-hidden="true">${MARK[t]}</div>${right}
       <div class="tail">${badge}<button class="expand" data-expand="${r.key}" aria-expanded="${isOpen}" aria-label="Details"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button></div>
     </div>
     ${isOpen ? detailHtml(r, t) : ""}
@@ -549,29 +808,26 @@ function lineHtml(r) {
 }
 
 function ulineHtml(r) {
-  const t = lineType(r), d = new Date(r.start);
-  const day = d.getDate(), dayName = d.toLocaleDateString("nl-BE", { weekday: "short" });
-  const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin;
-  const canPick = SELECTABLE.includes(r.state);
-  let name, sub = "", badge = "";
+  const t = lineType(r), d = new Date(r.start), day = d.getDate(), dayName = d.toLocaleDateString("nl-BE", { weekday: "short" });
+  const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
+  let name, sub = "";
   if (r.kind === "local") {
     name = `<span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time>`;
     if (g && t !== "new") sub = `<div class="via">In Garmin als ${esc(g.name || g.type)}${t === "overlap" ? `, ${shiftText(r.start, g.start).toLowerCase()}` : ""}${g.training_load ? `, load ${Math.round(g.training_load)}` : r.verify === "no_load" ? ", zonder trainingsbelasting" : ""}</div>`;
-    if (t === "unverified") sub = `<div class="via">Geüpload, nog niet teruggevonden in Garmin</div>`;
     if (r.state === "garmin_device") sub = `<div class="via">Opgenomen door je Garmin-toestel</div>`;
+    if (t === "unverified") sub = `<div class="via">Geüpload, nog niet teruggevonden in Garmin</div>`;
   } else {
     name = `<span class="nm">${esc(g.name || g.type || "Activiteit")}</span><time>${dayName} ${fmtTime(g.start)}</time>`;
     sub = `<div class="via">Alleen in Garmin</div>`;
   }
-  badge = { new: sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`,
+  const badge = { new: sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`,
     failed: `<span class="badge bad">Mislukt</span>`, exported: `<span class="badge warn">Nog importeren</span>`,
     overlap: `<span class="badge warn">Overlapt</span>`, done: doneBadge(r), unverified: `<span class="badge warn">Niet bevestigd</span>`,
     ctx: `<span class="badge">Al in Garmin</span>`, ignored: `<span class="badge">Genegeerd</span>`, garmin_only: "" }[t];
-  const m = r.kind === "local" ? metrics(r) : metricsG(g);
-  return `<div class="uline l-${t}${sel ? " on" : ""}${isOpen ? " open" : ""}" data-key="${r.key}">
+  return `<div class="uline l-${t}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}${focusKey === r.key ? " focus" : ""}" data-row="${r.key}">
     <div class="gut">${day}</div>
     ${canPick ? `<div class="pick"><input type="checkbox" data-pick="${r.key}" ${sel ? "checked" : ""} aria-label="Selecteer rit van ${dayName} ${day}"></div>` : `<div class="mark" aria-hidden="true">${MARK[t]}</div>`}
-    <div class="cell"><div class="t">${name}</div><div class="m">${m}</div>${sub}</div>
+    <div class="cell"><div class="t">${name}</div><div class="m">${r.kind === "local" ? metrics(r) : metricsG(g)}</div>${sub}</div>
     <div class="tail">${badge}<button class="expand" data-expand="${r.key}" aria-expanded="${isOpen}" aria-label="Details"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button></div>
     ${isOpen ? detailHtml(r, t) : ""}
   </div>`;
@@ -583,7 +839,7 @@ function shiftText(a, b) {
 }
 
 function detailHtml(r, t) {
-  const g = r.garmin;
+  const g = r.garmin, showG = !!g;
   const rowsDef = [
     ["Start", r.start && fmtTime(r.start), g && fmtTime(g.start)],
     ["Duur", fmtDur(r.duration_s), g && fmtDur(g.duration_s)],
@@ -591,20 +847,20 @@ function detailHtml(r, t) {
     ["Gem. vermogen", fmtW(r.avg_power), g && fmtW(g.avg_power)],
     ["Gem. hartslag", fmtHr(r.avg_hr), g && fmtHr(g.avg_hr)],
   ];
-  const loadRow = g ? `<tr><th>Trainingsbelasting</th><td>–</td><td>${g.training_load ? Math.round(g.training_load) : r.verify === "no_load" ? `<span style="color:var(--warn)">geen</span>` : "–"}</td></tr>` : "";
-  const showG = !!g;
-  const body = rowsDef.map(([k, a, b]) => {
+  const tbody = rowsDef.map(([k, a, b]) => {
     const differs = showG && a !== b && (a || b);
     return `<tr><th>${k}</th><td class="${differs && a ? "diff-a" : ""}">${a ? (differs ? `<span>${a}</span>` : a) : "–"}${k === "Gem. vermogen" && r.avg_power_missing ? ` <span style="font-family:var(--sans);color:var(--muted)">aangevuld</span>` : ""}</td>${showG ? `<td class="${differs && b ? "diff-b" : ""}">${b ? (differs ? `<span>${b}</span>` : b) : "–"}</td>` : ""}</tr>`;
   }).join("");
+  const est = estimateFor(r.key);
+  const loadRow = `<tr><th>Trainingsbelasting</th><td>${est ? `±${est} <span style="font-family:var(--sans);color:var(--muted)">schatting</span>` : "–"}</td>${showG ? `<td>${g.training_load ? Math.round(g.training_load) : r.verify === "no_load" ? `<span style="color:var(--warn)">geen</span>` : "–"}</td>` : ""}</tr>`;
   const why = {
-    new: "Geen activiteit in Garmin Connect met dezelfde starttijd of overlappende duur. Selecteer de rit om hem te uploaden.",
+    new: "Geen activiteit in Garmin Connect met dezelfde starttijd of overlappende duur. Selecteer de rit om hem te uploaden." + (est ? " De geschatte belasting komt uit je eigen ritten in Garmin, per minuut gerekend." : ""),
     failed: `De vorige upload mislukte${r.ledger?.detail ? `: ${esc(r.ledger.detail)}` : "."} Selecteer om opnieuw te proberen.`,
     exported: `Klaargezet als bestand${r.ledger?.detail ? `: ${esc(r.ledger.detail)}` : "."} Importeer het in Garmin Connect en markeer het daarna hier.`,
     ctx: r.state === "garmin_device" ? "Dit bestand komt van een Garmin-toestel en staat dus al in Garmin Connect." : "Zelfde starttijd (binnen 2 minuten). Wordt niet opnieuw geüpload.",
     overlap: "De starttijd verschilt, maar de ritten overlappen minstens voor de helft in tijd. Waarschijnlijk dezelfde rit, opgenomen door een ander toestel. Wordt niet geüpload.",
     done: `Geüpload${r.ledger?.updated ? ` op ${new Date(r.ledger.updated).toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" })}` : ""}. ` + ({
-      verified: "Garmin bevestigt dat de rit er staat" + (r.garmin?.training_load ? `, met een trainingsbelasting van ${Math.round(r.garmin.training_load)}.` : "."),
+      verified: "Garmin bevestigt dat de rit er staat" + (g?.training_load ? `, met een trainingsbelasting van ${Math.round(g.training_load)}.` : "."),
       no_load: "De rit staat in Garmin, maar Garmin berekende geen trainingsbelasting. Hij telt dus niet mee in je trainingsstatus. Garmin doet dat meestal alleen voor bestanden van een Garmin-toestel of een erkende partner.",
     }[r.verify] || ""),
     unverified: "De upload slaagde, maar de rit staat nog niet in je Garmin-activiteiten. Garmin verwerkt imports soms met vertraging. Vergelijk straks opnieuw. Blijft hij weg, zet hem dan terug en probeer opnieuw.",
@@ -618,15 +874,14 @@ function detailHtml(r, t) {
     if (["ignored", "done", "failed", "exported", "unverified"].includes(r.state) && r.ledger) acts.push(`<button class="btn ghost" data-mark="reset" data-key="${r.key}">Terugzetten</button>`);
   }
   return `<div class="detail">
-    ${r.kind === "local" ? `<table><thead><tr><th></th><th>${esc(SOURCE[r.source] || "")} <span class="mono">${esc(r.file || "")}</span></th>${showG ? `<th>Garmin Connect</th>` : ""}</tr></thead><tbody>${body}${loadRow}</tbody></table>` : ""}
+    ${r.kind === "local" ? `<table><thead><tr><th></th><th>${esc(SOURCE[r.source] || "")} <span class="mono">${esc(r.file || "")}</span></th>${showG ? `<th>Garmin Connect</th>` : ""}</tr></thead><tbody>${tbody}${loadRow}</tbody></table>` : ""}
     <p class="why">${why}</p>
     ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}
   </div>`;
 }
 
 function renderChecks(nAdd) {
-  const c = [];
-  const st = plan.status || { read: {}, upload: {} };
+  const c = [], st = plan.status || { read: {}, upload: {} };
   if (!plan.garmin_connected) c.push(["no", "×", `Garmin niet gekoppeld, dus er is niet gecontroleerd wat er al in staat. <button class="btn ghost" data-open-dlg>Koppelen</button>`]);
   else if (plan.garmin_error) c.push(["no", "×", `Garmin gaf een fout: ${esc(plan.garmin_error)} <button class="btn ghost" data-open-dlg>Opnieuw koppelen</button>`]);
   else if (st.read.source === "personal_api") c.push(["ok", "✓", "Vergeleken via de officiële Garmin Personal API, geen duplicaten in de selectie"]);
@@ -639,16 +894,19 @@ function renderChecks(nAdd) {
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
   if (!plan.mywhoosh_dir) c.push(["wn", "!", `MyWhoosh-map niet gevonden. Oudere ritten kunnen in <span class="mono">${esc(plan.home)}/inbox</span>`]);
-  if (!plan.can_upload && plan.garmin_connected) c.push(["wn", "!", `Uploaden is niet gekoppeld: ritten worden klaargezet in <span class="mono">${esc(plan.home)}/to_upload</span> om zelf te importeren. <button class="btn ghost" data-open-dlg="login">Inloggen voor uploads</button>`]);
-  $("#checks").innerHTML = c.map(([k, ic, t]) => `<li class="${k}"><span class="ic">${ic}</span><span>${t}</span></li>`).join("");
-
+  if (!plan.can_upload && plan.garmin_connected) c.push(["wn", "!", `Uploaden is niet gekoppeld: ritten worden klaargezet in <span class="mono">${esc(plan.home)}/to_upload</span>. <button class="btn ghost" data-open-dlg="login">Inloggen voor uploads</button>`]);
+  c.sort((a, b) => ({ no: 0, wn: 1, ok: 2 }[a[0]] - { no: 0, wn: 1, ok: 2 }[b[0]]));
+  const shownC = checksOpen ? c : c.slice(0, 2);
+  $("#checks").innerHTML = shownC.map(([k, ic, t]) => `<li class="${k}"><span class="ic">${ic}</span><span>${t}</span></li>`).join("")
+    + (c.length > 2 ? `<li class="more"><span class="ic"></span><button class="btn ghost" data-more>${checksOpen ? "Minder tonen" : `Nog ${c.length - 2} ${c.length - 2 === 1 ? "melding" : "meldingen"}`}</button></li>` : "");
   const n = selected.size;
   $("#sel-n").textContent = n ? `${n}/${nAdd} geselecteerd` : "";
   $("#go").disabled = !n;
-  $("#go").textContent = !n ? (plan.can_upload ? "Uploaden" : "Klaarzetten")
-    : `${n} ${n === 1 ? "rit" : "ritten"} ${plan.can_upload ? "uploaden" : "klaarzetten"}`;
+  $("#go").textContent = !n ? (plan.can_upload ? "Uploaden" : "Klaarzetten") : `${n} ${n === 1 ? "rit" : "ritten"} ${plan.can_upload ? "uploaden" : "klaarzetten"}`;
   $("#select-new").hidden = !nAdd || n === nAdd;
 }
+
+function renderAll() { render(); renderHero(); renderBody(); }
 
 function toast(msg) {
   const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = msg;
@@ -658,18 +916,29 @@ function toast(msg) {
 async function load() {
   $("#scan").disabled = true; $("#scan").textContent = "Vergelijken…";
   try {
-    plan = await api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`);
+    const [p, b] = await Promise.all([
+      api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`),
+      api(`/api/body?to=${$("#to").value}`).catch(() => null),
+    ]);
+    plan = p; body = b;
     const valid = new Set(plan.rows.filter(r => SELECTABLE.includes(r.state)).map(r => r.key));
     selected = new Set([...selected].filter(k => valid.has(k)));
-    render();
+    renderAll();
   } catch (e) { toast(e.message); }
   finally { $("#scan").disabled = false; $("#scan").textContent = "Vergelijken"; }
 }
 
+function setFocus(key) { if (key && key !== focusKey) { focusKey = key; render(); renderHero(); } }
+
 document.addEventListener("click", async e => {
   const t = e.target;
+  const step = t.closest("[data-step]");
+  if (step) { const rows = focusRows(), i = rows.findIndex(r => r.key === focusKey) + Number(step.dataset.step); if (rows[i]) setFocus(rows[i].key); return; }
+  if (t.closest("[data-more]")) { checksOpen = !checksOpen; render(); return; }
+  const hp = t.closest("[data-hero-pick]");
+  if (hp) { const k = hp.dataset.heroPick; selected.has(k) ? selected.delete(k) : selected.add(k); render(); renderHero(); return; }
   const ex = t.closest("[data-expand]");
-  if (ex) { const k = ex.dataset.expand; open.has(k) ? open.delete(k) : open.add(k); render(); return; }
+  if (ex) { const k = ex.dataset.expand; open.has(k) ? open.delete(k) : open.add(k); focusKey = k; render(); renderHero(); return; }
   const fl = t.closest("[data-filter]");
   if (fl) { filter = fl.dataset.filter; render(); return; }
   const v = t.closest("[data-view]");
@@ -681,17 +950,19 @@ document.addEventListener("click", async e => {
     selected.delete(m.dataset.key); load(); return;
   }
   const od = t.closest("[data-open-dlg]");
-  if (od || t.closest("#conn")) openDlg(od?.dataset.openDlg || undefined);
+  if (od || t.closest("#conn")) { openDlg(od?.dataset.openDlg || undefined); return; }
+  const row = t.closest("[data-row]");
+  if (row && !t.closest(".detail") && !t.closest("input")) setFocus(row.dataset.row);
 });
 document.addEventListener("change", e => {
   if (e.target.matches("[data-pick]")) {
     const k = e.target.dataset.pick;
-    e.target.checked ? selected.add(k) : selected.delete(k); render();
+    e.target.checked ? selected.add(k) : selected.delete(k); focusKey = k; render(); renderHero();
   }
 });
-matchMedia("(max-width: 860px)").addEventListener("change", render);
+matchMedia("(max-width: 760px)").addEventListener("change", render);
 $("#scan").onclick = load;
-$("#select-new").onclick = () => { plan?.rows.filter(r => r.state === "new").forEach(r => selected.add(r.key)); render(); };
+$("#select-new").onclick = () => { plan?.rows.filter(r => r.state === "new").forEach(r => selected.add(r.key)); render(); renderHero(); };
 $("#go").onclick = async () => {
   const n = selected.size;
   const verb = plan.can_upload ? "uploaden naar Garmin Connect" : "klaarzetten voor import";
@@ -699,13 +970,12 @@ $("#go").onclick = async () => {
   $("#go").disabled = true; $("#go").textContent = plan.can_upload ? "Uploaden en controleren…" : "Bezig…";
   try {
     const { results } = await api("/api/execute", { method: "POST", body: JSON.stringify({ keys: [...selected], from: $("#from").value, to: $("#to").value }) });
-    const c = s => results.filter(r => r.status === s).length;
+    const c = s => results.filter(r => r.status === s).length, v = s => results.filter(r => r.verify === s).length;
     const parts = [];
     if (c("uploaded")) parts.push(`${c("uploaded")} geüpload`);
     if (c("exported")) parts.push(`${c("exported")} klaargezet in ${plan.home}/to_upload`);
     if (c("duplicate") + c("in_garmin")) parts.push(`${c("duplicate") + c("in_garmin")} stonden al in Garmin`);
     if (c("failed")) parts.push(`${c("failed")} mislukt`);
-    const v = s => results.filter(r => r.verify === s).length;
     if (v("verified")) parts.push(`${v("verified")} bevestigd door Garmin`);
     if (v("no_load")) parts.push(`${v("no_load")} zonder trainingsbelasting`);
     if (v("pending")) parts.push(`${v("pending")} nog niet bevestigd`);
@@ -715,7 +985,7 @@ $("#go").onclick = async () => {
   await load();
 };
 
-// koppel-dialoog
+/* ---------- koppel-dialoog ---------- */
 let tab = "key", mfaStep = false;
 const OK_LABEL = { key: "Key opslaan", login: "Inloggen", csv: "CSV gebruiken" };
 function setTab(name) {
@@ -726,8 +996,7 @@ function setTab(name) {
 }
 function openDlg(which) {
   $("#dlg-err").hidden = true;
-  const st = plan?.status;
-  const ks = $("#key-state");
+  const st = plan?.status, ks = $("#key-state");
   ks.textContent = st?.has_personal_key ? "Er is al een key ingesteld. Een nieuwe vervangt de oude." : "";
   ks.className = "hint" + (st?.has_personal_key ? " ok" : "");
   setTab(which || (!st?.has_personal_key ? "key" : !plan?.can_upload ? "login" : "key"));

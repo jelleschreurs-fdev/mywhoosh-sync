@@ -23,7 +23,7 @@ def make_fit(path, start: datetime, minutes=30, power=200, manufacturer=Manufact
         r.timestamp = t0 + i * 1000
         if power:
             r.power = max(0, power + (i % 20) - 10)
-        r.heart_rate = 140
+        r.heart_rate = int(118 + 34 * (i % 900) / 900 + (12 if (i // 240) % 4 == 3 else 0))
         r.cadence = 90
         r.distance = i * 8.0
         r.temperature = 20

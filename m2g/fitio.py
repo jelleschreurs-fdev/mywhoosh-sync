@@ -122,3 +122,29 @@ def write_plain(path: Path, out: Path) -> None:
     if path.name.lower().endswith(".gz"):
         data = gzip.decompress(data)
     out.write_bytes(data)
+
+
+def streams(fit: FitFile, points: int = 160) -> dict:
+    """Vermogen, hartslag en cadans per tijdsvak (gemiddelde), voor de ritgrafiek."""
+    rows = []
+    for r in fit.records:
+        m = r.message
+        if isinstance(m, RecordMessage) and m.timestamp is not None:
+            rows.append((to_dt(m.timestamp).timestamp(), m.power, m.heart_rate, m.cadence))
+    if not rows:
+        return {"t": [], "power": [], "hr": [], "cadence": []}
+    t0, t1 = rows[0][0], rows[-1][0]
+    span = max(t1 - t0, 1)
+    n = min(points, len(rows))
+    buckets = [[[], [], []] for _ in range(n)]
+    for t, p, h, c in rows:
+        i = min(int((t - t0) / span * n), n - 1)
+        for j, v in enumerate((p, h, c)):
+            if v is not None:
+                buckets[i][j].append(v)
+    mean = lambda v: round(sum(v) / len(v)) if v else None
+    return {"t": [round(span * i / n) for i in range(n)],
+            "power": [mean(b[0]) for b in buckets],
+            "hr": [mean(b[1]) for b in buckets],
+            "cadence": [mean(b[2]) for b in buckets],
+            "hr_samples": [h for _, _, h, _ in rows if h]}
