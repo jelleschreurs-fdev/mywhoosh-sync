@@ -891,6 +891,8 @@ function renderChecks(nAdd) {
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;
   if (unver) c.push(["wn", "!", `${unver} ${unver === 1 ? "upload is" : "uploads zijn"} nog niet bevestigd door Garmin`]);
+  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting berekent`]);
+  else if (noLoad) c.push(["wn", "!", `Ritten gaan als MyWhoosh-bestand naar Garmin. Markeer ze als je Garmin-toestel met <span class="mono">mywhoosh-sync device edge1040</span>`]);
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
   if (!plan.mywhoosh_dir) c.push(["wn", "!", `MyWhoosh-map niet gevonden. Oudere ritten kunnen in <span class="mono">${esc(plan.home)}/inbox</span>`]);

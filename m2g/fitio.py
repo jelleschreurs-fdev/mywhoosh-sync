@@ -9,6 +9,7 @@ from pathlib import Path
 
 from fit_tool.fit_file import FitFile
 from fit_tool.fit_file_builder import FitFileBuilder
+from fit_tool.profile.messages.device_info_message import DeviceInfoMessage
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.record_message import RecordMessage, RecordTemperatureField
 from fit_tool.profile.messages.session_message import SessionMessage
@@ -81,14 +82,43 @@ def summarize(fit: FitFile) -> dict:
     return s
 
 
-def clean_fit(fit: FitFile, out: Path) -> None:
-    """Temperatuur verwijderen en ontbrekende gemiddelden (vermogen, HR, cadans) invullen."""
+# Garmin berekent trainingsbelasting meestal alleen voor bestanden van een Garmin-toestel.
+# Met een toestel hier wordt het bestand gemarkeerd alsof dat toestel de rit opnam.
+DEVICES = {
+    "edge1040": 3843, "edge1050": 4440, "edge1030plus": 3570, "edge840": 4062,
+    "edge830": 3122, "edge540": 4061, "edge530": 3121,
+}
+
+
+def _rebuild(old, cls):
+    """Nieuw bericht met alle profielvelden; het origineel definieert soms niet elk veld."""
+    new = cls()
+    for f in old.fields:
+        if f.is_valid() and f.name and hasattr(new, f.name) and f.name != "product_name":
+            try:
+                setattr(new, f.name, getattr(old, f.name))
+            except Exception:
+                pass
+    return new
+
+
+def clean_fit(fit: FitFile, out: Path, device: str | None = None) -> None:
+    """Temperatuur verwijderen, ontbrekende gemiddelden invullen en optioneel het toestel zetten."""
+    product = DEVICES.get(device) if device else None
+    if device and product is None:
+        raise ValueError(f"Onbekend toestel: {device}. Kies uit {', '.join(DEVICES)}.")
     b = FitFileBuilder()
     cad, pwr, hr = [], [], []
     avg = lambda v: sum(v) / len(v) if v else 0
     for r in fit.records:
         m = r.message
-        if isinstance(m, RecordMessage):
+        if product and isinstance(m, FileIdMessage):
+            m = _rebuild(m, FileIdMessage)
+            m.manufacturer, m.product = GARMIN_MANUFACTURER, product
+        elif product and isinstance(m, DeviceInfoMessage) and (m.device_index in (0, None)):
+            m = _rebuild(m, DeviceInfoMessage)
+            m.manufacturer, m.product = GARMIN_MANUFACTURER, product
+        elif isinstance(m, RecordMessage):
             m.remove_field(RecordTemperatureField.ID)
             cad.append(m.cadence or 0)
             pwr.append(m.power or 0)

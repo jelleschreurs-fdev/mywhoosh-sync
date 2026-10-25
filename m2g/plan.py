@@ -193,6 +193,7 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         "status": backend.status() if hasattr(backend, "status") else None,
         "mywhoosh_dir": str(paths.mywhoosh_dir() or ""),
         "home": str(paths.HOME),
+        "device": paths.device_setting(),
     }
 
 
@@ -224,7 +225,7 @@ def execute(keys, d_from, d_to, backend, ledger: Ledger, delay=2.0, verify_wait=
         stamp = rides[key]["start"].astimezone().strftime("%Y-%m-%d_%H%M%S")
         out = paths.CLEAN / f"{stamp}.fit"
         try:
-            fitio.clean_fit(fitio.read_fit(src), out)
+            fitio.clean_fit(fitio.read_fit(src), out, device=paths.device_setting())
         except Exception as e:
             log.warning("Opschonen mislukt voor %s, origineel gebruikt: %s", src.name, e)
             fitio.write_plain(src, out)

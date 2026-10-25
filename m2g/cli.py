@@ -69,6 +69,20 @@ def cmd_login(a):
     print("Ingelogd. Token bewaard in", paths.TOKENS)
 
 
+def cmd_device(a):
+    from . import fitio
+    f = paths.HOME / "device"
+    if a.name == "uit":
+        f.unlink(missing_ok=True)
+        print("Toestel wordt niet meer aangepast; bestanden blijven als MyWhoosh.")
+        return
+    if a.name not in fitio.DEVICES:
+        sys.exit(f"Onbekend toestel. Kies uit: {', '.join(fitio.DEVICES)} of 'uit'.")
+    paths.ensure_dirs()
+    f.write_text(a.name)
+    print(f"Ritten worden voortaan geüpload als {a.name} (Garmin product {fitio.DEVICES[a.name]}).")
+
+
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -116,6 +130,8 @@ def main(argv=None):
     sub.add_parser("key", help="Garmin Personal API-key instellen (lezen, officieel)")
     sub.add_parser("login", help="inloggen bij Garmin voor uploads (onofficieel)")
     sub.add_parser("status", help="ledger tonen")
+    d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
+    d.add_argument("name", help="bv. edge1040, of 'uit'")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
     w.add_argument("--interval", type=int, default=60)
     a = ap.parse_args(argv)
@@ -123,7 +139,7 @@ def main(argv=None):
         from .server import serve
         serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
     else:
-        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "status": cmd_status, "watch": cmd_watch}[a.cmd](a)
+        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

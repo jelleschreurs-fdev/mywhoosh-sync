@@ -187,3 +187,22 @@ def test_personal_key_saved_privately(tmp_path, monkeypatch):
     assert garmin.read_personal_key() == "abc" * 10
     if os.name == "posix":
         assert stat.S_IMODE(os.stat(garmin.ENV_FILE).st_mode) == 0o600
+
+
+def test_clean_fit_device(tmp_path):
+    from make_fit import make_fit
+    from m2g import fitio
+    from fit_tool.profile.messages.file_id_message import FileIdMessage
+    from fit_tool.profile.messages.record_message import RecordMessage
+    src, out = tmp_path / "a.fit", tmp_path / "b.fit"
+    make_fit(src, datetime(2026, 10, 5, 18, tzinfo=UTC))
+    fitio.clean_fit(fitio.read_fit(src), out, device="edge1040")
+    f = fitio.read_fit(out)
+    fid = next(r.message for r in f.records if isinstance(r.message, FileIdMessage))
+    assert fid.manufacturer == 1 and fid.product == 3843
+    rec = next(r.message for r in f.records if isinstance(r.message, RecordMessage))
+    assert rec.temperature is None
+    s = fitio.summarize(f)
+    assert not s["avg_power_missing"] and s["start"] == datetime(2026, 10, 5, 18, tzinfo=UTC)
+    with pytest.raises(ValueError):
+        fitio.clean_fit(fitio.read_fit(src), out, device="fiets")

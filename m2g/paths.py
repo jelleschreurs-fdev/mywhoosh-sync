@@ -34,3 +34,11 @@ def mywhoosh_dir():
             if p.is_dir():
                 return p
     return None
+
+
+def device_setting():
+    """Toestel om in de FIT te zetten (bv. edge1040), uit M2G_DEVICE of ~/.mywhoosh-sync/device."""
+    v = os.environ.get("M2G_DEVICE")
+    if v is None and (HOME / "device").exists():
+        v = (HOME / "device").read_text().strip()
+    return (v or "").lower() or None
