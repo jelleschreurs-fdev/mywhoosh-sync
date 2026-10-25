@@ -134,6 +134,8 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         except Exception as e:
             garmin_error = str(e)[:300]
     gmap = {g["id"]: g for g in garmin_acts}
+    reading_ok = backend.connected() and not garmin_error
+    has_load = getattr(getattr(backend, "reader", None), "name", "") in ("personal_api", "garmin_login")
     matches = match(rides, garmin_acts)
 
     rows = []
@@ -141,8 +143,20 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         led = ledger.get(r["key"])
         m = matches.get(r["key"])
         g = gmap.get(m[0]) if m else None
-        if led and led["status"] in DONE:
-            state = "done" if led["status"] in ("uploaded", "duplicate", "in_garmin") else led["status"]
+        if led and led.get("garmin_id") in gmap and not g:  # na upload: koppel op Garmin-ID
+            g, m = gmap[led["garmin_id"]], (led["garmin_id"], "exact")
+        verify = None
+        if led and led["status"] in ("uploaded", "duplicate"):
+            if g:
+                verify = "verified" if g.get("training_load") else (
+                    "no_load" if has_load else "verified")
+                state = "done"
+            elif reading_ok:
+                verify, state = "pending", "unverified"
+            else:
+                state = "done"
+        elif led and led["status"] in DONE:
+            state = "done" if led["status"] == "in_garmin" else led["status"]
         elif g:
             state = "in_garmin"
         elif r["source"] == "inbox" and r["manufacturer"] == fitio.GARMIN_MANUFACTURER:
@@ -157,11 +171,11 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
             "avg_power": r["avg_power"], "avg_hr": r["avg_hr"], "sport": r["sport"],
             "source": r["source"], "file": Path(r["path"]).name,
             "avg_power_missing": r.get("avg_power_missing", False),
-            "ledger": led, "state": state,
+            "ledger": led, "state": state, "verify": verify,
             "match": m[1] if m else None,
             "garmin": _garmin_row(g),
         })
-    matched_ids = {gid for gid, _ in matches.values()}
+    matched_ids = {r["garmin"]["id"] for r in rows if r.get("garmin")}
     for g in garmin_acts:
         if g["id"] in matched_ids:
             continue
@@ -176,6 +190,7 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         "can_upload": backend.can_upload,
         "garmin_connected": backend.connected(),
         "garmin_error": garmin_error,
+        "status": backend.status() if hasattr(backend, "status") else None,
         "mywhoosh_dir": str(paths.mywhoosh_dir() or ""),
         "home": str(paths.HOME),
     }
@@ -188,7 +203,7 @@ def _garmin_row(g):
 
 
 # ---------- uitvoeren ----------
-def execute(keys, d_from, d_to, backend, ledger: Ledger, delay=2.0):
+def execute(keys, d_from, d_to, backend, ledger: Ledger, delay=2.0, verify_wait=8.0):
     """Voer het plan uit voor de gekozen ritten. Herberekent eerst het plan (geen blinde upload)."""
     plan = build_plan(d_from, d_to, backend, ledger)
     rides = scan()
@@ -219,4 +234,17 @@ def execute(keys, d_from, d_to, backend, ledger: Ledger, delay=2.0):
         results.append({"key": key, "status": status, "garmin_id": gid, "detail": detail})
         if backend.can_upload:
             time.sleep(delay)
+
+    uploaded = [r["key"] for r in results if r["status"] in ("uploaded", "duplicate")]
+    if uploaded and backend.connected():
+        time.sleep(verify_wait)  # Garmin verwerkt een import niet meteen
+        try:
+            after = {r["key"]: r for r in build_plan(d_from, d_to, backend, ledger)["rows"]}
+            for r in results:
+                row = after.get(r["key"])
+                if row:
+                    r["verify"] = row.get("verify")
+                    r["training_load"] = (row.get("garmin") or {}).get("training_load")
+        except Exception as e:
+            log.warning("Verificatie na upload mislukt: %s", e)
     return results

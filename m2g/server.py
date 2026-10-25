@@ -19,8 +19,11 @@ class State:
         self.lock = threading.Lock()
         self.ledger = Ledger()
         self.prefer = prefer
-        self.backend = garmin.make_backend(prefer)
-        self.pending_login = None  # GarthBackend tijdens MFA
+        self.uploader = garmin.GarminUploader()
+        self.backend = garmin.make_backend(prefer, self.uploader)
+
+    def refresh(self, prefer="auto"):
+        self.backend = garmin.make_backend(prefer, self.uploader)
 
 
 STATE: State = None
@@ -98,31 +101,35 @@ class Handler(BaseHTTPRequestHandler):
                 elif b.get("action") == "reset":
                     STATE.ledger.forget(b["key"])
                 return self._send(200, {"ok": True})
+            if u.path == "/api/personal-key":
+                key = (self._json().get("key") or "").strip()
+                if len(key) < 16 or any(c.isspace() for c in key):
+                    return self._send(400, {"error": "Dit lijkt geen geldige key. Kopieer hem opnieuw uit Garmin Connect."})
+                garmin.save_personal_key(key)
+                reader = garmin.PersonalApiReader(key)
+                try:
+                    reader._token()  # meteen testen, de key zelf komt nooit terug naar de browser
+                except garmin.PersonalApiError as e:
+                    return self._send(400, {"error": str(e)})
+                STATE.refresh()
+                return self._send(200, {"status": "ok"})
             if u.path == "/api/login":
                 b = self._json()
-                g = garmin.GarthBackend()
-                r = g.login(b.get("email", ""), b.get("password", ""))
+                r = STATE.uploader.login(b.get("email", ""), b.get("password", ""))
                 if r == "needs_mfa":
-                    STATE.pending_login = g
                     return self._send(200, {"status": "needs_mfa"})
-                STATE.backend = g
+                STATE.refresh()
                 return self._send(200, {"status": "ok"})
             if u.path == "/api/mfa":
-                g = STATE.pending_login
-                if not g:
-                    return self._send(400, {"error": "Start de login opnieuw."})
-                g.mfa(self._json().get("code", ""))
-                STATE.backend, STATE.pending_login = g, None
+                STATE.uploader.mfa(self._json().get("code", ""))
+                STATE.refresh()
                 return self._send(200, {"status": "ok"})
             if u.path == "/api/csv":
                 data = self._body()
                 paths.ensure_dirs()
                 garmin.CSV_PATH.write_bytes(data)
-                STATE.backend = garmin.CsvBackend()
+                STATE.refresh("csv" if not garmin.read_personal_key() else "auto")
                 return self._send(200, {"status": "ok"})
-            if u.path == "/api/backend":
-                STATE.backend = garmin.make_backend(self._json().get("prefer", "auto"))
-                return self._send(200, {"status": "ok", "backend": STATE.backend.name})
         except Exception as e:
             log.exception("API-fout")
             return self._send(500, {"error": str(e)[:400]})

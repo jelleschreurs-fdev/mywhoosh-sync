@@ -8,8 +8,8 @@ version = "0.1.0"
 description = "MyWhoosh-ritten zichtbaar en controleerbaar naar Garmin Connect, met historiek en duplicaatcontrole."
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
-requires-python = ">=3.10"
-dependencies = ["fit_tool>=0.9", "garth>=0.5"]
+requires-python = ">=3.12"
+dependencies = ["fit_tool>=0.9", "garminconnect>=0.3.20", "curl_cffi>=0.7"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

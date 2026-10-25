@@ -1,114 +1,279 @@
-"""Garmin-backends.
+"""Garmin-koppeling, gesplitst in lezen en uploaden.
 
-GarthBackend   Logt in via garth en uploadt rechtstreeks. Garmin wijzigde zijn login in
-               maart 2026 en garth wordt niet meer onderhouden: inloggen kan falen
-               (429). Bewaarde tokens blijven meestal wel bruikbaar.
-CsvBackend     Werkt altijd. Vergelijkt met de CSV-export van Garmin Connect
-               (Activiteiten > Exporteer CSV) en zet nieuwe ritten klaar in
-               ~/.mywhoosh-sync/to_upload om zelf te importeren.
+Lezen (wat staat er al in Garmin?)
+  PersonalApiReader   Officiële Garmin Personal API. Alleen-lezen, stabiel, met een key
+                      die je zelf aanmaakt in Garmin Connect.
+  LoginReader         Via de Garmin-login van python-garminconnect (onofficieel).
+  CsvReader           Uit de CSV-export van Garmin Connect. Werkt altijd.
+
+Uploaden
+  GarminUploader      python-garminconnect `import_activity` (onofficieel). Imports worden
+                      niet doorgestuurd naar Strava.
+  ExportUploader      Zet het bestand klaar in ~/.mywhoosh-sync/to_upload om zelf te importeren.
+
+Na een upload kijkt de lezer of de rit echt in Garmin staat en met welke trainingsbelasting.
 """
 import csv
+import json
+import os
 import shutil
-import warnings
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import paths
 
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="garth")
-
 CSV_PATH = paths.HOME / "garmin_activities.csv"
+ENV_FILE = paths.HOME / ".env.local"
+PERSONAL_TOKEN = paths.HOME / "personal_token.json"
+PERSONAL_BASE = "https://personal.connectapi.garmin.com"
+PERSONAL_TOKEN_URL = (PERSONAL_BASE + "/personalapitoken-service/personal-api/"
+                      "personal-api-key/token")
+KEY_NAME = "GARMIN_PERSONAL_API_KEY"
 
 
-class GarthBackend:
-    name = "garmin"
-    can_upload = True
+# ---------- gemeenschappelijk ----------
+def _parse_gmt(s):
+    return datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
 
-    def __init__(self):
-        import garth
-        self.garth = garth
-        self._mfa_state = None
-        self._ok = False
-        try:
-            garth.resume(str(paths.TOKENS))
-            _ = garth.client.username
-            self._ok = True
-        except Exception:
-            self._ok = False
+
+def activity_from_json(a):
+    """Garmin-activiteit (activitylist-formaat) naar ons formaat."""
+    return {
+        "id": str(a.get("activityId")),
+        "name": a.get("activityName") or "",
+        "type": (a.get("activityType") or {}).get("typeKey", ""),
+        "start": _parse_gmt(a["startTimeGMT"]),
+        "duration_s": a.get("elapsedDuration") or a.get("duration"),
+        "distance_m": a.get("distance"),
+        "avg_power": a.get("avgPower"),
+        "avg_hr": a.get("averageHR"),
+        "training_load": a.get("activityTrainingLoad"),
+        "manufacturer": a.get("manufacturer"),
+    }
+
+
+def _write_private(path: Path, text: str):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+
+
+# ---------- Personal API key ----------
+def read_personal_key():
+    if os.environ.get(KEY_NAME):
+        return os.environ[KEY_NAME].strip()
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
+            k, _, v = line.partition("=")
+            if k.strip() == KEY_NAME and v.strip():
+                return v.strip().strip('"').strip("'")
+    return None
+
+
+def save_personal_key(key: str):
+    key = key.strip()
+    lines = []
+    if ENV_FILE.exists():
+        lines = [l for l in ENV_FILE.read_text(encoding="utf-8").splitlines()
+                 if l.partition("=")[0].strip() != KEY_NAME]
+    lines.append(f"{KEY_NAME}={key}")
+    _write_private(ENV_FILE, "\n".join(lines) + "\n")
+    PERSONAL_TOKEN.unlink(missing_ok=True)
+
+
+class PersonalApiError(Exception):
+    pass
+
+
+class PersonalApiReader:
+    """Officiële, alleen-lezen Garmin Personal API."""
+    name = "personal_api"
+    label = "Garmin Personal API"
+    official = True
+
+    def __init__(self, key=None, opener=urllib.request.urlopen):
+        self.key = key or read_personal_key()
+        self._open = opener
+        self.error = None
 
     def connected(self):
-        return self._ok
+        return bool(self.key)
 
-    def login(self, email, password):
-        res = self.garth.login(email, password, return_on_mfa=True)
-        if isinstance(res, tuple) and res and res[0] == "needs_mfa":
-            self._mfa_state = res[1]
-            return "needs_mfa"
-        return self._finish(res)
+    # Het access token is 24 u geldig en niet te vernieuwen: na 20 u een nieuw vragen.
+    def _token(self):
+        if PERSONAL_TOKEN.exists():
+            try:
+                d = json.loads(PERSONAL_TOKEN.read_text())
+                if time.time() - d["ts"] < 20 * 3600:
+                    return d["token"]
+            except Exception:
+                pass
+        req = urllib.request.Request(PERSONAL_TOKEN_URL, method="POST", data=b"",
+                                     headers={"Authorization": f"ApiKey {self.key}"})
+        try:
+            with self._open(req, timeout=30) as r:
+                token = r.read().decode().strip().strip('"')
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403):
+                raise PersonalApiError("Garmin weigert de Personal API-key. Hij is fout, "
+                                       "verwijderd of verlopen. Maak een nieuwe aan.") from e
+            raise PersonalApiError(f"Token aanvragen mislukt ({e.code}).") from e
+        if not token:
+            raise PersonalApiError("Garmin gaf een leeg token terug.")
+        _write_private(PERSONAL_TOKEN, json.dumps({"token": token, "ts": time.time()}))
+        return token
 
-    def mfa(self, code):
-        if not self._mfa_state:
-            raise RuntimeError("Geen MFA-login bezig.")
-        from garth import sso
-        res = sso.resume_login(self._mfa_state, code)
-        self._mfa_state = None
-        return self._finish(res)
-
-    def _finish(self, tokens):
-        oauth1, oauth2 = tokens
-        self.garth.client.configure(oauth1_token=oauth1, oauth2_token=oauth2)
-        paths.TOKENS.mkdir(parents=True, exist_ok=True)
-        self.garth.save(str(paths.TOKENS))
-        self._ok = True
-        return "ok"
+    def _get(self, path, params, retry=True):
+        url = PERSONAL_BASE + path + "?" + urllib.parse.urlencode(params)
+        for attempt in range(4):
+            req = urllib.request.Request(url, headers={
+                "Authorization": f"Bearer {self._token()}", "Accept": "application/json"})
+            try:
+                with self._open(req, timeout=30) as r:
+                    return json.loads(r.read() or b"null")
+            except urllib.error.HTTPError as e:
+                if e.code == 401 and retry:
+                    PERSONAL_TOKEN.unlink(missing_ok=True)
+                    retry = False
+                    continue
+                if e.code in (429, 502, 503):
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise PersonalApiError(f"Garmin Personal API gaf fout {e.code}.") from e
+        raise PersonalApiError("Garmin Personal API bleef te druk (429/5xx).")
 
     def list_activities(self, d_from, d_to):
-        out, start = [], 0
+        """Nieuwste eerst, per 20 (groter geeft fout 500), tot vóór het bereik."""
+        out, start, limit = [], 0, 20
+        lower = datetime.combine(d_from - timedelta(days=1), datetime.min.time(), timezone.utc)
+        upper = datetime.combine(d_to + timedelta(days=2), datetime.min.time(), timezone.utc)
         while True:
-            batch = self.garth.connectapi(
-                "/activitylist-service/activities/search/activities",
-                params={"startDate": (d_from - timedelta(days=1)).isoformat(),
-                        "endDate": (d_to + timedelta(days=1)).isoformat(),
-                        "start": start, "limit": 100})
-            if not batch:
-                break
+            batch = self._get("/activitylist-service/activities/search/activities",
+                              {"start": start, "limit": limit}) or []
             for a in batch:
                 if not a.get("startTimeGMT"):
                     continue
-                out.append({
-                    "id": str(a.get("activityId")),
-                    "name": a.get("activityName") or "",
-                    "type": (a.get("activityType") or {}).get("typeKey", ""),
-                    "start": datetime.strptime(a["startTimeGMT"], "%Y-%m-%d %H:%M:%S")
-                                     .replace(tzinfo=timezone.utc),
-                    "duration_s": a.get("elapsedDuration") or a.get("duration"),
-                    "distance_m": a.get("distance"),
-                    "avg_power": a.get("avgPower"),
-                    "avg_hr": a.get("averageHR"),
-                })
-            if len(batch) < 100:
+                act = activity_from_json(a)
+                if lower <= act["start"] <= upper:
+                    out.append(act)
+            if len(batch) < limit:
                 break
-            start += 100
+            last = [a for a in batch if a.get("startTimeGMT")]
+            if last and _parse_gmt(last[-1]["startTimeGMT"]) < lower:
+                break
+            start += limit
+            time.sleep(0.3)
         return out
 
-    def upload(self, path: Path):
-        from garth.exc import GarthHTTPError
+
+# ---------- Garmin-login (python-garminconnect) ----------
+class GarminUploader:
+    """Onofficiële login via python-garminconnect. Uploadt als import."""
+    name = "garmin"
+    label = "Garmin-login"
+    can_upload = True
+
+    def __init__(self):
+        self.api = None
+        self._mfa = None
+        self.error = None
+        self._tried = False
+
+    def _client(self, email=None, password=None, return_on_mfa=False):
+        from garminconnect import Garmin
+        return Garmin(email, password, return_on_mfa=return_on_mfa)
+
+    def connected(self):
+        """Hervat met bewaarde tokens (één keer per proces)."""
+        if self.api:
+            return True
+        if self._tried or not (paths.TOKENS / "garmin_tokens.json").exists():
+            return False
+        self._tried = True
         try:
-            with open(path, "rb") as f:
-                res = self.garth.client.upload(f)
-        except GarthHTTPError as e:
-            code = getattr(getattr(e.error, "response", None), "status_code", None)
-            if code == 409:
-                return "duplicate", None, "Garmin: activiteit bestaat al (409)"
+            g = self._client()
+            g.login(str(paths.TOKENS))
+            self.api = g
+        except Exception as e:
+            self.error = str(e)[:300]
+        return self.api is not None
+
+    def login(self, email, password):
+        g = self._client(email, password, return_on_mfa=True)
+        status, state = g.login(str(paths.TOKENS))
+        if status == "needs_mfa":
+            self._mfa = (g, state)
+            return "needs_mfa"
+        return self._finish(g)
+
+    def mfa(self, code):
+        if not self._mfa:
+            raise RuntimeError("Geen MFA-login bezig. Start opnieuw.")
+        g, state = self._mfa
+        g.resume_login(state, code)
+        self._mfa = None
+        return self._finish(g)
+
+    def _finish(self, g):
+        paths.TOKENS.mkdir(parents=True, exist_ok=True)
+        g.client.dump(str(paths.TOKENS))
+        try:
+            os.chmod(paths.TOKENS / "garmin_tokens.json", 0o600)
+        except OSError:
+            pass
+        self.api, self.error, self._tried = g, None, True
+        return "ok"
+
+    def list_activities(self, d_from, d_to):
+        raw = self.api.get_activities_by_date((d_from - timedelta(days=1)).isoformat(),
+                                              (d_to + timedelta(days=1)).isoformat())
+        return [activity_from_json(a) for a in raw if a.get("startTimeGMT")]
+
+    def upload(self, path: Path):
+        from garminconnect import GarminConnectConnectionError
+        try:
+            res = self.api.import_activity(str(path))
+        except GarminConnectConnectionError as e:
+            if "duplicate" in str(e).lower() or "409" in str(e):
+                return "duplicate", None, "Garmin: activiteit bestaat al"
+            return "failed", None, str(e)[:500]
+        except Exception as e:
             return "failed", None, str(e)[:500]
         r = res.get("detailedImportResult", res) if isinstance(res, dict) else {}
         if r.get("successes"):
             return "uploaded", str(r["successes"][0].get("internalId") or ""), None
-        if "duplicate" in str(r.get("failures", "")).lower():
+        if "duplicate" in json.dumps(r.get("failures", "")).lower():
             return "duplicate", None, "Garmin: duplicaat"
-        return "failed", None, str(res)[:500]
+        if isinstance(res, dict) and res.get("status") == "uploaded":
+            return "uploaded", None, None
+        return "failed", None, json.dumps(res)[:500]
 
 
+class LoginReader:
+    """Lezen via de Garmin-login, als er geen Personal API-key is."""
+    name = "garmin_login"
+    label = "Garmin-login"
+    official = False
+
+    def __init__(self, uploader: GarminUploader):
+        self.up = uploader
+        self.error = None
+
+    def connected(self):
+        return self.up.connected()
+
+    def list_activities(self, d_from, d_to):
+        return self.up.list_activities(d_from, d_to)
+
+
+# ---------- CSV / handmatig ----------
 def _parse_duration(v):
     if not v:
         return None
@@ -125,20 +290,20 @@ def _parse_duration(v):
 def _parse_number(v):
     if not v:
         return None
-    v = v.strip().replace(",", "")
     try:
-        return float(v)
+        return float(v.strip().replace(",", ""))
     except ValueError:
         return None
 
 
-class CsvBackend:
-    """Vergelijking via Garmin's CSV-export. Upload = klaarzetten voor handmatige import."""
+class CsvReader:
     name = "csv"
-    can_upload = False
+    label = "Garmin CSV-export"
+    official = True
 
     def __init__(self, csv_path: Path = CSV_PATH):
         self.csv_path = csv_path
+        self.error = None
 
     def connected(self):
         return self.csv_path.exists()
@@ -169,8 +334,18 @@ class CsvBackend:
                     "distance_m": dist_km * 1000 if dist_km is not None else None,
                     "avg_power": _parse_number(low.get("avg power")),
                     "avg_hr": _parse_number(low.get("avg hr")),
+                    "training_load": _parse_number(low.get("training load")),
                 })
         return out
+
+
+class ExportUploader:
+    name = "export"
+    label = "Klaarzetten voor import"
+    can_upload = False
+
+    def connected(self):
+        return True
 
     def upload(self, path: Path):
         paths.TO_UPLOAD.mkdir(parents=True, exist_ok=True)
@@ -179,14 +354,54 @@ class CsvBackend:
         return "exported", None, f"Klaargezet in {dest}"
 
 
-def make_backend(prefer="auto"):
-    """Kies garth als er geldige tokens zijn, anders CSV. Override met prefer='csv'/'garmin'."""
+# ---------- samengesteld ----------
+class Backend:
+    """Eén lezer + één uploader. De rest van de tool praat alleen hiermee."""
+
+    def __init__(self, reader, uploader):
+        self.reader, self.uploader = reader, uploader
+
+    @property
+    def name(self):
+        return self.reader.name if self.reader else "none"
+
+    @property
+    def can_upload(self):
+        return self.uploader.can_upload and self.uploader.connected()
+
+    def connected(self):
+        return bool(self.reader) and self.reader.connected()
+
+    def list_activities(self, d_from, d_to):
+        return self.reader.list_activities(d_from, d_to)
+
+    def upload(self, path):
+        up = self.uploader if self.can_upload else ExportUploader()
+        return up.upload(path)
+
+    def status(self):
+        return {
+            "read": {"source": self.reader.name if self.reader else None,
+                     "label": self.reader.label if self.reader else None,
+                     "official": getattr(self.reader, "official", False),
+                     "connected": self.connected()},
+            "upload": {"target": "garmin" if self.can_upload else "export",
+                       "label": "Garmin-login" if self.can_upload else "Klaarzetten voor import",
+                       "error": getattr(self.uploader, "error", None)},
+            "has_personal_key": bool(read_personal_key()),
+            "has_csv": CSV_PATH.exists(),
+        }
+
+
+def make_backend(prefer="auto", uploader=None):
+    """Lezer: Personal API > Garmin-login > CSV. Uploader: Garmin-login > klaarzetten."""
+    up = uploader or GarminUploader()
     if prefer == "csv":
-        return CsvBackend()
-    try:
-        g = GarthBackend()
-    except Exception:
-        return CsvBackend()
-    if prefer == "garmin" or g.connected():
-        return g
-    return CsvBackend()
+        reader = CsvReader()
+    elif read_personal_key() and prefer in ("auto", "personal"):
+        reader = PersonalApiReader()
+    elif up.connected():
+        reader = LoginReader(up)
+    else:
+        reader = CsvReader() if CSV_PATH.exists() else None
+    return Backend(reader, up)

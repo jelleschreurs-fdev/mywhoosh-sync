@@ -11,7 +11,7 @@ from .ledger import Ledger
 LABELS = {
     "new": "nieuw", "failed": "mislukt", "exported": "klaargezet", "in_garmin": "al in Garmin",
     "done": "geüpload", "garmin_device": "Garmin-toestel", "ignored": "genegeerd",
-    "garmin_only": "alleen in Garmin",
+    "garmin_only": "alleen in Garmin", "unverified": "geüpload, niet teruggevonden",
 }
 
 
@@ -46,12 +46,23 @@ def cmd_sync(a):
     if not a.yes and input(f"{len(keys)} rit(ten) {verb}? [j/N] ").strip().lower() not in ("j", "y", "ja"):
         return
     for r in plan.execute(keys, a.d_from, a.d_to, backend, ledger):
-        print(f"  {r['key']}  {r['status']}  {r.get('detail') or ''}")
+        v = {"verified": "teruggevonden in Garmin", "no_load": "in Garmin, ZONDER trainingsbelasting",
+             "pending": "nog niet zichtbaar in Garmin"}.get(r.get("verify"), "")
+        tl = f" (load {r['training_load']:.0f})" if r.get("training_load") else ""
+        print(f"  {r['key']}  {r['status']}  {v}{tl}  {r.get('detail') or ''}")
+
+
+def cmd_key(a):
+    from getpass import getpass
+    key = getpass("Garmin Personal API-key (wordt niet getoond): ").strip()
+    garmin.save_personal_key(key)
+    garmin.PersonalApiReader(key)._token()
+    print("Key werkt en is bewaard in", garmin.ENV_FILE)
 
 
 def cmd_login(a):
     from getpass import getpass
-    g = garmin.GarthBackend()
+    g = garmin.GarminUploader()
     r = g.login(input("Garmin e-mail: "), getpass("Garmin wachtwoord: "))
     if r == "needs_mfa":
         g.mfa(input("MFA-code: "))
@@ -100,8 +111,10 @@ def main(argv=None):
     s.add_argument("--to", dest="d_to", type=date.fromisoformat, default=date.today())
     s.add_argument("--dry-run", action="store_true")
     s.add_argument("--yes", "-y", action="store_true", help="niet bevestigen")
-    s.add_argument("--backend", choices=["auto", "garmin", "csv"], default="auto")
-    sub.add_parser("login", help="inloggen bij Garmin en token bewaren")
+    s.add_argument("--backend", choices=["auto", "personal", "garmin", "csv"], default="auto",
+                   help="waarmee Garmin gelezen wordt")
+    sub.add_parser("key", help="Garmin Personal API-key instellen (lezen, officieel)")
+    sub.add_parser("login", help="inloggen bij Garmin voor uploads (onofficieel)")
     sub.add_parser("status", help="ledger tonen")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
     w.add_argument("--interval", type=int, default=60)
@@ -110,7 +123,7 @@ def main(argv=None):
         from .server import serve
         serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
     else:
-        {"sync": cmd_sync, "login": cmd_login, "status": cmd_status, "watch": cmd_watch}[a.cmd](a)
+        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "status": cmd_status, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

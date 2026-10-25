@@ -72,14 +72,14 @@ def test_full_flow_no_duplicates(env):
     states = {r["key"]: r["state"] for r in p["rows"]}
     assert sorted(states.values()) == ["garmin_device", "new", "new"]
 
-    plan.execute({k for k, s in states.items() if s == "new"}, d0, d1, g, L, delay=0)
+    plan.execute({k for k, s in states.items() if s == "new"}, d0, d1, g, L, delay=0, verify_wait=0)
     assert len(g.uploads) == 2
     # opgeschoond bestand bevat nu avg_power
     from m2g import fitio
     assert not fitio.summarize(fitio.read_fit(g.uploads[0]))["avg_power_missing"]
 
     # tweede keer: niets meer te doen, ook niet als we het opnieuw vragen
-    plan.execute(set(states), d0, d1, g, L, delay=0)
+    plan.execute(set(states), d0, d1, g, L, delay=0, verify_wait=0)
     assert len(g.uploads) == 2
     # MyWhoosh-rit staat in het archief (MyWhoosh overschrijft zijn bestand)
     assert len(list(paths.ARCHIVE.glob("*.fit"))) == 1
@@ -92,15 +92,98 @@ def test_existing_garmin_activity_blocks_upload(env):
     make_fit(tmp / "mw" / "MyNewActivity-5.0.0.fit", t)
     g = FakeGarmin([act("w", t + timedelta(minutes=1), 1800)])
     L = ledger.Ledger()
-    res = plan.execute({"2026-10-05T18:00:00Z"}, date(2026, 10, 1), date(2026, 10, 10), g, L, delay=0)
+    res = plan.execute({"2026-10-05T18:00:00Z"}, date(2026, 10, 1), date(2026, 10, 10), g, L, delay=0, verify_wait=0)
     assert res[0]["status"] == "in_garmin" and not g.uploads
 
 
 def test_csv_backend(tmp_path, monkeypatch):
     monkeypatch.setenv("M2G_HOME", str(tmp_path))
-    from m2g.garmin import CsvBackend
+    from m2g.garmin import CsvReader
     f = tmp_path / "a.csv"
     f.write_text('Activity Type,Date,Favorite,Title,Distance,Calories,Time\n'
                  'Virtual Cycling,2026-10-05 20:00:00,false,MyWhoosh,25.00,600,00:52:00\n', encoding="utf-8")
-    acts = CsvBackend(f).list_activities(date(2026, 10, 1), date(2026, 10, 10))
+    acts = CsvReader(f).list_activities(date(2026, 10, 1), date(2026, 10, 10))
     assert len(acts) == 1 and acts[0]["duration_s"] == 3120 and acts[0]["distance_m"] == 25000
+
+
+class EchoGarmin(FakeGarmin):
+    """Na upload verschijnt de rit in Garmin, met of zonder trainingsbelasting."""
+
+    def __init__(self, load):
+        super().__init__()
+        self.load = load
+
+    def upload(self, p):
+        from m2g import fitio
+        s = fitio.summarize(fitio.read_fit(p))
+        gid = f"g{len(self.uploads) + 1}"
+        self.uploads.append(p)
+        if self.load != "missing":
+            a = act(gid, s["start"], s["duration_s"])
+            a["training_load"] = self.load
+            self.acts.append(a)
+        return "uploaded", gid, None
+
+
+@pytest.mark.parametrize("load,verify,state", [(62.0, "verified", "done"),
+                                               (None, "no_load", "done"),
+                                               ("missing", "pending", "unverified")])
+def test_verification_after_upload(env, load, verify, state):
+    tmp, paths, plan, ledger = env
+    from make_fit import make_fit
+    t = datetime(2026, 10, 5, 18, tzinfo=UTC)
+    make_fit(tmp / "mw" / "MyNewActivity-5.0.0.fit", t)
+    g = EchoGarmin(load)
+    g.reader = type("R", (), {"name": "personal_api"})()
+    L = ledger.Ledger()
+    d0, d1 = date(2026, 10, 1), date(2026, 10, 10)
+    res = plan.execute({"2026-10-05T18:00:00Z"}, d0, d1, g, L, delay=0, verify_wait=0)
+    assert res[0]["verify"] == verify
+    row = plan.build_plan(d0, d1, g, L)["rows"][0]
+    assert row["state"] == state and row["verify"] == verify
+    # nooit opnieuw uploaden, ook niet als hij nog niet bevestigd is
+    plan.execute({"2026-10-05T18:00:00Z"}, d0, d1, g, L, delay=0, verify_wait=0)
+    assert len(g.uploads) == 1
+
+
+def test_personal_api_reader(tmp_path, monkeypatch):
+    import importlib, io, json as _json
+    monkeypatch.setenv("M2G_HOME", str(tmp_path))
+    from m2g import paths, garmin
+    importlib.reload(paths); importlib.reload(garmin)
+    calls = []
+
+    class Resp(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): pass
+
+    page = [{"activityId": 1, "activityName": "MyWhoosh - Bruges", "startTimeGMT": "2026-10-20 18:19:58",
+             "activityType": {"typeKey": "virtual_ride"}, "duration": 2100, "distance": 17872,
+             "averageHR": 150, "avgPower": 210, "activityTrainingLoad": 61.4}]
+
+    def opener(req, timeout=30):
+        calls.append((req.get_method(), req.full_url, req.headers.get("Authorization")))
+        if req.full_url.endswith("/token"):
+            return Resp(b"tok123")
+        return Resp(_json.dumps(page).encode())
+
+    r = garmin.PersonalApiReader("k" * 32, opener=opener)
+    acts = r.list_activities(date(2026, 10, 1), date(2026, 10, 25))
+    assert acts[0]["training_load"] == 61.4 and acts[0]["start"].hour == 18
+    assert calls[0][0] == "POST" and calls[0][2] == "ApiKey " + "k" * 32
+    assert calls[1][2] == "Bearer tok123"
+    # token wordt hergebruikt
+    r.list_activities(date(2026, 10, 1), date(2026, 10, 25))
+    assert sum(1 for c in calls if c[1].endswith("/token")) == 1
+
+
+def test_personal_key_saved_privately(tmp_path, monkeypatch):
+    import importlib, os, stat
+    monkeypatch.setenv("M2G_HOME", str(tmp_path))
+    monkeypatch.delenv("GARMIN_PERSONAL_API_KEY", raising=False)
+    from m2g import paths, garmin
+    importlib.reload(paths); importlib.reload(garmin)
+    garmin.save_personal_key("abc" * 10)
+    assert garmin.read_personal_key() == "abc" * 10
+    if os.name == "posix":
+        assert stat.S_IMODE(os.stat(garmin.ENV_FILE).st_mode) == 0o600

@@ -196,6 +196,11 @@ h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.02e
 .l-exported .right .mark { color: var(--warn); }
 
 .l-overlap .mark { color: var(--warn); }
+.l-unverified .right { background: var(--warn-bg); }
+.l-unverified .mark { color: var(--warn); }
+.uline.l-unverified { background: var(--warn-bg); }
+.uline.l-unverified .mark { color: var(--warn); }
+.l-done.noload .right .mark { color: var(--warn); }
 .l-done .right .mark { color: var(--add); }
 .l-ignored .cell { opacity: .5; }
 .l-ignored .left .cell .t .nm { text-decoration: line-through; }
@@ -280,6 +285,8 @@ dialog::backdrop { background: rgba(8, 10, 12, .5); }
 .dlg .row-btns { display: flex; gap: 8px; justify-content: end; flex-wrap: wrap; }
 .dlg .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .err { color: var(--bad); font-size: 14px; }
+.dlg .hint { font-size: 13px; }
+.dlg .hint.ok { color: var(--add); }
 ol.steps { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14px; }
 ol.steps li + li { margin-top: 4px; }
 
@@ -358,12 +365,24 @@ ol.steps li + li { margin-top: 4px; }
 <dialog id="dlg">
   <form method="dialog" class="dlg">
     <h2>Garmin Connect koppelen</h2>
+    <p>De tool leest en uploadt apart. Lezen kan officieel, uploaden niet.</p>
     <div class="tabs" role="tablist">
-      <button type="button" class="tab" role="tab" aria-selected="true" data-tab="login">Inloggen</button>
-      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="csv">Zonder inloggen (CSV)</button>
+      <button type="button" class="tab" role="tab" aria-selected="true" data-tab="key">Lezen</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="login">Uploaden</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="csv">Zonder login (CSV)</button>
     </div>
-    <div data-panel="login" class="dlg" style="padding:0">
-      <p>Rechtstreeks uploaden. Garmin wijzigde zijn login in 2026, dus dit kan geweigerd worden. Je gegevens gaan enkel naar Garmin; de tool bewaart alleen het token op deze computer.</p>
+    <div data-panel="key" class="dlg" style="padding:0">
+      <p>Met de officiële Personal API ziet de tool wat er al in Garmin staat en controleert hij na elke upload of de rit aankwam, met trainingsbelasting. Alleen-lezen.</p>
+      <ol class="steps">
+        <li>Open <span class="mono">connect.garmin.com/app/settings/personalApiToken</span> en log in.</li>
+        <li>Kies Create Key, aanvaard de voorwaarden en kies 1 jaar.</li>
+        <li>Kopieer de key meteen, Garmin toont hem maar één keer.</li>
+      </ol>
+      <label class="field">Personal API-key <input type="password" id="pkey" autocomplete="off" spellcheck="false"></label>
+      <p class="hint" id="key-state"></p>
+    </div>
+    <div data-panel="login" class="dlg" style="padding:0" hidden>
+      <p>Uploaden kan alleen via je gewone Garmin-login, die onofficieel is en geweigerd kan worden. Je wachtwoord gaat enkel naar Garmin; de tool bewaart alleen het token op deze computer.</p>
       <label class="field">E-mail <input type="email" id="email" autocomplete="username"></label>
       <label class="field">Wachtwoord <input type="password" id="pw" autocomplete="current-password"></label>
       <label class="field" id="mfa-wrap" hidden>Code uit je authenticator of e-mail <input id="mfa" inputmode="numeric" autocomplete="one-time-code"></label>
@@ -379,8 +398,8 @@ ol.steps li + li { margin-top: 4px; }
     </div>
     <p class="err" id="dlg-err" hidden></p>
     <div class="row-btns">
-      <button class="btn" value="cancel">Annuleren</button>
-      <button class="btn primary" id="dlg-ok" type="button">Inloggen</button>
+      <button class="btn" value="cancel">Sluiten</button>
+      <button class="btn primary" id="dlg-ok" type="button">Key opslaan</button>
     </div>
   </form>
 </dialog>
@@ -424,9 +443,16 @@ function isoWeek(d) {
 function lineType(r) {
   if (r.state === "in_garmin") return r.match === "overlap" ? "overlap" : "ctx";
   if (r.state === "garmin_device") return "ctx";
-  return r.state; // new, failed, exported, done, ignored, garmin_only
+  return r.state; // new, failed, exported, done, unverified, ignored, garmin_only
 }
-const MARK = { new: "+", failed: "!", exported: "+", ctx: " ", overlap: "≈", done: "✓", ignored: "", garmin_only: " " };
+const MARK = { new: "+", failed: "!", exported: "+", ctx: " ", overlap: "≈", done: "✓", unverified: "?", ignored: "", garmin_only: " " };
+const fmtLoad = l => l ? `load ${Math.round(l)}` : null;
+const metricsG = g => [fmtDur(g.duration_s), fmtKm(g.distance_m), fmtW(g.avg_power), fmtHr(g.avg_hr), fmtLoad(g.training_load)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
+function doneBadge(r) {
+  if (r.verify === "no_load") return `<span class="badge warn">Geen trainingsbelasting</span>`;
+  if (r.verify === "verified") return `<span class="badge add">Staat in Garmin</span>`;
+  return `<span class="badge add">Geüpload</span>`;
+}
 
 function render() {
   if (!plan) return;
@@ -435,13 +461,14 @@ function render() {
   $("#head-left").innerHTML = document.body.classList.contains("unified") ? "Wijzigingen voor <b>Garmin Connect</b>" : "Jouw ritten <b>MyWhoosh</b>";
 
   const connected = plan.garmin_connected;
-  $("#conn").innerHTML = `<span class="dot ${connected ? (plan.backend === "csv" ? "w" : "ok") : ""}"></span>${!connected ? "Garmin koppelen" : plan.backend === "csv" ? "Via CSV-export" : "Gekoppeld"}`;
+  const both = connected && plan.can_upload;
+  $("#conn").innerHTML = `<span class="dot ${both ? "ok" : connected ? "w" : ""}"></span>${!connected ? "Garmin koppelen" : both ? "Gekoppeld" : "Alleen lezen"}`;
   $("#target-ref").lastChild.textContent = plan.backend === "csv" && connected ? "garmin-connect (csv)" : "garmin-connect";
 
   const rows = plan.rows;
   const count = t => rows.filter(r => lineType(r) === t).length;
   const nAdd = count("new") + count("failed") + count("exported");
-  const nCtx = count("ctx") + count("overlap") + count("done");
+  const nCtx = count("ctx") + count("overlap") + count("done") + count("unverified");
   const nOnly = count("garmin_only");
 
   // diffstat
@@ -481,7 +508,7 @@ function lineHtml(r) {
   const sel = selected.has(r.key), isOpen = open.has(r.key);
   const canPick = SELECTABLE.includes(r.state);
   const g = r.garmin;
-  const cls = `line l-${t}${t === "ctx" || t === "overlap" || t === "done" ? " l-ctx" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}`;
+  const cls = `line l-${t}${t === "ctx" || t === "overlap" || t === "done" ? " l-ctx" : ""}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}`;
 
   const left = r.kind === "local" ? `
     <div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time></div>
@@ -493,10 +520,13 @@ function lineHtml(r) {
     badge = t === "failed" ? `<span class="badge bad">Mislukt</span>` : t === "exported" ? `<span class="badge warn">Nog importeren</span>` : sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`;
   } else if (t === "ignored") {
     right = `<div class="cell empty">Genegeerd, wordt niet geüpload</div>`;
+  } else if (t === "unverified") {
+    right = `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${fmtTime(r.start)}</time></div><div class="note">Geüpload, maar nog niet teruggevonden in Garmin</div></div>`;
+    badge = `<span class="badge warn">Niet bevestigd</span>`;
   } else if (g) {
-    right = `<div class="cell"><div class="t"><span class="nm">${esc(g.name || g.type || "Activiteit")}</span><time>${fmtTime(g.start)}</time></div><div class="m">${metrics(g)}</div></div>`;
+    right = `<div class="cell"><div class="t"><span class="nm">${esc(g.name || g.type || "Activiteit")}</span><time>${fmtTime(g.start)}</time></div><div class="m">${metricsG(g)}</div></div>`;
     if (t === "overlap") badge = `<span class="badge warn">${shiftText(r.start, g.start)}</span>`;
-    if (t === "done") badge = `<span class="badge add">Geüpload</span>`;
+    if (t === "done") badge = doneBadge(r);
   } else if (r.state === "garmin_device") {
     right = `<div class="cell empty">Opgenomen door je Garmin-toestel</div>`;
   } else {
@@ -509,7 +539,7 @@ function lineHtml(r) {
       ${canPick ? `<div class="pick"><input type="checkbox" data-pick="${r.key}" ${sel ? "checked" : ""} aria-label="Selecteer rit van ${dayName} ${day}"></div>` : `<div class="mark" aria-hidden="true"></div>`}
       ${left}
     </div>
-    <div class="side right${!g && !["new", "failed", "exported"].includes(t) ? " hatch" : ""}">
+    <div class="side right${!g && !["new", "failed", "exported", "unverified"].includes(t) ? " hatch" : ""}">
       <div class="mark" aria-hidden="true">${MARK[t]}</div>
       ${right}
       <div class="tail">${badge}<button class="expand" data-expand="${r.key}" aria-expanded="${isOpen}" aria-label="Details"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3l5 5-5 5"/></svg></button></div>
@@ -526,7 +556,8 @@ function ulineHtml(r) {
   let name, sub = "", badge = "";
   if (r.kind === "local") {
     name = `<span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time>`;
-    if (g && t !== "new") sub = `<div class="via">In Garmin als ${esc(g.name || g.type)}${t === "overlap" ? `, ${shiftText(r.start, g.start).toLowerCase()}` : ""}</div>`;
+    if (g && t !== "new") sub = `<div class="via">In Garmin als ${esc(g.name || g.type)}${t === "overlap" ? `, ${shiftText(r.start, g.start).toLowerCase()}` : ""}${g.training_load ? `, load ${Math.round(g.training_load)}` : r.verify === "no_load" ? ", zonder trainingsbelasting" : ""}</div>`;
+    if (t === "unverified") sub = `<div class="via">Geüpload, nog niet teruggevonden in Garmin</div>`;
     if (r.state === "garmin_device") sub = `<div class="via">Opgenomen door je Garmin-toestel</div>`;
   } else {
     name = `<span class="nm">${esc(g.name || g.type || "Activiteit")}</span><time>${dayName} ${fmtTime(g.start)}</time>`;
@@ -534,9 +565,9 @@ function ulineHtml(r) {
   }
   badge = { new: sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`,
     failed: `<span class="badge bad">Mislukt</span>`, exported: `<span class="badge warn">Nog importeren</span>`,
-    overlap: `<span class="badge warn">Overlapt</span>`, done: `<span class="badge add">Geüpload</span>`,
+    overlap: `<span class="badge warn">Overlapt</span>`, done: doneBadge(r), unverified: `<span class="badge warn">Niet bevestigd</span>`,
     ctx: `<span class="badge">Al in Garmin</span>`, ignored: `<span class="badge">Genegeerd</span>`, garmin_only: "" }[t];
-  const m = r.kind === "local" ? metrics(r) : metrics(g);
+  const m = r.kind === "local" ? metrics(r) : metricsG(g);
   return `<div class="uline l-${t}${sel ? " on" : ""}${isOpen ? " open" : ""}" data-key="${r.key}">
     <div class="gut">${day}</div>
     ${canPick ? `<div class="pick"><input type="checkbox" data-pick="${r.key}" ${sel ? "checked" : ""} aria-label="Selecteer rit van ${dayName} ${day}"></div>` : `<div class="mark" aria-hidden="true">${MARK[t]}</div>`}
@@ -560,6 +591,7 @@ function detailHtml(r, t) {
     ["Gem. vermogen", fmtW(r.avg_power), g && fmtW(g.avg_power)],
     ["Gem. hartslag", fmtHr(r.avg_hr), g && fmtHr(g.avg_hr)],
   ];
+  const loadRow = g ? `<tr><th>Trainingsbelasting</th><td>–</td><td>${g.training_load ? Math.round(g.training_load) : r.verify === "no_load" ? `<span style="color:var(--warn)">geen</span>` : "–"}</td></tr>` : "";
   const showG = !!g;
   const body = rowsDef.map(([k, a, b]) => {
     const differs = showG && a !== b && (a || b);
@@ -571,7 +603,11 @@ function detailHtml(r, t) {
     exported: `Klaargezet als bestand${r.ledger?.detail ? `: ${esc(r.ledger.detail)}` : "."} Importeer het in Garmin Connect en markeer het daarna hier.`,
     ctx: r.state === "garmin_device" ? "Dit bestand komt van een Garmin-toestel en staat dus al in Garmin Connect." : "Zelfde starttijd (binnen 2 minuten). Wordt niet opnieuw geüpload.",
     overlap: "De starttijd verschilt, maar de ritten overlappen minstens voor de helft in tijd. Waarschijnlijk dezelfde rit, opgenomen door een ander toestel. Wordt niet geüpload.",
-    done: `Geüpload${r.ledger?.updated ? ` op ${new Date(r.ledger.updated).toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" })}` : ""}.`,
+    done: `Geüpload${r.ledger?.updated ? ` op ${new Date(r.ledger.updated).toLocaleString("nl-BE", { dateStyle: "medium", timeStyle: "short" })}` : ""}. ` + ({
+      verified: "Garmin bevestigt dat de rit er staat" + (r.garmin?.training_load ? `, met een trainingsbelasting van ${Math.round(r.garmin.training_load)}.` : "."),
+      no_load: "De rit staat in Garmin, maar Garmin berekende geen trainingsbelasting. Hij telt dus niet mee in je trainingsstatus. Garmin doet dat meestal alleen voor bestanden van een Garmin-toestel of een erkende partner.",
+    }[r.verify] || ""),
+    unverified: "De upload slaagde, maar de rit staat nog niet in je Garmin-activiteiten. Garmin verwerkt imports soms met vertraging. Vergelijk straks opnieuw. Blijft hij weg, zet hem dan terug en probeer opnieuw.",
     ignored: "Je koos om deze rit niet te uploaden.",
     garmin_only: "Staat in Garmin Connect zonder lokaal bestand, bijvoorbeeld een loop- of zwemsessie van je horloge.",
   }[t];
@@ -579,10 +615,10 @@ function detailHtml(r, t) {
   if (r.kind === "local") {
     if (SELECTABLE.includes(r.state)) acts.push(`<button class="btn ghost" data-mark="ignore" data-key="${r.key}">Negeren</button>`);
     if (r.state === "exported") acts.push(`<button class="btn ghost" data-mark="uploaded" data-key="${r.key}">Ik heb hem geïmporteerd</button>`);
-    if (["ignored", "done", "failed", "exported"].includes(r.state) && r.ledger) acts.push(`<button class="btn ghost" data-mark="reset" data-key="${r.key}">Terugzetten</button>`);
+    if (["ignored", "done", "failed", "exported", "unverified"].includes(r.state) && r.ledger) acts.push(`<button class="btn ghost" data-mark="reset" data-key="${r.key}">Terugzetten</button>`);
   }
   return `<div class="detail">
-    ${r.kind === "local" ? `<table><thead><tr><th></th><th>${esc(SOURCE[r.source] || "")} <span class="mono">${esc(r.file || "")}</span></th>${showG ? `<th>Garmin Connect</th>` : ""}</tr></thead><tbody>${body}</tbody></table>` : ""}
+    ${r.kind === "local" ? `<table><thead><tr><th></th><th>${esc(SOURCE[r.source] || "")} <span class="mono">${esc(r.file || "")}</span></th>${showG ? `<th>Garmin Connect</th>` : ""}</tr></thead><tbody>${body}${loadRow}</tbody></table>` : ""}
     <p class="why">${why}</p>
     ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}
   </div>`;
@@ -590,13 +626,20 @@ function detailHtml(r, t) {
 
 function renderChecks(nAdd) {
   const c = [];
+  const st = plan.status || { read: {}, upload: {} };
   if (!plan.garmin_connected) c.push(["no", "×", `Garmin niet gekoppeld, dus er is niet gecontroleerd wat er al in staat. <button class="btn ghost" data-open-dlg>Koppelen</button>`]);
   else if (plan.garmin_error) c.push(["no", "×", `Garmin gaf een fout: ${esc(plan.garmin_error)} <button class="btn ghost" data-open-dlg>Opnieuw koppelen</button>`]);
-  else c.push(["ok", "✓", plan.backend === "csv" ? "Vergeleken met je Garmin-export, geen duplicaten in de selectie" : "Vergeleken met Garmin Connect, geen duplicaten in de selectie"]);
+  else if (st.read.source === "personal_api") c.push(["ok", "✓", "Vergeleken via de officiële Garmin Personal API, geen duplicaten in de selectie"]);
+  else if (st.read.source === "csv") c.push(["ok", "✓", "Vergeleken met je Garmin-export, geen duplicaten in de selectie"]);
+  else c.push(["wn", "!", `Vergeleken via de Garmin-login (onofficieel). Met een Personal API-key werkt de controle stabieler. <button class="btn ghost" data-open-dlg="key">Key instellen</button>`]);
+  const noLoad = plan.rows.filter(r => r.verify === "no_load").length;
+  if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
+  const unver = plan.rows.filter(r => r.state === "unverified").length;
+  if (unver) c.push(["wn", "!", `${unver} ${unver === 1 ? "upload is" : "uploads zijn"} nog niet bevestigd door Garmin`]);
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
   if (!plan.mywhoosh_dir) c.push(["wn", "!", `MyWhoosh-map niet gevonden. Oudere ritten kunnen in <span class="mono">${esc(plan.home)}/inbox</span>`]);
-  if (!plan.can_upload && plan.garmin_connected) c.push(["wn", "!", `Zonder login worden ritten klaargezet in <span class="mono">${esc(plan.home)}/to_upload</span> om zelf te importeren`]);
+  if (!plan.can_upload && plan.garmin_connected) c.push(["wn", "!", `Uploaden is niet gekoppeld: ritten worden klaargezet in <span class="mono">${esc(plan.home)}/to_upload</span> om zelf te importeren. <button class="btn ghost" data-open-dlg="login">Inloggen voor uploads</button>`]);
   $("#checks").innerHTML = c.map(([k, ic, t]) => `<li class="${k}"><span class="ic">${ic}</span><span>${t}</span></li>`).join("");
 
   const n = selected.size;
@@ -637,7 +680,8 @@ document.addEventListener("click", async e => {
     catch (err) { toast(err.message); }
     selected.delete(m.dataset.key); load(); return;
   }
-  if (t.closest("[data-open-dlg]") || t.closest("#conn")) openDlg();
+  const od = t.closest("[data-open-dlg]");
+  if (od || t.closest("#conn")) openDlg(od?.dataset.openDlg || undefined);
 });
 document.addEventListener("change", e => {
   if (e.target.matches("[data-pick]")) {
@@ -652,7 +696,7 @@ $("#go").onclick = async () => {
   const n = selected.size;
   const verb = plan.can_upload ? "uploaden naar Garmin Connect" : "klaarzetten voor import";
   if (!confirm(`${n} ${n === 1 ? "rit" : "ritten"} ${verb}? Vlak voor het uploaden wordt Garmin nog eens gecontroleerd op duplicaten.`)) return;
-  $("#go").disabled = true; $("#go").textContent = plan.can_upload ? "Bezig met uploaden…" : "Bezig…";
+  $("#go").disabled = true; $("#go").textContent = plan.can_upload ? "Uploaden en controleren…" : "Bezig…";
   try {
     const { results } = await api("/api/execute", { method: "POST", body: JSON.stringify({ keys: [...selected], from: $("#from").value, to: $("#to").value }) });
     const c = s => results.filter(r => r.status === s).length;
@@ -661,6 +705,10 @@ $("#go").onclick = async () => {
     if (c("exported")) parts.push(`${c("exported")} klaargezet in ${plan.home}/to_upload`);
     if (c("duplicate") + c("in_garmin")) parts.push(`${c("duplicate") + c("in_garmin")} stonden al in Garmin`);
     if (c("failed")) parts.push(`${c("failed")} mislukt`);
+    const v = s => results.filter(r => r.verify === s).length;
+    if (v("verified")) parts.push(`${v("verified")} bevestigd door Garmin`);
+    if (v("no_load")) parts.push(`${v("no_load")} zonder trainingsbelasting`);
+    if (v("pending")) parts.push(`${v("pending")} nog niet bevestigd`);
     toast(parts.join(", ") || "Niets gedaan.");
     selected.clear();
   } catch (e) { toast(e.message); }
@@ -668,30 +716,47 @@ $("#go").onclick = async () => {
 };
 
 // koppel-dialoog
-let tab = "login", mfaStep = false;
-function openDlg() { $("#dlg-err").hidden = true; $("#dlg").showModal(); }
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
-  tab = t.dataset.tab;
-  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+let tab = "key", mfaStep = false;
+const OK_LABEL = { key: "Key opslaan", login: "Inloggen", csv: "CSV gebruiken" };
+function setTab(name) {
+  tab = name;
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === tab));
   document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
-  $("#dlg-ok").textContent = tab === "login" ? (mfaStep ? "Code bevestigen" : "Inloggen") : "CSV gebruiken";
-});
+  $("#dlg-ok").textContent = tab === "login" && mfaStep ? "Code bevestigen" : OK_LABEL[tab];
+}
+function openDlg(which) {
+  $("#dlg-err").hidden = true;
+  const st = plan?.status;
+  const ks = $("#key-state");
+  ks.textContent = st?.has_personal_key ? "Er is al een key ingesteld. Een nieuwe vervangt de oude." : "";
+  ks.className = "hint" + (st?.has_personal_key ? " ok" : "");
+  setTab(which || (!st?.has_personal_key ? "key" : !plan?.can_upload ? "login" : "key"));
+  $("#dlg").showModal();
+}
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => setTab(t.dataset.tab));
 $("#dlg-ok").onclick = async () => {
   const err = $("#dlg-err"); err.hidden = true; $("#dlg-ok").disabled = true;
   try {
-    if (tab === "csv") {
+    let msg = "Garmin gekoppeld.";
+    if (tab === "key") {
+      const key = $("#pkey").value.trim(); if (!key) throw new Error("Plak eerst je Personal API-key.");
+      await api("/api/personal-key", { method: "POST", body: JSON.stringify({ key }) });
+      $("#pkey").value = ""; msg = "Personal API-key werkt en is opgeslagen.";
+    } else if (tab === "csv") {
       const f = $("#csv").files[0]; if (!f) throw new Error("Kies eerst het CSV-bestand uit Garmin Connect.");
       await api("/api/csv", { method: "POST", body: await f.text() });
     } else if (mfaStep) {
       await api("/api/mfa", { method: "POST", body: JSON.stringify({ code: $("#mfa").value.trim() }) });
+      msg = "Ingelogd voor uploads.";
     } else {
       const r = await api("/api/login", { method: "POST", body: JSON.stringify({ email: $("#email").value, password: $("#pw").value }) });
       if (r.status === "needs_mfa") { mfaStep = true; $("#mfa-wrap").hidden = false; $("#mfa").focus(); $("#dlg-ok").textContent = "Code bevestigen"; return; }
+      msg = "Ingelogd voor uploads.";
     }
     $("#pw").value = ""; mfaStep = false; $("#mfa-wrap").hidden = true;
-    $("#dlg").close(); toast("Garmin gekoppeld."); load();
+    $("#dlg").close(); toast(msg); load();
   } catch (e) {
-    err.textContent = /429/.test(e.message) ? "Garmin blokkeert de login (429). Probeer later opnieuw of gebruik Zonder inloggen (CSV)." : e.message;
+    err.textContent = /429/.test(e.message) ? "Garmin blokkeert de login (429). Probeer later opnieuw of gebruik Zonder login (CSV)." : e.message;
     err.hidden = false;
   } finally { $("#dlg-ok").disabled = false; }
 };
