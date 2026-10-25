@@ -115,6 +115,38 @@ class Handler(BaseHTTPRequestHandler):
                 elif b.get("action") == "reset":
                     STATE.ledger.forget(b["key"])
                 return self._send(200, {"ok": True})
+            if u.path == "/api/inbox":
+                name = Path(self.headers.get("X-Filename") or "rit.fit").name
+                if not name.lower().endswith((".fit", ".fit.gz")):
+                    return self._send(400, {"error": f"{name} is geen FIT-bestand."})
+                data = self._body()
+                if not data or len(data) > 30 * 1024 * 1024:
+                    return self._send(400, {"error": f"{name} is leeg of groter dan 30 MB."})
+                safe = "".join(c for c in name if c.isalnum() or c in "._-")[:120] or "rit.fit"
+                dest = paths.INBOX / "toegevoegd" / safe
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(data)
+                try:
+                    summ = fitio.summarize(fitio.read_fit(dest))
+                except Exception:
+                    dest.unlink(missing_ok=True)
+                    return self._send(400, {"error": f"{name} kon niet gelezen worden als FIT-bestand."})
+                if not summ["start"]:
+                    dest.unlink(missing_ok=True)
+                    return self._send(400, {"error": f"{name} heeft geen starttijd."})
+                return self._send(200, {"status": "ok", "key": plan.ride_key(summ["start"]),
+                                        "start": summ["start"].astimezone().date().isoformat()})
+            if u.path == "/api/device":
+                name = (self._json().get("name") or "").lower()
+                f = paths.HOME / "device"
+                if not name:
+                    f.unlink(missing_ok=True)
+                elif name in fitio.DEVICES:
+                    paths.ensure_dirs()
+                    f.write_text(name)
+                else:
+                    return self._send(400, {"error": "Onbekend toestel."})
+                return self._send(200, {"status": "ok"})
             if u.path == "/api/personal-key":
                 key = (self._json().get("key") or "").strip()
                 if len(key) < 16 or any(c.isspace() for c in key):

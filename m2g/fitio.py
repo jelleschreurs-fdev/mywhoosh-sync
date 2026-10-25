@@ -110,11 +110,20 @@ def clean_fit(fit: FitFile, out: Path, device: str | None = None) -> None:
     b = FitFileBuilder()
     cad, pwr, hr = [], [], []
     avg = lambda v: sum(v) / len(v) if v else 0
+    has_creator = any(isinstance(r.message, DeviceInfoMessage) and r.message.device_index in (0, None)
+                      for r in fit.records)
     for r in fit.records:
         m = r.message
         if product and isinstance(m, FileIdMessage):
             m = _rebuild(m, FileIdMessage)
             m.manufacturer, m.product = GARMIN_MANUFACTURER, product
+            if not has_creator:  # MyWhoosh schrijft geen toestelinfo; Garmin verwacht die van de opnemer
+                b.add(m)
+                di = DeviceInfoMessage()
+                di.timestamp = m.time_created
+                di.device_index = 0
+                di.manufacturer, di.product = GARMIN_MANUFACTURER, product
+                m = di
         elif product and isinstance(m, DeviceInfoMessage) and (m.device_index in (0, None)):
             m = _rebuild(m, DeviceInfoMessage)
             m.manufacturer, m.product = GARMIN_MANUFACTURER, product

@@ -59,6 +59,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { background: var(--canvas); }
 body {
   margin: 0; color: var(--ink); font: 500 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
@@ -229,7 +230,10 @@ button, input { font: inherit; color: inherit; }
 .seg { display: inline-flex; background: var(--glass); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
 .seg button { border: 0; background: none; height: 30px; padding: 0 12px; cursor: pointer; font-size: 13px; color: var(--muted); border-radius: 999px; font-weight: 600; }
 .seg button[aria-pressed="true"] { background: var(--glass-strong); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
-.diff { overflow: hidden; }
+.diff { overflow: hidden; transition: box-shadow .15s; }
+.diff.drop { box-shadow: 0 0 0 2px var(--cobalt), var(--shadow); }
+label.btn { cursor: pointer; }
+label.btn:focus-within { outline: 2px solid var(--cobalt); outline-offset: 2px; }
 .diff-head { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .diff-head > div { padding: 12px 16px 12px 74px; display: flex; gap: 8px; align-items: center; }
 .diff-head > div + div { border-left: 1px solid var(--line); padding-left: 34px; }
@@ -403,6 +407,8 @@ ol.steps li + li { margin-top: 4px; }
         <h2 id="diff-h">Ritten naast Garmin</h2>
         <div class="stat" id="stat"></div>
         <span class="grow"></span>
+        <label class="btn" for="addfit">FIT-bestanden toevoegen</label>
+        <input type="file" id="addfit" accept=".fit,.gz" multiple hidden>
         <div class="seg" role="group" aria-label="Filter">
           <button type="button" data-filter="all" aria-pressed="true">Alles</button>
           <button type="button" data-filter="changes" aria-pressed="false">Wijzigingen</button>
@@ -609,7 +615,9 @@ function pickDefaultFocus() {
   return (n || rows.at(-1)).key;
 }
 
+let heroSeq = 0, loadSeq = 0;
 async function renderHero() {
+  const my = ++heroSeq;
   const el = $("#hero"), rows = focusRows();
   if (!rows.length) { el.innerHTML = `<div class="hero-empty">Nog geen ritten in deze periode. Rijd een rit in MyWhoosh of zet oudere FIT-bestanden in de inbox.</div>`; return; }
   focusKey = pickDefaultFocus();
@@ -618,7 +626,7 @@ async function renderHero() {
   if (r.kind === "local") {
     if (!rideCache.has(r.key)) rideCache.set(r.key, api(`/api/ride?key=${encodeURIComponent(r.key)}`).catch(() => null));
     st = await rideCache.get(r.key);
-    if (focusKey !== r.key) return;
+    if (my !== heroSeq) return;
   }
   const g = r.garmin, est = estimateFor(r.key), t = lineType(r);
   let num, lbl;
@@ -891,13 +899,14 @@ function renderChecks(nAdd) {
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;
   if (unver) c.push(["wn", "!", `${unver} ${unver === 1 ? "upload is" : "uploads zijn"} nog niet bevestigd door Garmin`]);
-  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting berekent`]);
-  else if (noLoad) c.push(["wn", "!", `Ritten gaan als MyWhoosh-bestand naar Garmin. Markeer ze als je Garmin-toestel met <span class="mono">mywhoosh-sync device edge1040</span>`]);
+  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting kan berekenen. <button class="btn ghost" data-device="">Uitzetten</button>`]);
+  else c.unshift(["wn", "!", `Ritten gaan als MyWhoosh-bestand naar Garmin, en Garmin berekent dan meestal geen trainingsbelasting. <button class="btn ghost" data-device="edge1040">Uploaden als Edge 1040</button>`]);
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
-  if (!plan.mywhoosh_dir) c.push(["wn", "!", `MyWhoosh-map niet gevonden. Oudere ritten kunnen in <span class="mono">${esc(plan.home)}/inbox</span>`]);
+  if (!plan.mywhoosh_dir && !plan.rows.length) c.push(["wn", "!", `Nog geen ritten. Sleep FIT-bestanden uit MyWhoosh of je Strava-archief naar de lijst, of kies FIT-bestanden toevoegen`]);
   if (!plan.can_upload && plan.garmin_connected) c.push(["wn", "!", `Uploaden is niet gekoppeld: ritten worden klaargezet in <span class="mono">${esc(plan.home)}/to_upload</span>. <button class="btn ghost" data-open-dlg="login">Inloggen voor uploads</button>`]);
-  c.sort((a, b) => ({ no: 0, wn: 1, ok: 2 }[a[0]] - { no: 0, wn: 1, ok: 2 }[b[0]]));
+  const prio = x => ({ no: 0, wn: 1, ok: 2 }[x[0]]) + (x[2].includes("data-device") ? -0.5 : 0);
+  c.sort((a, b) => prio(a) - prio(b));
   const shownC = checksOpen ? c : c.slice(0, 2);
   $("#checks").innerHTML = shownC.map(([k, ic, t]) => `<li class="${k}"><span class="ic">${ic}</span><span>${t}</span></li>`).join("")
     + (c.length > 2 ? `<li class="more"><span class="ic"></span><button class="btn ghost" data-more>${checksOpen ? "Minder tonen" : `Nog ${c.length - 2} ${c.length - 2 === 1 ? "melding" : "meldingen"}`}</button></li>` : "");
@@ -916,12 +925,14 @@ function toast(msg) {
 }
 
 async function load() {
+  const my = ++loadSeq;
   $("#scan").disabled = true; $("#scan").textContent = "Vergelijken…";
   try {
     const [p, b] = await Promise.all([
       api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`),
       api(`/api/body?to=${$("#to").value}`).catch(() => null),
     ]);
+    if (my !== loadSeq) return;
     plan = p; body = b;
     const valid = new Set(plan.rows.filter(r => SELECTABLE.includes(r.state)).map(r => r.key));
     selected = new Set([...selected].filter(k => valid.has(k)));
@@ -937,6 +948,12 @@ document.addEventListener("click", async e => {
   const step = t.closest("[data-step]");
   if (step) { const rows = focusRows(), i = rows.findIndex(r => r.key === focusKey) + Number(step.dataset.step); if (rows[i]) setFocus(rows[i].key); return; }
   if (t.closest("[data-more]")) { checksOpen = !checksOpen; render(); return; }
+  const dv = t.closest("[data-device]");
+  if (dv) {
+    try { await api("/api/device", { method: "POST", body: JSON.stringify({ name: dv.dataset.device }) }); toast(dv.dataset.device ? "Ritten worden voortaan geüpload als Edge 1040." : "Ritten gaan weer als MyWhoosh-bestand naar Garmin."); }
+    catch (err) { toast(err.message); }
+    load(); return;
+  }
   const hp = t.closest("[data-hero-pick]");
   if (hp) { const k = hp.dataset.heroPick; selected.has(k) ? selected.delete(k) : selected.add(k); render(); renderHero(); return; }
   const ex = t.closest("[data-expand]");
@@ -963,6 +980,29 @@ document.addEventListener("change", e => {
   }
 });
 matchMedia("(max-width: 760px)").addEventListener("change", render);
+
+/* FIT-bestanden toevoegen: kiezen of slepen */
+async function addFiles(files) {
+  const list = [...files].filter(f => /\.fit(\.gz)?$/i.test(f.name));
+  if (!list.length) { toast("Kies .fit-bestanden, bijvoorbeeld uit MyWhoosh of je Strava-archief."); return; }
+  let ok = 0, earliest = null; const errs = [], keys = [];
+  for (const f of list) {
+    try {
+      const r = await api("/api/inbox", { method: "POST", body: await f.arrayBuffer(), headers: { "X-Filename": f.name } });
+      ok++; keys.push(r.key); if (!earliest || r.start < earliest) earliest = r.start;
+    } catch (e) { errs.push(e.message); }
+  }
+  if (earliest && earliest < $("#from").value) $("#from").value = earliest;
+  toast([ok ? `${ok} ${ok === 1 ? "bestand" : "bestanden"} toegevoegd` : null, ...errs].filter(Boolean).join(". "));
+  await load();
+  const fresh = plan?.rows.filter(r => keys.includes(r.key) && SELECTABLE.includes(r.state)) || [];
+  fresh.forEach(r => selected.add(r.key)); if (fresh.length) { focusKey = fresh.at(-1).key; render(); renderHero(); }
+}
+$("#addfit").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+const dz = $("#diff");
+["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drop"); }));
+["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("drop")));
+dz.addEventListener("drop", e => { e.preventDefault(); addFiles(e.dataTransfer.files); });
 $("#scan").onclick = load;
 $("#select-new").onclick = () => { plan?.rows.filter(r => r.state === "new").forEach(r => selected.add(r.key)); render(); renderHero(); };
 $("#go").onclick = async () => {
