@@ -13,7 +13,7 @@ log = logging.getLogger("m2g")
 EXACT_S = 120          # starttijd binnen ±2 min = dezelfde rit
 OVERLAP_RATIO = 0.5    # of: minstens 50% overlap in tijd (bv. horloge later gestart)
 SOURCE_RANK = {"mywhoosh": 0, "archive": 1, "cloud": 1.5, "inbox": 2}
-CACHE = paths.HOME / "scan_cache.json"
+CACHE = paths.HOME / "scan_cache_v2.json"  # nieuwe versie bij nieuwe samenvattingsvelden
 
 
 def ride_key(start):
@@ -172,6 +172,9 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
             "avg_power": r["avg_power"], "avg_hr": r["avg_hr"], "sport": r["sport"],
             "source": r["source"], "file": Path(r["path"]).name,
             "avg_power_missing": r.get("avg_power_missing", False),
+            "sub_sport": r.get("sub_sport"), "virtual": r.get("virtual", False),
+            "np": r.get("np"), "max_power": r.get("max_power"),
+            "calories": r.get("calories"), "ascent_m": r.get("ascent_m"),
             "ledger": led, "state": state, "verify": verify,
             "match": m[1] if m else None,
             "garmin": _garmin_row(g),
@@ -195,6 +198,7 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         "mywhoosh_dir": str(paths.mywhoosh_dir() or ""),
         "home": str(paths.HOME),
         "device": paths.device_setting(),
+        "device_from_env": bool(__import__("os").environ.get("M2G_DEVICE")),
         "mywhoosh": _mywhoosh_status(),
     }
 

@@ -41,8 +41,9 @@ def _enum(v):
 
 def summarize(fit: FitFile) -> dict:
     """Kerngegevens van een rit. Ontbrekende sessiewaarden worden uit de records berekend."""
-    s = {"start": None, "manufacturer": None, "sport": None, "duration_s": None,
-         "distance_m": None, "avg_power": None, "avg_hr": None}
+    s = {"start": None, "manufacturer": None, "sport": None, "sub_sport": None, "duration_s": None,
+         "distance_m": None, "avg_power": None, "avg_hr": None, "max_power": None,
+         "calories": None, "ascent_m": None, "np": None, "virtual": False}
     pwr, hr, first_ts, last_ts, last_dist = [], [], None, None, None
     for r in fit.records:
         m = r.message
@@ -63,6 +64,10 @@ def summarize(fit: FitFile) -> dict:
         elif isinstance(m, SessionMessage):
             s["start"] = to_dt(m.start_time) or s["start"]
             s["sport"] = _enum(m.sport)
+            s["sub_sport"] = _enum(m.sub_sport)
+            s["max_power"] = m.max_power or None
+            s["calories"] = m.total_calories or None
+            s["ascent_m"] = m.total_ascent
             s["duration_s"] = m.total_elapsed_time
             s["distance_m"] = m.total_distance
             s["avg_power"] = m.avg_power or None
@@ -77,6 +82,11 @@ def summarize(fit: FitFile) -> dict:
         s["avg_power"] = sum(pwr) / len(pwr)
     if not s["avg_hr"] and hr:
         s["avg_hr"] = sum(hr) / len(hr)
+    if not s["max_power"] and pwr:
+        s["max_power"] = max(pwr)
+    s["np"] = normalized_power(pwr)
+    # 58 = virtual_activity (MyWhoosh, Zwift); MyWhoosh heeft fabrikantcode 331
+    s["virtual"] = s["sub_sport"] in (58, "VIRTUAL_ACTIVITY", "virtual_activity") or s["manufacturer"] == 331
     s["avg_power_missing"] = bool(pwr) and not any(
         isinstance(r.message, SessionMessage) and r.message.avg_power for r in fit.records)
     return s
@@ -100,6 +110,21 @@ def _rebuild(old, cls):
             except Exception:
                 pass
     return new
+
+
+def normalized_power(pwr, window=30):
+    """Genormaliseerd vermogen: 30 s voortschrijdend gemiddelde, tot de vierde macht, gemiddeld, vierdemachtswortel.
+    Records van MyWhoosh staan per seconde."""
+    if len(pwr) < window * 2:
+        return None
+    run, rolled = 0.0, []
+    for i, p in enumerate(pwr):
+        run += p
+        if i >= window:
+            run -= pwr[i - window]
+        if i >= window - 1:
+            rolled.append((run / window) ** 4)
+    return round((sum(rolled) / len(rolled)) ** 0.25)
 
 
 def clean_fit(fit: FitFile, out: Path, device: str | None = None) -> None:

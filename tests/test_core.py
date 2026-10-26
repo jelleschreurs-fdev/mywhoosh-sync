@@ -234,3 +234,31 @@ def test_task_xml_is_valid():
     assert root.find(".//t:DisallowStartIfOnBatteries", ns).text == "false"
     assert "Power-Troubleshooter" in root.find(".//t:EventTrigger/t:Subscription", ns).text
     assert root.find(".//t:Arguments", ns).text == "-m m2g auto"
+
+
+def test_real_mywhoosh_shape(tmp_path):
+    """Bouw zoals de echte MyWhoosh-bestanden van oktober 2026."""
+    from make_fit import make_fit
+    from m2g import fitio
+    from fit_tool.profile.messages.device_info_message import DeviceInfoMessage
+    from fit_tool.profile.messages.record_message import RecordMessage
+    from fit_tool.profile.messages.session_message import SessionMessage
+    src, out = tmp_path / "mw.fit", tmp_path / "out.fit"
+    make_fit(src, datetime(2026, 10, 26, 19, 30, tzinfo=UTC), minutes=20, power=230, mywhoosh=True)
+    s = fitio.summarize(fitio.read_fit(src))
+    assert s["virtual"] and s["manufacturer"] == 331 and s["np"] and s["max_power"]
+    fitio.clean_fit(fitio.read_fit(src), out, device="edge1040")
+    f = fitio.read_fit(out)
+    dev = [r.message for r in f.records if isinstance(r.message, DeviceInfoMessage)]
+    assert dev and dev[0].manufacturer == 1 and dev[0].product == 3843
+    ses = next(r.message for r in f.records if isinstance(r.message, SessionMessage))
+    assert fitio._enum(ses.sub_sport) in (58, "VIRTUAL_ACTIVITY")
+    rec = [r.message for r in f.records if isinstance(r.message, RecordMessage)]
+    assert rec[10].position_lat is not None and len(rec) == 20 * 60
+
+
+def test_normalized_power():
+    from m2g import fitio
+    assert fitio.normalized_power([200] * 120) == 200
+    assert fitio.normalized_power([100, 300] * 60) > 199  # wisselend vermogen
+    assert fitio.normalized_power([200] * 10) is None

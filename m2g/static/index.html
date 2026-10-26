@@ -520,6 +520,7 @@ const fmtTime = s => new Date(s).toLocaleTimeString("nl-BE", { hour: "2-digit", 
 const fmtDate = s => new Date(s).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
 const metrics = o => [fmtDur(o.duration_s), fmtKm(o.distance_m), fmtW(o.avg_power), fmtHr(o.avg_hr)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
 const metricsG = g => [fmtDur(g.duration_s), fmtKm(g.distance_m), fmtW(g.avg_power), fmtHr(g.avg_hr), fmtLoad(g.training_load)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
+const sportName = r => r.kind === "local" && r.virtual ? "Virtuele rit" : sportName(r);
 const isRun = r => r.kind === "local" ? r.sport === 1 || r.sport === "running" : /run/i.test(r.garmin?.type || "");
 
 function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
@@ -568,7 +569,7 @@ function bikeSvg(r, st) {
     <path class="thin" d="M446 112 h20 M488 110 h18"/>
     <circle class="main" cx="268" cy="244" r="23"/><circle class="thin" cx="268" cy="244" r="15"/>
     <path class="main" d="M268 244 L284 278 M276 278 h18"/>
-    ${pw ? `<path class="call" d="M286 268 L330 304 L380 304"/><text x="386" y="308">${pw}</text><text class="lbl" x="386" y="322">gem. vermogen</text>` : ""}
+    ${pw ? `<path class="call" d="M286 268 L330 304 L380 304"/><text x="386" y="308">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="322">gem. vermogen</text>` : ""}
     ${cadAvg ? `<path class="call" d="M250 252 L206 304 L172 304"/><text x="104" y="308">${cadAvg}</text><text class="lbl" x="104" y="322">cadans</text>` : ""}
     ${hr ? `<path class="call" d="M500 114 L560 180 L566 180"/><text x="570" y="184">${hr}</text><text class="lbl" x="570" y="198">hartslag</text>` : ""}
     ${dur || km ? `<path class="thin" d="M140 36 V54 M452 36 V54 M140 45 H452"/><text x="296" y="30" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
@@ -648,7 +649,7 @@ async function renderHero() {
     done: r.verify === "no_load" ? ["warn", "In Garmin, telt niet mee"] : ["add", "Staat in Garmin"],
   }[t];
   const canPick = SELECTABLE.includes(r.state);
-  const title = r.kind === "local" ? (SPORT[r.sport] || "Activiteit") : (g?.name || "Activiteit");
+  const title = r.kind === "local" ? sportName(r) : (g?.name || "Activiteit");
   el.innerHTML = `
     <div class="hero-top">
       <div><div class="hero-kicker">${esc(title)}${r.kind === "local" ? ` <span>uit ${esc(SOURCE[r.source] || "")}</span>` : ""}</div>
@@ -789,17 +790,17 @@ function lineHtml(r) {
   const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
   const cls = `line l-${t}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}${focusKey === r.key ? " focus" : ""}`;
   const left = r.kind === "local"
-    ? `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}</div></div>`
+    ? `<div class="cell"><div class="t"><span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}</div></div>`
     : `<div class="cell empty">Geen lokale rit</div>`;
   let right, badge = "";
   if (t === "new" || t === "failed" || t === "exported") {
     const est = estimateFor(r.key);
-    right = `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}${est ? `<span>±load ${est}</span>` : ""}</div></div>`;
+    right = `<div class="cell"><div class="t"><span class="nm">${sportName(r)}</span><time>${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}${est ? `<span>±load ${est}</span>` : ""}</div></div>`;
     badge = t === "failed" ? `<span class="badge bad">Mislukt</span>` : t === "exported" ? `<span class="badge warn">Nog importeren</span>` : sel ? `<span class="badge add">Wordt toegevoegd</span>` : `<span class="badge">Niet geselecteerd</span>`;
   } else if (t === "ignored") {
     right = `<div class="cell empty">Genegeerd, wordt niet geüpload</div>`;
   } else if (t === "unverified") {
-    right = `<div class="cell"><div class="t"><span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${fmtTime(r.start)}</time></div><div class="note">Geüpload, maar nog niet teruggevonden in Garmin</div></div>`;
+    right = `<div class="cell"><div class="t"><span class="nm">${sportName(r)}</span><time>${fmtTime(r.start)}</time></div><div class="note">Geüpload, maar nog niet teruggevonden in Garmin</div></div>`;
     badge = `<span class="badge warn">Niet bevestigd</span>`;
   } else if (g) {
     right = `<div class="cell"><div class="t"><span class="nm">${esc(g.name || g.type || "Activiteit")}</span><time>${fmtTime(g.start)}</time></div><div class="m">${metricsG(g)}</div></div>`;
@@ -827,7 +828,7 @@ function ulineHtml(r) {
   const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
   let name, sub = "";
   if (r.kind === "local") {
-    name = `<span class="nm">${SPORT[r.sport] || "Activiteit"}</span><time>${dayName} ${fmtTime(r.start)}</time>`;
+    name = `<span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time>`;
     if (g && t !== "new") sub = `<div class="via">In Garmin als ${esc(g.name || g.type)}${t === "overlap" ? `, ${shiftText(r.start, g.start).toLowerCase()}` : ""}${g.training_load ? `, load ${Math.round(g.training_load)}` : r.verify === "no_load" ? ", zonder trainingsbelasting" : ""}</div>`;
     if (r.state === "garmin_device") sub = `<div class="via">Opgenomen door je Garmin-toestel</div>`;
     if (t === "unverified") sub = `<div class="via">Geüpload, nog niet teruggevonden in Garmin</div>`;
@@ -867,7 +868,11 @@ function detailHtml(r, t) {
     return `<tr><th>${k}</th><td class="${differs && a ? "diff-a" : ""}">${a ? (differs ? `<span>${a}</span>` : a) : "–"}${k === "Gem. vermogen" && r.avg_power_missing ? ` <span style="font-family:var(--sans);color:var(--muted)">aangevuld</span>` : ""}</td>${showG ? `<td class="${differs && b ? "diff-b" : ""}">${b ? (differs ? `<span>${b}</span>` : b) : "–"}</td>` : ""}</tr>`;
   }).join("");
   const est = estimateFor(r.key);
-  const loadRow = `<tr><th>Trainingsbelasting</th><td>${est ? `±${est} <span style="font-family:var(--sans);color:var(--muted)">schatting</span>` : "–"}</td>${showG ? `<td>${g.training_load ? Math.round(g.training_load) : r.verify === "no_load" ? `<span style="color:var(--warn)">geen</span>` : "–"}</td>` : ""}</tr>`;
+  const extra = [
+    ["Genorm. vermogen", fmtW(r.np)], ["Max. vermogen", fmtW(r.max_power)],
+    ["Calorieën", r.calories ? `${r.calories} kcal` : null], ["Hoogtemeters", r.ascent_m != null ? `${Math.round(r.ascent_m)} m` : null],
+  ].filter(x => x[1]).map(([k, v]) => `<tr><th>${k}</th><td>${v}</td>${showG ? "<td></td>" : ""}</tr>`).join("");
+  const loadRow = extra + `<tr><th>Trainingsbelasting</th><td>${est ? `±${est} <span style="font-family:var(--sans);color:var(--muted)">schatting</span>` : "–"}</td>${showG ? `<td>${g.training_load ? Math.round(g.training_load) : r.verify === "no_load" ? `<span style="color:var(--warn)">geen</span>` : "–"}</td>` : ""}</tr>`;
   const why = {
     new: "Geen activiteit in Garmin Connect met dezelfde starttijd of overlappende duur. Selecteer de rit om hem te uploaden." + (est ? " De geschatte belasting komt uit je eigen ritten in Garmin, per minuut gerekend." : ""),
     failed: `De vorige upload mislukte${r.ledger?.detail ? `: ${esc(r.ledger.detail)}` : "."} Selecteer om opnieuw te proberen.`,
@@ -908,7 +913,7 @@ function renderChecks(nAdd) {
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;
   if (unver) c.push(["wn", "!", `${unver} ${unver === 1 ? "upload is" : "uploads zijn"} nog niet bevestigd door Garmin`]);
-  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting kan berekenen. <button class="btn ghost" data-device="">Uitzetten</button>`]);
+  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting kan berekenen. ${plan.device_from_env ? "Ingesteld in je .env." : `<button class="btn ghost" data-device="">Uitzetten</button>`}`]);
   else c.unshift(["wn", "!", `Ritten gaan als MyWhoosh-bestand naar Garmin, en Garmin berekent dan meestal geen trainingsbelasting. <button class="btn ghost" data-device="edge1040">Uploaden als Edge 1040</button>`]);
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
