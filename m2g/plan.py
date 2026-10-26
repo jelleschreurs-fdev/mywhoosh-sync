@@ -243,7 +243,12 @@ def execute(keys, d_from, d_to, backend, ledger: Ledger, delay=2.0, verify_wait=
         stamp = rides[key]["start"].astimezone().strftime("%Y-%m-%d_%H%M%S")
         out = paths.CLEAN / f"{stamp}.fit"
         try:
-            fitio.clean_fit(fitio.read_fit(src), out, device=paths.device_setting())
+            dev = paths.device_setting()
+            if dev and dev.startswith("onbekend:"):
+                ledger.set(key, "failed", src, None, f"M2G_DEVICE '{dev[9:]}' is geen gekend toestel")
+                results.append({"key": key, "status": "failed", "detail": "onbekend toestel"})
+                continue
+            fitio.clean_fit(fitio.read_fit(src), out, device=dev)
         except Exception as e:
             log.warning("Opschonen mislukt voor %s, origineel gebruikt: %s", src.name, e)
             fitio.write_plain(src, out)

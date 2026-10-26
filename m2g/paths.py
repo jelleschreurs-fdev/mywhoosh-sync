@@ -41,4 +41,6 @@ def device_setting():
     v = os.environ.get("M2G_DEVICE")
     if v is None and (HOME / "device").exists():
         v = (HOME / "device").read_text().strip()
-    return (v or "").lower() or None
+    v = (v or "").strip().lower().replace(" ", "").replace("_", "").replace("-", "") or None
+    from .fitio import DEVICES
+    return v if v in DEVICES else (f"onbekend:{v}" if v else None)

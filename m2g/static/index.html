@@ -913,7 +913,8 @@ function renderChecks(nAdd) {
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;
   if (unver) c.push(["wn", "!", `${unver} ${unver === 1 ? "upload is" : "uploads zijn"} nog niet bevestigd door Garmin`]);
-  if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting kan berekenen. ${plan.device_from_env ? "Ingesteld in je .env." : `<button class="btn ghost" data-device="">Uitzetten</button>`}`]);
+  if (plan.device?.startsWith("onbekend:")) c.push(["no", "×", `M2G_DEVICE <span class="mono">${esc(plan.device.slice(9))}</span> is geen gekend toestel. Gebruik bv. <span class="mono">edge1040</span>. Er wordt niets geüpload tot dit klopt.`]);
+  else if (plan.device) c.push(["ok", "✓", `Ritten worden geüpload als <span class="mono">${esc(plan.device)}</span>, zodat Garmin trainingsbelasting kan berekenen. ${plan.device_from_env ? "Ingesteld in je .env." : `<button class="btn ghost" data-device="">Uitzetten</button>`}`]);
   else c.unshift(["wn", "!", `Ritten gaan als MyWhoosh-bestand naar Garmin, en Garmin berekent dan meestal geen trainingsbelasting. <button class="btn ghost" data-device="edge1040">Uploaden als Edge 1040</button>`]);
   const miss = plan.rows.filter(r => r.avg_power_missing && SELECTABLE.includes(r.state)).length;
   if (miss) c.push(["wn", "!", `Gemiddeld vermogen ontbreekt bij ${miss} ${miss === 1 ? "rit" : "ritten"} en wordt aangevuld voor het uploaden`]);
