@@ -1,0 +1,5 @@
+{
+  "login": ["https://services.mywhoosh.com/http-service/api/login"],
+  "list": ["https://service14.mywhoosh.com/v2/rider/profile/activities"],
+  "download": ["https://service14.mywhoosh.com/v2/rider/profile/download-activity-file"]
+}

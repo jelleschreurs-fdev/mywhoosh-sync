@@ -41,6 +41,18 @@ After every upload the tool checks Garmin again: is the ride there, and did Garm
 
 The top of the page shows the selected ride as a blueprint (power, cadence, heart rate, zones), this week's load against the last four weeks, and recovery (HRV, resting HR, sleep, Body Battery). Rides that are missing in Garmin are shown as an estimated addition, based on your own load per minute in Garmin. The notes describe, they don't prescribe; the 0.8–1.3 load ratio band is a common rule of thumb, not a diagnosis.
 
+## Fetching rides from MyWhoosh automatically
+
+Riding on an iPad or Apple TV leaves no file on your computer. `mywhoosh-sync mywhoosh-login` stores your MyWhoosh login (locally, file mode 600) so the tool can list your rides and download the FIT files itself. This uses MyWhoosh's unofficial app API, based on [mywhoosh-to-garmin](https://github.com/marcelorodrigo/mywhoosh-to-garmin).
+
+Because that API can change, the client is built to recover:
+
+- **Endpoints** for login, list and download each have a list of candidates. The last one that worked is tried first. Candidates come from the built-in defaults, your own `~/.mywhoosh-sync/endpoints.json`, and an online manifest (`M2G_ENDPOINTS_URL`, e.g. the raw `endpoints.json` in this repo). When MyWhoosh moves something, updating that one file fixes every installation.
+- **Fields** that tend to move (start date, ids, list shape) are tried in order; the first one that gives a valid value is remembered and tried first next time. A date only counts if it is plausible (after 2015, not in the future).
+- **When it breaks anyway**, the interface says which step failed (login, list or download), and adding FIT files by hand keeps working.
+
+`mywhoosh-sync mywhoosh-test` logs in and shows your last rides and which date field it found. `mywhoosh-sync auto` is meant for a scheduled task: it fetches new rides and uploads only rides with no match at all in Garmin.
+
 ## Getting your history in
 
 1. Strava: *Settings > My Account > Download or delete your account > Request your archive*. You'll get a zip with your original FIT files.

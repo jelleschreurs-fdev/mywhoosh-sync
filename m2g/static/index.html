@@ -407,6 +407,7 @@ ol.steps li + li { margin-top: 4px; }
         <h2 id="diff-h">Ritten naast Garmin</h2>
         <div class="stat" id="stat"></div>
         <span class="grow"></span>
+        <button class="btn" id="mwfetch" type="button">Ophalen uit MyWhoosh</button>
         <label class="btn" for="addfit">FIT-bestanden toevoegen</label>
         <input type="file" id="addfit" accept=".fit,.gz" multiple hidden>
         <div class="seg" role="group" aria-label="Filter">
@@ -446,6 +447,7 @@ ol.steps li + li { margin-top: 4px; }
       <button type="button" class="tab" role="tab" aria-selected="true" data-tab="key">Lezen</button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="login">Uploaden</button>
       <button type="button" class="tab" role="tab" aria-selected="false" data-tab="csv">Zonder login (CSV)</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="mw">MyWhoosh</button>
     </div>
     <div data-panel="key" class="dlg" style="padding:0">
       <p>Met de officiële Personal API ziet de tool wat er al in Garmin staat, controleert hij na elke upload of de rit aankwam en leest hij je herstelgegevens. Alleen-lezen.</p>
@@ -472,6 +474,11 @@ ol.steps li + li { margin-top: 4px; }
       </ol>
       <label class="field">Garmin-export (.csv) <input type="file" id="csv" accept=".csv,text/csv"></label>
     </div>
+    <div data-panel="mw" class="dlg" style="padding:0" hidden>
+      <p>Met je MyWhoosh-account haalt de tool nieuwe ritten zelf op, ook als je op een iPad of tablet rijdt. Dit gebruikt de onofficiële MyWhoosh-app-API. Je gegevens blijven afgeschermd op deze computer.</p>
+      <label class="field">MyWhoosh e-mail <input type="email" id="mwemail" autocomplete="username"></label>
+      <label class="field">MyWhoosh wachtwoord <input type="password" id="mwpw" autocomplete="current-password"></label>
+    </div>
     <p class="err" id="dlg-err" hidden></p>
     <div class="row-btns">
       <button class="btn" value="cancel">Sluiten</button>
@@ -485,7 +492,7 @@ const $ = s => document.querySelector(s);
 const SELECTABLE = ["new", "failed", "exported"];
 const SPORT = { 1: "Loopsessie", 2: "Fietsrit", 5: "Zwemsessie", 11: "Wandeling",
   running: "Loopsessie", cycling: "Fietsrit", swimming: "Zwemsessie", walking: "Wandeling" };
-const SOURCE = { mywhoosh: "MyWhoosh", archive: "archief", inbox: "inbox" };
+const SOURCE = { mywhoosh: "MyWhoosh", archive: "archief", inbox: "inbox", cloud: "MyWhoosh-cloud" };
 let checksOpen = false;
 let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
 const rideCache = new Map();
@@ -895,6 +902,8 @@ function renderChecks(nAdd) {
   else if (st.read.source === "personal_api") c.push(["ok", "✓", "Vergeleken via de officiële Garmin Personal API, geen duplicaten in de selectie"]);
   else if (st.read.source === "csv") c.push(["ok", "✓", "Vergeleken met je Garmin-export, geen duplicaten in de selectie"]);
   else c.push(["wn", "!", `Vergeleken via de Garmin-login (onofficieel). Met een Personal API-key werkt de controle stabieler. <button class="btn ghost" data-open-dlg="key">Key instellen</button>`]);
+  const mw = plan.mywhoosh;
+  if (mw?.last_failure) c.push(["no", "×", `${esc(mw.last_failure.message)} Je kan FIT-bestanden nog altijd zelf toevoegen. Een nieuwe versie van de endpoints lost dit meestal op.`]);
   const noLoad = plan.rows.filter(r => r.verify === "no_load").length;
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;
@@ -999,6 +1008,17 @@ async function addFiles(files) {
   fresh.forEach(r => selected.add(r.key)); if (fresh.length) { focusKey = fresh.at(-1).key; render(); renderHero(); }
 }
 $("#addfit").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+$("#mwfetch").onclick = async () => {
+  if (!plan?.mywhoosh?.configured) { openDlg("mw"); return; }
+  const b = $("#mwfetch"); b.disabled = true; b.textContent = "Ophalen…";
+  try {
+    const r = await api("/api/mywhoosh/fetch", { method: "POST", body: JSON.stringify({ from: $("#from").value }) });
+    toast(r.new ? `${r.new} nieuwe ${r.new === 1 ? "rit" : "ritten"} opgehaald uit MyWhoosh` : "Geen nieuwe ritten in MyWhoosh.");
+    await load();
+    plan.rows.filter(x => x.state === "new" && x.source === "cloud").forEach(x => selected.add(x.key)); render(); renderHero();
+  } catch (e) { toast(e.message); await load(); }
+  finally { b.disabled = false; b.textContent = "Ophalen uit MyWhoosh"; }
+};
 const dz = $("#diff");
 ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("drop"); }));
 ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, () => dz.classList.remove("drop")));
@@ -1029,7 +1049,7 @@ $("#go").onclick = async () => {
 
 /* ---------- koppel-dialoog ---------- */
 let tab = "key", mfaStep = false;
-const OK_LABEL = { key: "Key opslaan", login: "Inloggen", csv: "CSV gebruiken" };
+const OK_LABEL = { key: "Key opslaan", login: "Inloggen", csv: "CSV gebruiken", mw: "Koppelen met MyWhoosh" };
 function setTab(name) {
   tab = name;
   document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === tab));
@@ -1053,6 +1073,9 @@ $("#dlg-ok").onclick = async () => {
       const key = $("#pkey").value.trim(); if (!key) throw new Error("Plak eerst je Personal API-key.");
       await api("/api/personal-key", { method: "POST", body: JSON.stringify({ key }) });
       $("#pkey").value = ""; msg = "Personal API-key werkt en is opgeslagen.";
+    } else if (tab === "mw") {
+      await api("/api/mywhoosh/login", { method: "POST", body: JSON.stringify({ email: $("#mwemail").value, password: $("#mwpw").value }) });
+      $("#mwpw").value = ""; msg = "Gekoppeld met MyWhoosh.";
     } else if (tab === "csv") {
       const f = $("#csv").files[0]; if (!f) throw new Error("Kies eerst het CSV-bestand uit Garmin Connect.");
       await api("/api/csv", { method: "POST", body: await f.text() });

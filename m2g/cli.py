@@ -83,6 +83,53 @@ def cmd_device(a):
     print(f"Ritten worden voortaan geüpload als {a.name} (Garmin product {fitio.DEVICES[a.name]}).")
 
 
+def cmd_mw_login(a):
+    from getpass import getpass
+    from . import mywhoosh_cloud as mc
+    mc.save_credentials(input("MyWhoosh e-mail: "), getpass("MyWhoosh wachtwoord: "))
+    mc.Client().login(force=True)
+    print("Ingelogd bij MyWhoosh. Gegevens staan afgeschermd in", paths.HOME / ".env.local")
+
+
+def cmd_mw_test(a):
+    from datetime import datetime, timedelta, timezone
+    from . import mywhoosh_cloud as mc
+    c = mc.Client()
+    c.login()
+    acts = c.activities(datetime.now(timezone.utc) - timedelta(days=60), max_pages=1, limit=5)
+    st = mc.status()
+    print(f"Ingelogd. {len(acts)} recente ritten:")
+    for x in acts[:5]:
+        when = x["start"].astimezone().strftime("%Y-%m-%d %H:%M") if x["start"] else "geen datum"
+        print(f"  {when}  {x['name'] or ''}  bestand={'ja' if x['file_id'] else 'nee'}")
+    print(f"Datumveld: {st['date_field'] or 'niet gevonden'}")
+    if acts and not st["date_field"]:
+        print("Velden in het antwoord:", ", ".join(acts[0]["raw_keys"]))
+
+
+def cmd_auto(a):
+    """Voor de geplande taak: nieuwe ritten ophalen en alleen zonder enige match uploaden."""
+    from datetime import date, datetime, timedelta, timezone
+    from . import mywhoosh_cloud as mc
+    d_to, d_from = date.today(), date.today() - timedelta(days=a.days)
+    try:
+        new = mc.fetch_new(datetime.now(timezone.utc) - timedelta(days=a.days), plan.known_starts())
+        logging.info("MyWhoosh: %d nieuwe rit(ten) opgehaald", len(new))
+    except mc.MyWhooshError as e:
+        logging.error("MyWhoosh (%s): %s", e.step, e)
+    backend, ledger = garmin.make_backend(), Ledger()
+    if not backend.connected():
+        logging.error("Garmin niet gekoppeld: niets geüpload, om dubbels te vermijden.")
+        sys.exit(2)
+    p = plan.build_plan(d_from, d_to, backend, ledger)
+    keys = {r["key"] for r in p["rows"] if r["state"] == "new" and not r.get("match")}
+    if not keys:
+        logging.info("Niets nieuw om te uploaden.")
+        return
+    for r in plan.execute(keys, d_from, d_to, backend, ledger):
+        logging.info("%s %s %s load=%s", r["key"], r["status"], r.get("verify") or "", r.get("training_load"))
+
+
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -130,6 +177,10 @@ def main(argv=None):
     sub.add_parser("key", help="Garmin Personal API-key instellen (lezen, officieel)")
     sub.add_parser("login", help="inloggen bij Garmin voor uploads (onofficieel)")
     sub.add_parser("status", help="ledger tonen")
+    sub.add_parser("mywhoosh-login", help="MyWhoosh-account instellen voor automatisch ophalen")
+    sub.add_parser("mywhoosh-test", help="inloggen bij MyWhoosh en je laatste ritten tonen")
+    au = sub.add_parser("auto", help="voor de geplande taak: ophalen en veilig uploaden")
+    au.add_argument("--days", type=int, default=14)
     d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
     d.add_argument("name", help="bv. edge1040, of 'uit'")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
@@ -139,7 +190,8 @@ def main(argv=None):
         from .server import serve
         serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
     else:
-        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status, "watch": cmd_watch}[a.cmd](a)
+        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
+         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

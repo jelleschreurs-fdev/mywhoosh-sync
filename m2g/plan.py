@@ -12,7 +12,7 @@ from .ledger import DONE, Ledger
 log = logging.getLogger("m2g")
 EXACT_S = 120          # starttijd binnen ±2 min = dezelfde rit
 OVERLAP_RATIO = 0.5    # of: minstens 50% overlap in tijd (bv. horloge later gestart)
-SOURCE_RANK = {"mywhoosh": 0, "archive": 1, "inbox": 2}
+SOURCE_RANK = {"mywhoosh": 0, "archive": 1, "cloud": 1.5, "inbox": 2}
 CACHE = paths.HOME / "scan_cache.json"
 
 
@@ -27,6 +27,7 @@ def _files():
     if mw:
         out += [(f, "mywhoosh") for f in mw.glob("MyNewActivity-*.fit")]
     out += [(f, "archive") for f in paths.ARCHIVE.glob("*.fit")]
+    out += [(f, "cloud") for f in (paths.HOME / "cloud").glob("*.fit")]
     out += [(f, "inbox") for f in paths.INBOX.rglob("*")
             if f.is_file() and f.name.lower().endswith((".fit", ".fit.gz"))]
     return out
@@ -194,7 +195,20 @@ def build_plan(d_from, d_to, backend, ledger: Ledger):
         "mywhoosh_dir": str(paths.mywhoosh_dir() or ""),
         "home": str(paths.HOME),
         "device": paths.device_setting(),
+        "mywhoosh": _mywhoosh_status(),
     }
+
+
+def _mywhoosh_status():
+    from . import mywhoosh_cloud
+    try:
+        return mywhoosh_cloud.status()
+    except Exception:
+        return None
+
+
+def known_starts():
+    return [r["start"] for r in scan().values()]
 
 
 def _garmin_row(g):

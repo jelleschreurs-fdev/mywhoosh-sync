@@ -136,6 +136,27 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": f"{name} heeft geen starttijd."})
                 return self._send(200, {"status": "ok", "key": plan.ride_key(summ["start"]),
                                         "start": summ["start"].astimezone().date().isoformat()})
+            if u.path == "/api/mywhoosh/login":
+                from . import mywhoosh_cloud as mc
+                b = self._json()
+                if not b.get("email") or not b.get("password"):
+                    return self._send(400, {"error": "Vul je MyWhoosh e-mail en wachtwoord in."})
+                mc.save_credentials(b["email"], b["password"])
+                try:
+                    mc.Client().login(force=True)
+                except mc.MyWhooshError as e:
+                    return self._send(400, {"error": str(e)})
+                return self._send(200, {"status": "ok"})
+            if u.path == "/api/mywhoosh/fetch":
+                from datetime import datetime, timezone
+                from . import mywhoosh_cloud as mc
+                b = self._json()
+                since = datetime.fromisoformat(b.get("from", date.today().isoformat())).replace(tzinfo=timezone.utc)
+                try:
+                    new = mc.fetch_new(since, plan.known_starts())
+                except mc.MyWhooshError as e:
+                    return self._send(502, {"error": str(e), "step": e.step})
+                return self._send(200, {"status": "ok", "new": len(new)})
             if u.path == "/api/device":
                 name = (self._json().get("name") or "").lower()
                 f = paths.HOME / "device"
