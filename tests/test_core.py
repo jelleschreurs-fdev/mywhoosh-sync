@@ -206,3 +206,31 @@ def test_clean_fit_device(tmp_path):
     assert not s["avg_power_missing"] and s["start"] == datetime(2026, 10, 5, 18, tzinfo=UTC)
     with pytest.raises(ValueError):
         fitio.clean_fit(fitio.read_fit(src), out, device="fiets")
+
+
+def test_envfile_loads_without_overriding(tmp_path, monkeypatch):
+    from m2g import envfile
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("M2G_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("MYWHOOSH_EMAIL", "echt@omgeving.be")
+    monkeypatch.delenv("MYWHOOSH_PASSWORD", raising=False)
+    monkeypatch.delenv("M2G_DEVICE", raising=False)
+    (tmp_path / ".env").write_text('MYWHOOSH_EMAIL=uit@env.be\nMYWHOOSH_PASSWORD="geheim # niet"\n# commentaar\nM2G_DEVICE=edge1040\nONBEKEND=x\n')
+    used = envfile.load()
+    import os
+    assert used and os.environ["MYWHOOSH_EMAIL"] == "echt@omgeving.be"
+    assert os.environ["MYWHOOSH_PASSWORD"] == "geheim # niet"
+    assert os.environ["M2G_DEVICE"] == "edge1040" and "ONBEKEND" not in os.environ
+
+
+def test_task_xml_is_valid():
+    import xml.etree.ElementTree as ET
+    from m2g import schedule
+    x = schedule.task_xml(("12:00", "21:30"))
+    root = ET.fromstring(x.replace('encoding="UTF-16"', ""))
+    ns = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
+    assert len(root.findall(".//t:CalendarTrigger", ns)) == 2
+    assert root.find(".//t:StartWhenAvailable", ns).text == "true"
+    assert root.find(".//t:DisallowStartIfOnBatteries", ns).text == "false"
+    assert "Power-Troubleshooter" in root.find(".//t:EventTrigger/t:Subscription", ns).text
+    assert root.find(".//t:Arguments", ns).text == "-m m2g auto"

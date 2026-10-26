@@ -263,16 +263,30 @@ class GarminUploader:
         """Hervat met bewaarde tokens (één keer per proces)."""
         if self.api:
             return True
-        if self._tried or not (paths.TOKENS / "garmin_tokens.json").exists():
+        if self._tried:
             return False
         self._tried = True
-        try:
-            g = self._client()
-            g.login(str(paths.TOKENS))
-            self.api = g
-        except Exception as e:
-            self.error = str(e)[:300]
-        return self.api is not None
+        if (paths.TOKENS / "garmin_tokens.json").exists():
+            try:
+                g = self._client()
+                g.login(str(paths.TOKENS))
+                self.api = g
+                return True
+            except Exception as e:
+                self.error = str(e)[:300]
+        # Zonder bruikbaar token: opnieuw inloggen met GARMIN_EMAIL/GARMIN_PASSWORD uit .env.
+        email, pw = os.environ.get("GARMIN_EMAIL"), os.environ.get("GARMIN_PASSWORD")
+        if email and pw:
+            try:
+                if self.login(email, pw) == "needs_mfa":
+                    self.error = ("Garmin vraagt een MFA-code. Log één keer in via de app; "
+                                  "daarna werkt het token zonder code.")
+                    self._mfa = None
+                    return False
+                return True
+            except Exception as e:
+                self.error = str(e)[:300]
+        return False
 
     def login(self, email, password):
         g = self._client(email, password, return_on_mfa=True)

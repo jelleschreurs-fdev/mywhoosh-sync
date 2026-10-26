@@ -205,6 +205,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def serve(port=8787, open_browser=True, prefer="auto"):
     global STATE
+    from . import envfile
+    envfile.load()
     STATE = State(prefer)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     url = f"http://127.0.0.1:{port}/"

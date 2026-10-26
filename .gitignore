@@ -9,3 +9,6 @@ dist/
 *.fit.gz
 garmin_tokens/
 ledger.db
+.env
+.env.local
+task.xml

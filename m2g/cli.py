@@ -130,6 +130,16 @@ def cmd_auto(a):
         logging.info("%s %s %s load=%s", r["key"], r["status"], r.get("verify") or "", r.get("training_load"))
 
 
+def cmd_schedule(a):
+    from . import schedule
+    if a.action == "remove":
+        print(schedule.remove())
+    elif a.action == "show":
+        print(schedule.task_xml() if sys.platform == "win32" else schedule.cron_line())
+    else:
+        print(schedule.install(times=a.times.split(",")))
+
+
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -160,7 +170,11 @@ def cmd_watch(a):
 
 
 def main(argv=None):
+    from . import envfile
+    used = envfile.load()
     _setup_logging()
+    if used:
+        logging.debug("Instellingen gelezen uit %s", ", ".join(used))
     ap = argparse.ArgumentParser(prog="mywhoosh-sync",
                                  description="MyWhoosh-ritten controleerbaar naar Garmin Connect.")
     sub = ap.add_subparsers(dest="cmd")
@@ -179,6 +193,9 @@ def main(argv=None):
     sub.add_parser("status", help="ledger tonen")
     sub.add_parser("mywhoosh-login", help="MyWhoosh-account instellen voor automatisch ophalen")
     sub.add_parser("mywhoosh-test", help="inloggen bij MyWhoosh en je laatste ritten tonen")
+    sc = sub.add_parser("schedule", help="geplande taak installeren, tonen of verwijderen")
+    sc.add_argument("action", choices=["install", "show", "remove"], nargs="?", default="install")
+    sc.add_argument("--times", default="12:00,21:30", help="vaste tijden, bv. 12:00,21:30")
     au = sub.add_parser("auto", help="voor de geplande taak: ophalen en veilig uploaden")
     au.add_argument("--days", type=int, default=14)
     d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
@@ -191,7 +208,7 @@ def main(argv=None):
         serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
     else:
         {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
-         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "watch": cmd_watch}[a.cmd](a)
+         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

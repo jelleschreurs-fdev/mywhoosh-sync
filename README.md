@@ -51,6 +51,10 @@ Because that API can change, the client is built to recover:
 - **Fields** that tend to move (start date, ids, list shape) are tried in order; the first one that gives a valid value is remembered and tried first next time. A date only counts if it is plausible (after 2015, not in the future).
 - **When it breaks anyway**, the interface says which step failed (login, list or download), and adding FIT files by hand keeps working.
 
+Put your logins in a `.env` file (see `.env.example`); it is read from the folder you start the tool in, and from `~/.mywhoosh-sync/.env.local`. Real environment variables win.
+
+`mywhoosh-sync schedule` installs a Windows scheduled task, started from that same folder: daily at 12:00 and 21:30, at logon and after waking from sleep, catching up missed times, also on battery. `mywhoosh-sync schedule remove` removes it.
+
 `mywhoosh-sync mywhoosh-test` logs in and shows your last rides and which date field it found. `mywhoosh-sync auto` is meant for a scheduled task: it fetches new rides and uploads only rides with no match at all in Garmin.
 
 ## Getting your history in
