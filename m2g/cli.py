@@ -1,6 +1,7 @@
 """Opdrachtregel. Zonder argumenten start de web-UI."""
 import argparse
 import logging
+import os
 import sys
 import time
 from datetime import date, timedelta
@@ -107,27 +108,54 @@ def cmd_mw_test(a):
         print("Velden in het antwoord:", ", ".join(acts[0]["raw_keys"]))
 
 
-def cmd_auto(a):
-    """Voor de geplande taak: nieuwe ritten ophalen en alleen zonder enige match uploaden."""
+def run_auto(days=14):
+    """Nieuwe ritten ophalen en alleen zonder enige match uploaden. Geeft True als alles kon lopen."""
     from datetime import date, datetime, timedelta, timezone
     from . import mywhoosh_cloud as mc
-    d_to, d_from = date.today(), date.today() - timedelta(days=a.days)
-    try:
-        new = mc.fetch_new(datetime.now(timezone.utc) - timedelta(days=a.days), plan.known_starts())
-        logging.info("MyWhoosh: %d nieuwe rit(ten) opgehaald", len(new))
-    except mc.MyWhooshError as e:
-        logging.error("MyWhoosh (%s): %s", e.step, e)
+    d_to, d_from = date.today(), date.today() - timedelta(days=days)
+    if mc.read_credentials():
+        try:
+            new = mc.fetch_new(datetime.now(timezone.utc) - timedelta(days=days), plan.known_starts())
+            logging.info("MyWhoosh: %d nieuwe rit(ten) opgehaald", len(new))
+        except mc.MyWhooshError as e:
+            logging.error("MyWhoosh (%s): %s", e.step, e)
     backend, ledger = garmin.make_backend(), Ledger()
     if not backend.connected():
         logging.error("Garmin niet gekoppeld: niets geüpload, om dubbels te vermijden.")
-        sys.exit(2)
+        return False
     p = plan.build_plan(d_from, d_to, backend, ledger)
     keys = {r["key"] for r in p["rows"] if r["state"] == "new" and not r.get("match")}
     if not keys:
         logging.info("Niets nieuw om te uploaden.")
-        return
+        return True
     for r in plan.execute(keys, d_from, d_to, backend, ledger):
         logging.info("%s %s %s load=%s", r["key"], r["status"], r.get("verify") or "", r.get("training_load"))
+    return True
+
+
+def cmd_daemon(a):
+    """Voor Docker of een server die altijd aanstaat: de app plus automatisch ophalen om de zoveel uur."""
+    import threading
+    from .server import serve
+
+    def loop():
+        time.sleep(a.first_delay)
+        while True:
+            try:
+                run_auto(a.days)
+            except Exception:
+                logging.exception("Automatische run mislukt")
+            time.sleep(a.every * 3600)
+
+    threading.Thread(target=loop, daemon=True, name="auto").start()
+    logging.info("Automatisch ophalen elke %s uur; app op poort %s", a.every, a.port)
+    serve(port=a.port, open_browser=False)
+
+
+def cmd_auto(a):
+    """Voor de geplande taak: nieuwe ritten ophalen en alleen zonder enige match uploaden."""
+    if not run_auto(a.days):
+        sys.exit(2)
 
 
 def cmd_schedule(a):
@@ -196,6 +224,11 @@ def main(argv=None):
     sc = sub.add_parser("schedule", help="geplande taak installeren, tonen of verwijderen")
     sc.add_argument("action", choices=["install", "show", "remove"], nargs="?", default="install")
     sc.add_argument("--times", default="12:00,21:30", help="vaste tijden, bv. 12:00,21:30")
+    dm = sub.add_parser("daemon", help="app plus automatisch ophalen, voor Docker of een server")
+    dm.add_argument("--port", type=int, default=int(os.environ.get("M2G_PORT", 8787)))
+    dm.add_argument("--every", type=float, default=float(os.environ.get("M2G_EVERY_HOURS", 3)))
+    dm.add_argument("--days", type=int, default=14)
+    dm.add_argument("--first-delay", type=int, default=60)
     au = sub.add_parser("auto", help="voor de geplande taak: ophalen en veilig uploaden")
     au.add_argument("--days", type=int, default=14)
     d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
@@ -208,7 +241,7 @@ def main(argv=None):
         serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
     else:
         {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
-         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
+         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

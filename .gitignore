@@ -12,3 +12,4 @@ ledger.db
 .env
 .env.local
 task.xml
+data/

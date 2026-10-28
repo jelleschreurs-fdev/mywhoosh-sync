@@ -1,5 +1,6 @@
 """Lokale web-UI. Luistert enkel op 127.0.0.1."""
 import json
+import os
 import logging
 import threading
 import webbrowser
@@ -29,6 +30,7 @@ class State:
 
 
 STATE: State = None
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 def _d(v, default):
@@ -41,8 +43,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- helpers --
     def _host_ok(self):
-        host = (self.headers.get("Host") or "").split(":")[0]
-        return host in ("127.0.0.1", "localhost")
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        return host in ALLOWED_HOSTS
 
     def _send(self, code, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body, default=str).encode()
@@ -208,7 +210,11 @@ def serve(port=8787, open_browser=True, prefer="auto"):
     from . import envfile
     envfile.load()
     STATE = State(prefer)
-    srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    # Standaard enkel deze computer. In Docker: M2G_BIND=0.0.0.0 en de poort op 127.0.0.1 publiceren.
+    # Wil je de app vanaf een ander toestel openen, zet dan die hostnaam of dat IP in M2G_ALLOWED_HOSTS.
+    bind = os.environ.get("M2G_BIND", "127.0.0.1")
+    ALLOWED_HOSTS.update(h.strip().lower() for h in os.environ.get("M2G_ALLOWED_HOSTS", "").split(",") if h.strip())
+    srv = ThreadingHTTPServer((bind, port), Handler)
     url = f"http://127.0.0.1:{port}/"
     print(f"mywhoosh-sync draait op {url}  (Ctrl+C om te stoppen)")
     if open_browser:

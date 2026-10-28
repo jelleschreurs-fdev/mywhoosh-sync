@@ -1,0 +1,11 @@
+.git
+.github
+tests
+docs
+data
+.env
+.env.*
+*.fit
+*.fit.gz
+__pycache__
+*.egg-info

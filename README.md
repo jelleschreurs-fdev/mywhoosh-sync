@@ -57,6 +57,19 @@ Put your logins in a `.env` file (see `.env.example`); it is read from the folde
 
 `mywhoosh-sync mywhoosh-test` logs in and shows your last rides and which date field it found. `mywhoosh-sync auto` is meant for a scheduled task: it fetches new rides and uploads only rides with no match at all in Garmin.
 
+## Running it always (Docker)
+
+Docker only helps on a machine that is always on: a NAS, a Raspberry Pi or a home server. On a laptop that sleeps, the Windows scheduled task does the same job with less overhead.
+
+```
+cp .env.example .env      # fill in MyWhoosh, Garmin and M2G_DEVICE
+docker compose up -d --build
+```
+
+The container runs the app and checks MyWhoosh every 3 hours (`M2G_EVERY_HOURS`). Data, tokens and the ledger live in `./data`. The app is published on `127.0.0.1:8787`, so only the machine itself can open it. To open it from another device on your home network, publish `8787:8787` and add that host name or IP to `M2G_ALLOWED_HOSTS`. Everyone on that network can then reach it, including your Garmin upload, so keep it off networks you don't trust.
+
+First run: open the app once and log in to Garmin there (MFA works in the app). After that the stored token is used.
+
 ## Getting your history in
 
 1. Strava: *Settings > My Account > Download or delete your account > Request your archive*. You'll get a zip with your original FIT files.
