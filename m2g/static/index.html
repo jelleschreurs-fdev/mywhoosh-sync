@@ -143,14 +143,28 @@ button, input { font: inherit; color: inherit; }
 .art text.lbl { fill: rgba(255, 255, 255, .6); font-size: 10.5px; }
 .art .cursor { stroke: #fff; stroke-width: 1.5; }
 .art .faint { stroke: rgba(255, 255, 255, .22); stroke-width: 1; fill: none; }
-.art .disc { fill: rgba(255, 255, 255, .08); stroke: none; }
-.art .teeth { stroke: #fff; stroke-width: 3.2; fill: none; stroke-dasharray: 1.4 2.2; }
-.art .mark { stroke: rgba(255, 255, 255, .7); stroke-width: 1; fill: none; }
-.art .shadow { fill: rgba(8, 18, 80, .35); }
-.art .frame .body { opacity: .13; }
+.art .mark { stroke: rgba(255, 255, 255, .55); stroke-width: 1; fill: none; }
+.art .shadow { fill: rgba(8, 16, 70, .5); filter: blur(3px); }
+.art .floor { stroke: rgba(255, 255, 255, .35); stroke-width: 1; }
+.art .bike { filter: drop-shadow(0 10px 16px rgba(6, 12, 70, .45)); }
+.art .tire { fill: none; stroke: #0E1540; stroke-width: 6.6; }
+.art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .8; }
+.art .rim-hi { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: .8; }
+.art .sheen { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 5; stroke-linecap: round; }
+.art .sheen.soft { stroke: rgba(255, 255, 255, .08); stroke-width: 8; }
+.art .spokes { stroke: rgba(255, 255, 255, .38); stroke-width: .7; fill: none; }
+.art .frame-hi { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.1; stroke-linecap: round; }
+.art .accent { fill: var(--warn); }
+.art .dark { fill: #141C52; stroke: #0B1240; stroke-width: .6; stroke-linejoin: round; }
+.art .pad { fill: #0E1540; }
+.art .metal { fill: #B8C0E0; }
+.art .metal-line { fill: none; stroke: #B8C0E0; stroke-width: 1.2; }
+.art .chain { fill: none; stroke: #5A6398; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
+.art .chainring { fill: none; stroke: #141C52; stroke-width: 5; }
+.art .teeth { fill: none; stroke: #9AA3CC; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
 @media (prefers-reduced-motion: no-preference) {
-  .art.draw .frame, .art.draw .drive { animation: artIn .9s .25s cubic-bezier(.2, .7, .2, 1) both; }
-  .art.draw .marks { animation: artIn .6s .9s both; }
+  .art.draw .bike { animation: artIn .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
+  .art.draw .marks, .art.draw .call, .art.draw text { animation: artIn .6s .8s both; }
   @keyframes artIn { from { opacity: 0; transform: translateY(6px); } }
   .art.draw .main { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
@@ -569,88 +583,112 @@ function bikeSvg(r, st) {
   const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
   const cad = st?.cadence?.filter(Boolean);
   const cadAvg = cad?.length ? Math.round(cad.reduce((a, b) => a + b, 0) / cad.length) + " rpm" : null;
-  // eigen tijdritgeometrie in mm, trapas = oorsprong, y omhoog
-  const s = 0.27, ox = 275, oy = 252;
+  // eigen tijdritontwerp, maten in mm, trapas = oorsprong, y omhoog
+  const s = 0.32, ox = 262, oy = 256, W = 640, H = 392, id = `bk${++artSeq}`;
   const X = x => +(ox + x * s).toFixed(1), Y = y => +(oy - y * s).toFixed(1);
   const pt = (x, y) => `${X(x)} ${Y(y)}`;
-  const tube = (a, b, wa, wb = wa) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
-    return `<path d="M${pt(a[0] + nx * wa / 2, a[1] + ny * wa / 2)}L${pt(b[0] + nx * wb / 2, b[1] + ny * wb / 2)}L${pt(b[0] - nx * wb / 2, b[1] - ny * wb / 2)}L${pt(a[0] - nx * wa / 2, a[1] - ny * wa / 2)}Z"/>`;
+  // buis langs een kwadratische curve met verlopende breedte
+  const edge = (p0, c, p1, w0, w1, side, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
+    const t = i / n, u = 1 - t;
+    const x = u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], y = u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1];
+    const dx = 2 * u * (c[0] - p0[0]) + 2 * t * (p1[0] - c[0]), dy = 2 * u * (c[1] - p0[1]) + 2 * t * (p1[1] - c[1]);
+    const l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2 * side;
+    return [x - dy / l * w, y + dx / l * w];
+  });
+  const ctube = (p0, c, p1, w0, w1 = w0) => {
+    const a = edge(p0, c, p1, w0, w1, 1), b = edge(p0, c, p1, w0, w1, -1).reverse();
+    return `M${[...a, ...b].map(p => pt(...p)).join("L")}Z`;
   };
-  const dot = (p, rr) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${(rr * s).toFixed(1)}"/>`;
-  const poly = pts => `<path d="M${pts.map(p => pt(...p)).join("L")}Z"/>`;
-  const BB = [0, 0], RA = [-399, 70], FA = [586, 70], HT = [420, 530], HB = [454, 425];
-  const crank = [139, -97];
-  const shapes = [
-    tube([-62, 300], RA, 22, 14),               // achterbrug boven
-    tube(BB, RA, 32, 18),                       // achterbrug onder
-    tube(BB, [-98, 462], 54, 42),               // zitbuis
-    tube([-98, 452], [-146, 690], 38, 30),      // aero zadelpen
-    tube([416, 512], [-96, 450], 44, 34),       // bovenbuis
-    poly([[300, 520], [392, 532], [396, 572], [312, 566]]), // opbergvak op de bovenbuis
-    tube([8, 8], [448, 440], 74, 56),           // onderbuis
-    tube(HT, HB, 58),                           // balhoofd
-    tube(HB, FA, 46, 22),                       // vork
-    tube(HT, [415, 545], 32),                   // spacers
-    tube([415, 545], [500, 557], 34, 30),       // stuurpen
-    tube([490, 551], [585, 541], 28, 24), tube([585, 541], [602, 508], 24, 18), // basisbar
-    tube([505, 557], [505, 598], 12), tube([548, 550], [548, 598], 12),         // armsteunen
-    tube([462, 606], [566, 606], 18),           // armkussens
-    tube([505, 590], [690, 600], 20, 18), tube([690, 600], [714, 630], 18, 14), // extensions
-    tube([714, 630], [718, 652], 12, 10),       // schakelaar
-    poly([[-286, 700], [-232, 714], [-150, 712], [-60, 700], [-30, 692], [-60, 686], [-160, 690], [-268, 686]]), // zadel
-    tube(RA, [-382, 18], 16, 12),               // derailleur
-    tube(BB, crank, 26, 20), tube([122, -97], [168, -97], 14), // crank + pedaal
-    dot(BB, 26), dot(RA, 14), dot(FA, 14),
-  ].join("");
-  const id = `fm${++artSeq}`;
-  const W = 640, H = 360;
-  const circ = (c, rr, cls) => `<circle class="${cls}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${(rr * s).toFixed(1)}"/>`;
-  const spokes = Array.from({ length: 18 }, (_, i) => {
-    const a = i / 18 * Math.PI * 2;
-    return `M${pt(FA[0] + Math.cos(a) * 22, FA[1] + Math.sin(a) * 22)}L${pt(FA[0] + Math.cos(a) * 247, FA[1] + Math.sin(a) * 247)}`;
+  const tube = (p0, p1, w0, w1 = w0) => ctube(p0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], p1, w0, w1);
+  const hl = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .55, w1 * .55, 1).map(p => pt(...p)).join("L")}`;
+  const circ = (c, rr, cls, extra = "") => `<circle class="${cls}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${(rr * s).toFixed(1)}" ${extra}/>`;
+  const BB = [0, 0], RA = [-399, 70], FA = [586, 70], HT = [420, 532], HB = [456, 422];
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  // frame-onderdelen: [p0, controle, p1, breedte begin, breedte eind]
+  const F = {
+    seat: [[0, 10], [-48, 250], [-100, 470], 58, 44],
+    top: [[424, 515], [170, 506], [-96, 456], 46, 34],
+    down: [[14, 22], [205, 262], [452, 438], 80, 58],
+    chain: [BB, mid(BB, RA), RA, 34, 20],
+    stay: [[-66, 290], [-240, 210], RA, 24, 14],
+    fork: [HB, [512, 252], FA, 52, 22],
+    post: [[-98, 450], mid([-98, 450], [-146, 690]), [-146, 690], 40, 32],
+  };
+  const frame = Object.values(F).map(f => `<path d="${ctube(...f)}"/>`).join("")
+    + `<path d="${tube(HT, HB, 64, 60)}"/><path d="${tube(HT, [416, 546], 36)}"/><path d="${tube([416, 546], [498, 558], 36, 32)}"/>`
+    + circ(BB, 32, "", "") + circ(RA, 17, "") + circ(FA, 16, "");
+  const highlights = ["seat", "top", "down", "fork", "post", "chain"].map(k => hl(...F[k])).join("");
+  const spokes = Array.from({ length: 20 }, (_, i) => {
+    const a = i / 20 * Math.PI * 2;
+    return `M${pt(FA[0] + Math.cos(a) * 22, FA[1] + Math.sin(a) * 22)}L${pt(FA[0] + Math.cos(a + .12) * 250, FA[1] + Math.sin(a + .12) * 250)}`;
   }).join("");
-  const spider = Array.from({ length: 4 }, (_, i) => {
-    const a = i / 4 * Math.PI * 2 + .4;
-    return `M${pt(Math.cos(a) * 26, Math.sin(a) * 26)}L${pt(Math.cos(a) * 88, Math.sin(a) * 88)}`;
-  }).join("");
-  const cross = c => `M${X(c[0]) - 6} ${Y(c[1])}h12M${X(c[0])} ${Y(c[1]) - 6}v12`;
-  const ring = (c, ro, ri) => `M${X(c[0]) - ro * s} ${Y(c[1])}a${ro * s} ${ro * s} 0 1 0 ${2 * ro * s} 0a${ro * s} ${ro * s} 0 1 0 ${-2 * ro * s} 0Z M${X(c[0]) - ri * s} ${Y(c[1])}a${ri * s} ${ri * s} 0 1 1 ${2 * ri * s} 0a${ri * s} ${ri * s} 0 1 1 ${-2 * ri * s} 0Z`;
-  // zitbuishoek
-  const ar = 150, a0 = Math.PI, a1 = Math.PI - 78 * Math.PI / 180;
-  const arc = `M${pt(Math.cos(a0) * ar, Math.sin(a0) * ar)}A${ar * s} ${ar * s} 0 0 1 ${pt(Math.cos(a1) * ar, Math.sin(a1) * ar)}`;
+  const ring = (c, ro, ri) => { const a = ro * s, b = ri * s, x = X(c[0]), y = Y(c[1]);
+    return `M${x - a} ${y}a${a} ${a} 0 1 0 ${2 * a} 0a${a} ${a} 0 1 0 ${-2 * a} 0ZM${x - b} ${y}a${b} ${b} 0 1 1 ${2 * b} 0a${b} ${b} 0 1 1 ${-2 * b} 0Z`; };
+  const sheen = (c, rr, a0, a1) => `M${pt(c[0] + Math.cos(a0) * rr, c[1] + Math.sin(a0) * rr)}A${rr * s} ${rr * s} 0 0 1 ${pt(c[0] + Math.cos(a1) * rr, c[1] + Math.sin(a1) * rr)}`;
+  const crank = [128, -112];
+  const spider = Array.from({ length: 4 }, (_, i) => tube([0, 0], [Math.cos(i * Math.PI / 2 + .5) * 86, Math.sin(i * Math.PI / 2 + .5) * 86], 26, 16)).join("");
+  const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
-  const pedal = [X(168), Y(-97)], pad = [X(560), Y(614)];
+  const pedal = [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
   return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
-    <defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
-      <g fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round">${shapes}</g><g fill="#000">${shapes}</g>
-    </mask></defs>
-    <path class="thin" d="M30 ${ground}H560"/>
-    <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(560 * s).toFixed(0)}" ry="5"/>
-    <g class="wheels">
-      ${circ(RA, 311, "disc")}${circ(RA, 336, "main")}${circ(RA, 318, "thin")}${circ(RA, 200, "faint")}${circ(RA, 30, "main")}${circ(RA, 46, "thin")}
-      <path class="disc" fill-rule="evenodd" d="${ring(FA, 311, 247)}"/>
-      ${circ(FA, 336, "main")}${circ(FA, 318, "thin")}${circ(FA, 247, "thin")}${circ(FA, 20, "main")}
-      <path class="faint" d="${spokes}"/>
+    <defs>
+      <linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(720)}" x2="0" y2="${Y(-40)}">
+        <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E9EDFA"/><stop offset="1" stop-color="#B9C3EA"/></linearGradient>
+      <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
+      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
+      <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+      <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="0" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
+      <linearGradient id="${id}sl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+    </defs>
+    <ellipse cx="${X(120)}" cy="${Y(260)}" rx="300" ry="190" fill="url(#${id}s)"/>
+    <g mask="url(#${id}rm)"><use href="#${id}b" transform="matrix(1 0 0 -1 0 ${2 * ground})"/></g>
+    <path class="floor" d="M-20 ${ground}H660"/>
+    <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
+    <g class="bike" id="${id}b">
+      <g class="wheel">
+        ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
+        <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
+        ${circ(RA, 323, "tire")}${circ(RA, 335, "tire-hi")}
+        ${circ(RA, 48, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width="1"`)}${circ(RA, 30, "", 'fill="#4B5692"')}
+        <path class="chain" d="M${pt(0, 106)}L${pt(-399, 118)}M${pt(0, -106)}L${pt(-392, -60)}"/>
+        <path class="dark" d="${tube(RA, [-376, 18], 20, 14)}"/>${circ([-378, 10], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}${circ([-394, -46], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
+      </g>
+      <g class="wheel">
+        <path fill="url(#${id}r)" fill-rule="evenodd" d="${ring(FA, 311, 246)}"/>
+        <path class="spokes" d="${spokes}"/>
+        ${circ(FA, 305, "rim-hi")}${circ(FA, 323, "tire")}${circ(FA, 335, "tire-hi")}
+        ${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
+      </g>
+      <g class="frame" fill="url(#${id}f)" stroke="url(#${id}f)" stroke-width="4" stroke-linejoin="round">${frame}</g>
+      <path class="frame-hi" d="${highlights}"/>
+      <path class="accent" d="${ctube([150, 136], [185, 172], [222, 206], 30)}"/>
+      <path class="accent thin2" d="${ctube([238, 222], [252, 236], [268, 250], 30)}"/>
+      <path class="dark" d="M${pt(304, 524)}C${pt(300, 560)} ${pt(330, 574)} ${pt(392, 574)}L${pt(398, 532)}Z"/>
+      <g class="cockpit">
+        <path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
+        <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
+        <path class="dark" d="${ctube([502, 594], [600, 596], [692, 604], 22, 18)}${tube([692, 604], [716, 634], 18, 14)}${tube([716, 634], [720, 660], 12, 10)}"/>
+        <path class="pad" d="${tube([460, 610], [572, 610], 22)}"/>
+      </g>
+      <path class="dark" d="${saddle}"/><path class="metal-line" d="M${pt(-200, 686)}L${pt(-146, 676)}L${pt(-80, 686)}"/>
+      <g class="drive">
+        <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>
+        <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(108 * s).toFixed(1)}"/>
+        <path class="dark" d="${spider}"/>
+        <path class="dark" d="${ctube([0, 0], [60, -40], crank, 30, 22)}"/>
+        <path class="dark" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 28, crank[1] - 4], 16)}"/>
+        ${circ(BB, 16, "", `fill="url(#${id}m)"`)}
+      </g>
     </g>
-    <g class="frame">
-      <g class="body" fill="#fff">${shapes}</g>
-      <rect mask="url(#${id})" fill="#fff" width="${W}" height="${H}"/>
-      <path class="faint" d="M${pt(380, 520)}C${pt(330, 500)} ${pt(260, 480)} ${pt(200, 470)}"/>
+    <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
+    ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
+    ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L130 ${ground + 30}"/><text x="60" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="60" y="${ground + 48}">cadans</text>` : ""}
+    <g class="spec">
+      ${dur || km ? `<text x="18" y="34">${[dur, km].filter(Boolean).join(" · ")}</text><text class="lbl" x="18" y="48">duur · afstand</text>` : ""}
+      ${hr ? `<text x="18" y="${dur || km ? 76 : 34}">${hr}</text><text class="lbl" x="18" y="${dur || km ? 90 : 48}">hartslag</text><path class="call" d="M${hr && (dur || km) ? "80 86" : "80 44"} H${X(-200)} L${X(-118)} ${Y(560)}"/>` : ""}
     </g>
-    <g class="drive">
-      <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>${circ(BB, 92, "thin")}
-      <path class="thin" d="${spider}M${pt(0, 104)}L${pt(-399, 116)}M${pt(0, -104)}L${pt(-396, -57)}M${pt(-139, 97)}L${pt(0, 0)}"/>
-      ${circ([-386, 8], 12, "thin")}${circ([-396, -45], 12, "thin")}<path class="thin" d="M${pt(-386, 8)}L${pt(-396, -45)}"/>
-    </g>
-    <g class="marks">
-      <path class="mark" d="${cross(RA)}${cross(FA)}"/>
-      <path class="call" d="${arc}"/><text class="lbl" x="${X(-215)}" y="${Y(118)}">78°</text>
-    </g>
-    ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 4} L330 336 L380 336"/><text x="386" y="340">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="354">gem. vermogen</text>` : ""}
-    ${cadAvg ? `<path class="call" d="M${X(-60)} ${Y(-70)} L${X(-200)} 336 L130 336"/><text x="60" y="340">${cadAvg}</text><text class="lbl" x="60" y="354">cadans</text>` : ""}
-    ${hr ? `<path class="call" d="M${pad[0] + 4} ${pad[1]} L548 ${pad[1] + 74} L560 ${pad[1] + 74}"/><text x="566" y="${pad[1] + 78}">${hr}</text><text class="lbl" x="566" y="${pad[1] + 92}">hartslag</text>` : ""}
-    ${dur || km ? `<path class="thin" d="M${X(RA[0])} 22 V40 M${X(FA[0])} 22 V40 M${X(RA[0])} 31 H${X(FA[0])}"/><text x="${((X(RA[0]) + X(FA[0])) / 2).toFixed(0)}" y="16" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
   </svg>`;
 }
 function shoeSvg(r) {
