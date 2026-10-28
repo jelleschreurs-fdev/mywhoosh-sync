@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     env_file: .env            # MYWHOOSH_*, GARMIN_*, M2G_DEVICE=edge1040 (zie .env.example)
     environment:
-      M2G_EVERY_HOURS: "3"    # om de 3 uur ophalen en uploaden
+      M2G_EVERY_HOURS: "1"    # elk uur ophalen en uploaden
       # Open je de app vanaf een ander toestel (bv. http://nas.local:8787), zet die naam hier:
       # M2G_ALLOWED_HOSTS: "nas.local,192.168.1.20"
     ports:

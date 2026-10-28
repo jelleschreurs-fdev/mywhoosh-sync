@@ -53,7 +53,9 @@ Because that API can change, the client is built to recover:
 
 Put your logins in a `.env` file (see `.env.example`); it is read from the folder you start the tool in, and from `~/.mywhoosh-sync/.env.local`. Real environment variables win.
 
-`mywhoosh-sync schedule` installs a Windows scheduled task, started from that same folder: daily at 12:00 and 21:30, at logon and after waking from sleep, catching up missed times, also on battery. `mywhoosh-sync schedule remove` removes it.
+`mywhoosh-sync schedule` installs a Windows scheduled task, started from that same folder: every hour, at logon and after waking from sleep, catching up missed runs, also on battery.
+
+While the app is open it also checks MyWhoosh quietly every hour. Nothing changes on screen unless a new ride is found; then it appears in the list, marked as just fetched and selected, with a notification (a browser notification too if you allow it and the tab is in the background). Set `M2G_AUTO_UPLOAD=1` to upload those rides automatically as well. `mywhoosh-sync schedule remove` removes it.
 
 `mywhoosh-sync mywhoosh-test` logs in and shows your last rides and which date field it found. `mywhoosh-sync auto` is meant for a scheduled task: it fetches new rides and uploads only rides with no match at all in Garmin.
 
@@ -66,7 +68,7 @@ cp .env.example .env      # fill in MyWhoosh, Garmin and M2G_DEVICE
 docker compose up -d --build
 ```
 
-The container runs the app and checks MyWhoosh every 3 hours (`M2G_EVERY_HOURS`). Data, tokens and the ledger live in `./data`. The app is published on `127.0.0.1:8787`, so only the machine itself can open it. To open it from another device on your home network, publish `8787:8787` and add that host name or IP to `M2G_ALLOWED_HOSTS`. Everyone on that network can then reach it, including your Garmin upload, so keep it off networks you don't trust.
+The container runs the app, checks MyWhoosh every hour (`M2G_EVERY_HOURS`) and uploads new rides that have no match in Garmin. Data, tokens and the ledger live in `./data`. The app is published on `127.0.0.1:8787`, so only the machine itself can open it. To open it from another device on your home network, publish `8787:8787` and add that host name or IP to `M2G_ALLOWED_HOSTS`. Everyone on that network can then reach it, including your Garmin upload, so keep it off networks you don't trust.
 
 First run: open the app once and log in to Garmin there (MFA works in the app). After that the stored token is used.
 

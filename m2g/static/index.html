@@ -148,6 +148,7 @@ button, input { font: inherit; color: inherit; }
 }
 .hero-num { position: absolute; right: 8px; top: 2px; text-align: right; }
 .hero-num .n { font-weight: 200; font-size: 76px; line-height: .95; letter-spacing: -0.03em; }
+.hero-num .n.long { font-size: 52px; }
 .hero-num .l { font-size: 13px; opacity: .7; margin-top: 6px; max-width: 18ch; margin-left: auto; }
 .hero-strip { margin-top: 6px; }
 .strip { position: relative; height: 26px; display: flex; align-items: flex-end; gap: 1px; cursor: crosshair; touch-action: none; }
@@ -669,7 +670,7 @@ async function renderHero() {
     </div>
     <div class="hero-figure">
       ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
-      <div class="hero-num"><div class="n">${esc(num)}</div><div class="l">${lbl}</div></div>
+      <div class="hero-num"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div><div class="l">${lbl}</div></div>
     </div>
     ${stripHtml(st)}
     <div class="hero-bottom">
