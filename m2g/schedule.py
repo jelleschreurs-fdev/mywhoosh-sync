@@ -1,6 +1,6 @@
 """Geplande taak voor `mywhoosh-sync auto`.
 
-Windows: Taakplanner-taak met vaste tijden, bij aanmelden en na het ontwaken uit slaapstand.
+Windows: Taakplanner-taak elk uur, bij aanmelden en na het ontwaken uit slaapstand.
 De taak start in de map waar je `mywhoosh-sync schedule` uitvoert, zodat je .env daar gelezen wordt.
 Gemiste tijden worden ingehaald zodra de pc weer aanstaat, ook op batterij.
 Andere systemen: een cron-regel om zelf toe te voegen.
@@ -22,14 +22,16 @@ def _python():
     return str(w if w.exists() else exe)
 
 
-def task_xml(times=("12:00", "21:30")):
+def task_xml(every_hours=1):
     start_day = date.today().isoformat()
-    cal = "".join(f"""
+    minutes = max(15, int(round(every_hours * 60)))
+    cal = f"""
     <CalendarTrigger>
-      <StartBoundary>{start_day}T{t.strip()}:00</StartBoundary>
+      <Repetition><Interval>PT{minutes}M</Interval><Duration>P1D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
+      <StartBoundary>{start_day}T00:05:00</StartBoundary>
       <Enabled>true</Enabled>
       <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
-    </CalendarTrigger>""" for t in times)
+    </CalendarTrigger>"""
     wake = ("&lt;QueryList&gt;&lt;Query Id=\"0\" Path=\"System\"&gt;&lt;Select Path=\"System\"&gt;"
             "*[System[Provider[@Name='Microsoft-Windows-Power-Troubleshooter'] and EventID=1]]"
             "&lt;/Select&gt;&lt;/Query&gt;&lt;/QueryList&gt;")
@@ -77,26 +79,26 @@ def task_xml(times=("12:00", "21:30")):
 """
 
 
-def cron_line(times=("12:00", "21:30")):
-    lines = [f"{int(t.split(':')[1])} {int(t.split(':')[0])} * * * cd {Path.cwd()} && {sys.executable} -m m2g auto"
-             for t in times]
+def cron_line(every_hours=1):
+    step = max(1, int(round(every_hours)))
+    lines = [f"5 */{step} * * * cd {Path.cwd()} && {sys.executable} -m m2g auto"]
     lines.append(f"@reboot sleep 120 && cd {Path.cwd()} && {sys.executable} -m m2g auto")
     return "\n".join(lines)
 
 
-def install(times=("12:00", "21:30")):
+def install(every_hours=1):
     paths.ensure_dirs()
     if sys.platform != "win32":
         return ("Automatisch installeren kan alleen op Windows. Voeg deze regels toe met `crontab -e`:\n\n"
-                + cron_line(times))
+                + cron_line(every_hours))
     xml_path = paths.HOME / "task.xml"
-    xml_path.write_text(task_xml(times), encoding="utf-16")
+    xml_path.write_text(task_xml(every_hours), encoding="utf-16")
     r = subprocess.run(["schtasks", "/Create", "/TN", TASK_NAME, "/XML", str(xml_path), "/F"],
                        capture_output=True, text=True)
     if r.returncode != 0:
         return f"Taak aanmaken mislukt: {(r.stderr or r.stdout).strip()}"
-    return (f"Geplande taak '{TASK_NAME}' staat erop: dagelijks om {', '.join(times)}, bij aanmelden en "
-            f"na de slaapstand. Gemiste tijden worden ingehaald. Log: {paths.LOG}")
+    return (f"Geplande taak '{TASK_NAME}' staat erop: elke {every_hours:g} uur, bij aanmelden en na de "
+            f"slaapstand. Gemiste keren worden ingehaald. Log: {paths.LOG}")
 
 
 def remove():

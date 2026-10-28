@@ -263,6 +263,11 @@ label.btn:focus-within { outline: 2px solid var(--cobalt); outline-offset: 2px; 
 .open .expand svg { transform: rotate(90deg); }
 .hatch { background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 6px, transparent 6px 12px); }
 .focus { box-shadow: inset 3px 0 0 var(--cobalt); }
+.fresh-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--cobalt); color: var(--on-cobalt); }
+@media (prefers-reduced-motion: no-preference) {
+  .fresh .cell .t { animation: arrive 2.4s ease-out 1; }
+  @keyframes arrive { 0% { color: var(--cobalt); } 100% { color: inherit; } }
+}
 .focus .gut { color: var(--cobalt); font-weight: 600; }
 .l-new .right { background: var(--add-ghost); } .l-new .right .mark { color: var(--add); }
 .l-new .right .cell { opacity: .72; } .l-new .right .cell .t { color: var(--add); }
@@ -494,6 +499,9 @@ const SPORT = { 1: "Loopsessie", 2: "Fietsrit", 5: "Zwemsessie", 11: "Wandeling"
   running: "Loopsessie", cycling: "Fietsrit", swimming: "Zwemsessie", walking: "Wandeling" };
 const SOURCE = { mywhoosh: "MyWhoosh", archive: "archief", inbox: "inbox", cloud: "MyWhoosh-cloud" };
 let checksOpen = false;
+const fresh = new Set();
+let lastEvent = null, unseen = 0;
+const BASE_TITLE = document.title;
 let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
 const rideCache = new Map();
 let view = (() => { try { return localStorage.getItem("m2g-view") || "split"; } catch { return "split"; } })();
@@ -788,9 +796,9 @@ function lineHtml(r) {
   const t = lineType(r), d = new Date(r.start), day = d.getDate();
   const dayName = d.toLocaleDateString("nl-BE", { weekday: "short" });
   const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
-  const cls = `line l-${t}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}${focusKey === r.key ? " focus" : ""}`;
+  const cls = `line l-${t}${r.verify === "no_load" ? " noload" : ""}${sel ? " on" : ""}${isOpen ? " open" : ""}${focusKey === r.key ? " focus" : ""}${fresh.has(r.key) ? " fresh" : ""}`;
   const left = r.kind === "local"
-    ? `<div class="cell"><div class="t"><span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time></div><div class="m">${metrics(r)}</div></div>`
+    ? `<div class="cell"><div class="t"><span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time>${fresh.has(r.key) ? `<span class="fresh-tag">Net opgehaald</span>` : ""}</div><div class="m">${metrics(r)}</div></div>`
     : `<div class="cell empty">Geen lokale rit</div>`;
   let right, badge = "";
   if (t === "new" || t === "failed" || t === "exported") {
@@ -828,7 +836,7 @@ function ulineHtml(r) {
   const sel = selected.has(r.key), isOpen = open.has(r.key), g = r.garmin, canPick = SELECTABLE.includes(r.state);
   let name, sub = "";
   if (r.kind === "local") {
-    name = `<span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time>`;
+    name = `<span class="nm">${sportName(r)}</span><time>${dayName} ${fmtTime(r.start)}</time>${fresh.has(r.key) ? `<span class="fresh-tag">Net opgehaald</span>` : ""}`;
     if (g && t !== "new") sub = `<div class="via">In Garmin als ${esc(g.name || g.type)}${t === "overlap" ? `, ${shiftText(r.start, g.start).toLowerCase()}` : ""}${g.training_load ? `, load ${Math.round(g.training_load)}` : r.verify === "no_load" ? ", zonder trainingsbelasting" : ""}</div>`;
     if (r.state === "garmin_device") sub = `<div class="via">Opgenomen door je Garmin-toestel</div>`;
     if (t === "unverified") sub = `<div class="via">Geüpload, nog niet teruggevonden in Garmin</div>`;
@@ -907,6 +915,8 @@ function renderChecks(nAdd) {
   else if (st.read.source === "personal_api") c.push(["ok", "✓", "Vergeleken via de officiële Garmin Personal API, geen duplicaten in de selectie"]);
   else if (st.read.source === "csv") c.push(["ok", "✓", "Vergeleken met je Garmin-export, geen duplicaten in de selectie"]);
   else c.push(["wn", "!", `Vergeleken via de Garmin-login (onofficieel). Met een Personal API-key werkt de controle stabieler. <button class="btn ghost" data-open-dlg="key">Key instellen</button>`]);
+  if ("Notification" in window && Notification.permission === "default" && plan.mywhoosh?.configured)
+    c.push(["ok", "·", `Elk uur wordt stil gekeken naar nieuwe ritten. <button class="btn ghost" data-notify>Melding op dit toestel bij een nieuwe rit</button>`]);
   const mw = plan.mywhoosh;
   if (mw?.last_failure) c.push(["no", "×", `${esc(mw.last_failure.message)} Je kan FIT-bestanden nog altijd zelf toevoegen. Een nieuwe versie van de endpoints lost dit meestal op.`]);
   const noLoad = plan.rows.filter(r => r.verify === "no_load").length;
@@ -963,6 +973,7 @@ document.addEventListener("click", async e => {
   const step = t.closest("[data-step]");
   if (step) { const rows = focusRows(), i = rows.findIndex(r => r.key === focusKey) + Number(step.dataset.step); if (rows[i]) setFocus(rows[i].key); return; }
   if (t.closest("[data-more]")) { checksOpen = !checksOpen; render(); return; }
+  if (t.closest("[data-notify]")) { try { await Notification.requestPermission(); } catch {} render(); return; }
   const dv = t.closest("[data-device]");
   if (dv) {
     try { await api("/api/device", { method: "POST", body: JSON.stringify({ name: dv.dataset.device }) }); toast(dv.dataset.device ? "Ritten worden voortaan geüpload als Edge 1040." : "Ritten gaan weer als MyWhoosh-bestand naar Garmin."); }
@@ -1101,7 +1112,52 @@ $("#dlg-ok").onclick = async () => {
   } finally { $("#dlg-ok").disabled = false; }
 };
 
-load();
+/* ---------- achtergrond: alleen iets tonen als er iets nieuws is ---------- */
+function plural(n, one, many) { return `${n} ${n === 1 ? one : many}`; }
+function notify(text) {
+  toast(text);
+  if (document.hidden) {
+    unseen++; document.title = `(${unseen}) ${BASE_TITLE}`;
+    try { if ("Notification" in window && Notification.permission === "granted") new Notification("MyWhoosh naar Garmin", { body: text, tag: "m2g" }); } catch {}
+  }
+}
+async function pollEvents() {
+  let r;
+  try { r = await api(`/api/events?since=${lastEvent ?? 0}`); } catch { return; }
+  const fb = $("#mwfetch");
+  if (fb) fb.title = r.next_check ? `Volgende automatische controle rond ${r.next_check.slice(11, 16)}` : "";
+  if (lastEvent === null) { lastEvent = r.last; return; }   // oude meldingen niet opnieuw tonen
+  if (!r.events.length) return;
+  lastEvent = r.last;
+  let reload = false;
+  for (const e of r.events) {
+    if (e.kind === "found") {
+      e.keys.forEach(k => { fresh.add(k); selected.add(k); });
+      notify(`${plural(e.count, "nieuwe rit", "nieuwe ritten")} gevonden in MyWhoosh`);
+      reload = true;
+    } else if (e.kind === "uploaded") {
+      e.keys.forEach(k => fresh.add(k));
+      notify(`${plural(e.count, "rit", "ritten")} automatisch naar Garmin geüpload`);
+      reload = true;
+    } else if (e.kind === "error") {
+      toast(e.message); reload = true;
+    }
+  }
+  if (reload) {
+    const keys = r.events.flatMap(e => e.keys || []);
+    const earliest = keys.length ? keys.slice().sort()[0].slice(0, 10) : null;
+    if (earliest && earliest < $("#from").value) $("#from").value = earliest;
+    await load();
+    const firstNew = keys.find(k => plan?.rows.some(x => x.key === k));
+    if (firstNew) { focusKey = firstNew; render(); renderHero(); }
+  }
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) { unseen = 0; document.title = BASE_TITLE; pollEvents(); }
+});
+setInterval(pollEvents, 60 * 1000);
+
+load().then(pollEvents);
 </script>
 </body>
 </html>

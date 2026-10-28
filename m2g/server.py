@@ -3,8 +3,9 @@ import json
 import os
 import logging
 import threading
+import time
 import webbrowser
-from datetime import date
+from datetime import date, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from urllib.parse import parse_qs, urlparse
@@ -24,6 +25,15 @@ class State:
         self.prefer = prefer
         self.uploader = garmin.GarminUploader()
         self.backend = garmin.make_backend(prefer, self.uploader)
+        self.events = []          # meldingen voor de app: gevonden, geüpload, fout
+        self.event_seq = 0
+        self.next_check = None
+        self.checking = False
+
+    def add_event(self, kind, **data):
+        self.event_seq += 1
+        self.events = (self.events + [{"id": self.event_seq, "kind": kind,
+                                       "at": datetime.now().isoformat(timespec="seconds"), **data}])[-50:]
 
     def refresh(self, prefer="auto"):
         self.backend = garmin.make_backend(prefer, self.uploader)
@@ -92,6 +102,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(404, {"error": "Rit niet gevonden."})
             st = fitio.streams(fitio.read_fit(Path(ride["path"])))
             return self._send(200, st)
+        if u.path == "/api/events":
+            since = int(parse_qs(u.query).get("since", ["0"])[0] or 0)
+            return self._send(200, {"events": [e for e in STATE.events if e["id"] > since],
+                                    "last": STATE.event_seq, "next_check": STATE.next_check,
+                                    "checking": STATE.checking, "every": STATE.every})
         if u.path == "/api/ledger":
             return self._send(200, STATE.ledger.all())
         return self._send(404, {"error": "Niet gevonden."})
@@ -205,11 +220,53 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, {"error": "Niet gevonden."})
 
 
-def serve(port=8787, open_browser=True, prefer="auto"):
+def _background(every, auto_upload, first_delay):
+    """Elk uur stil controleren. Alleen bij een nieuwe rit of een fout komt er een melding."""
+    from . import autorun
+    time.sleep(first_delay)
+    last_error = None
+    while True:
+        STATE.checking = True
+        try:
+            # ophalen buiten het slot (netwerk), uploaden binnen het slot (ledger)
+            res = autorun.cycle(auto_upload=False)
+            if auto_upload:
+                with STATE.lock:
+                    up = autorun.upload_new(backend=STATE.backend, ledger=STATE.ledger)
+                if up is None:
+                    res["error"] = res["error"] or "Garmin niet gekoppeld: niets automatisch geüpload."
+                else:
+                    res["uploaded"] = [r for r in up if r["status"] in ("uploaded", "exported")]
+            if res["found"]:
+                STATE.add_event("found", keys=res["found"], count=len(res["found"]))
+            if res["uploaded"]:
+                STATE.add_event("uploaded", keys=[r["key"] for r in res["uploaded"]], count=len(res["uploaded"]),
+                                verify=[r.get("verify") for r in res["uploaded"]])
+            # een fout maar één keer melden, niet elk uur opnieuw
+            if res["error"] and res["error"] != last_error:
+                STATE.add_event("error", message=res["error"])
+            last_error = res["error"]
+        except Exception as e:
+            log.exception("Achtergrondcontrole mislukt")
+            if str(e) != last_error:
+                STATE.add_event("error", message=str(e)[:300])
+            last_error = str(e)
+        finally:
+            STATE.checking = False
+        STATE.next_check = (datetime.now() + timedelta(hours=every)).isoformat(timespec="minutes")
+        time.sleep(every * 3600)
+
+
+def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=False, first_delay=20):
     global STATE
     from . import envfile
     envfile.load()
     STATE = State(prefer)
+    STATE.every = every if every and every > 0 else None
+    if STATE.every:
+        STATE.next_check = (datetime.now() + timedelta(seconds=first_delay)).isoformat(timespec="minutes")
+        threading.Thread(target=_background, args=(STATE.every, auto_upload, first_delay),
+                         daemon=True, name="achtergrond").start()
     # Standaard enkel deze computer. In Docker: M2G_BIND=0.0.0.0 en de poort op 127.0.0.1 publiceren.
     # Wil je de app vanaf een ander toestel openen, zet dan die hostnaam of dat IP in M2G_ALLOWED_HOSTS.
     bind = os.environ.get("M2G_BIND", "127.0.0.1")

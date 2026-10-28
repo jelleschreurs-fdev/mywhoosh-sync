@@ -109,47 +109,15 @@ def cmd_mw_test(a):
 
 
 def run_auto(days=14):
-    """Nieuwe ritten ophalen en alleen zonder enige match uploaden. Geeft True als alles kon lopen."""
-    from datetime import date, datetime, timedelta, timezone
-    from . import mywhoosh_cloud as mc
-    d_to, d_from = date.today(), date.today() - timedelta(days=days)
-    if mc.read_credentials():
-        try:
-            new = mc.fetch_new(datetime.now(timezone.utc) - timedelta(days=days), plan.known_starts())
-            logging.info("MyWhoosh: %d nieuwe rit(ten) opgehaald", len(new))
-        except mc.MyWhooshError as e:
-            logging.error("MyWhoosh (%s): %s", e.step, e)
-    backend, ledger = garmin.make_backend(), Ledger()
-    if not backend.connected():
-        logging.error("Garmin niet gekoppeld: niets geüpload, om dubbels te vermijden.")
-        return False
-    p = plan.build_plan(d_from, d_to, backend, ledger)
-    keys = {r["key"] for r in p["rows"] if r["state"] == "new" and not r.get("match")}
-    if not keys:
-        logging.info("Niets nieuw om te uploaden.")
-        return True
-    for r in plan.execute(keys, d_from, d_to, backend, ledger):
-        logging.info("%s %s %s load=%s", r["key"], r["status"], r.get("verify") or "", r.get("training_load"))
-    return True
+    from . import autorun
+    res = autorun.cycle(days, auto_upload=True)
+    return res["error"] != "Garmin niet gekoppeld"
 
 
 def cmd_daemon(a):
-    """Voor Docker of een server die altijd aanstaat: de app plus automatisch ophalen om de zoveel uur."""
-    import threading
+    """Voor Docker of een server die altijd aanstaat: de app plus automatisch ophalen én uploaden."""
     from .server import serve
-
-    def loop():
-        time.sleep(a.first_delay)
-        while True:
-            try:
-                run_auto(a.days)
-            except Exception:
-                logging.exception("Automatische run mislukt")
-            time.sleep(a.every * 3600)
-
-    threading.Thread(target=loop, daemon=True, name="auto").start()
-    logging.info("Automatisch ophalen elke %s uur; app op poort %s", a.every, a.port)
-    serve(port=a.port, open_browser=False)
+    serve(port=a.port, open_browser=False, every=a.every, auto_upload=True, first_delay=a.first_delay)
 
 
 def cmd_auto(a):
@@ -163,9 +131,9 @@ def cmd_schedule(a):
     if a.action == "remove":
         print(schedule.remove())
     elif a.action == "show":
-        print(schedule.task_xml() if sys.platform == "win32" else schedule.cron_line())
+        print(schedule.task_xml(a.every) if sys.platform == "win32" else schedule.cron_line(a.every))
     else:
-        print(schedule.install(times=a.times.split(",")))
+        print(schedule.install(a.every))
 
 
 def cmd_status(a):
@@ -209,6 +177,8 @@ def main(argv=None):
     u = sub.add_parser("ui", help="web-UI starten (standaard)")
     u.add_argument("--port", type=int, default=8787)
     u.add_argument("--no-browser", action="store_true")
+    u.add_argument("--every", type=float, default=float(os.environ.get("M2G_EVERY_HOURS", 1)),
+                   help="elk zoveel uur stil kijken naar nieuwe ritten (0 = uit)")
     s = sub.add_parser("sync", help="plan tonen en uitvoeren")
     s.add_argument("--from", dest="d_from", type=date.fromisoformat, default=date.today().replace(day=1))
     s.add_argument("--to", dest="d_to", type=date.fromisoformat, default=date.today())
@@ -223,10 +193,10 @@ def main(argv=None):
     sub.add_parser("mywhoosh-test", help="inloggen bij MyWhoosh en je laatste ritten tonen")
     sc = sub.add_parser("schedule", help="geplande taak installeren, tonen of verwijderen")
     sc.add_argument("action", choices=["install", "show", "remove"], nargs="?", default="install")
-    sc.add_argument("--times", default="12:00,21:30", help="vaste tijden, bv. 12:00,21:30")
+    sc.add_argument("--every", type=float, default=1, help="elk zoveel uur (standaard 1)")
     dm = sub.add_parser("daemon", help="app plus automatisch ophalen, voor Docker of een server")
     dm.add_argument("--port", type=int, default=int(os.environ.get("M2G_PORT", 8787)))
-    dm.add_argument("--every", type=float, default=float(os.environ.get("M2G_EVERY_HOURS", 3)))
+    dm.add_argument("--every", type=float, default=float(os.environ.get("M2G_EVERY_HOURS", 1)))
     dm.add_argument("--days", type=int, default=14)
     dm.add_argument("--first-delay", type=int, default=60)
     au = sub.add_parser("auto", help="voor de geplande taak: ophalen en veilig uploaden")
@@ -238,7 +208,9 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd in (None, "ui"):
         from .server import serve
-        serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False))
+        serve(port=getattr(a, "port", 8787), open_browser=not getattr(a, "no_browser", False),
+              every=getattr(a, "every", float(os.environ.get("M2G_EVERY_HOURS", 1))),
+              auto_upload=os.environ.get("M2G_AUTO_UPLOAD", "0") == "1")
     else:
         {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
          "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)

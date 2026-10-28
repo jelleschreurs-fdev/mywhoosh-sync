@@ -1,4 +1,5 @@
 import gzip
+import os
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -226,10 +227,10 @@ def test_envfile_loads_without_overriding(tmp_path, monkeypatch):
 def test_task_xml_is_valid():
     import xml.etree.ElementTree as ET
     from m2g import schedule
-    x = schedule.task_xml(("12:00", "21:30"))
+    x = schedule.task_xml(1)
     root = ET.fromstring(x.replace('encoding="UTF-16"', ""))
     ns = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
-    assert len(root.findall(".//t:CalendarTrigger", ns)) == 2
+    assert root.find(".//t:CalendarTrigger/t:Repetition/t:Interval", ns).text == "PT60M"
     assert root.find(".//t:StartWhenAvailable", ns).text == "true"
     assert root.find(".//t:DisallowStartIfOnBatteries", ns).text == "false"
     assert "Power-Troubleshooter" in root.find(".//t:EventTrigger/t:Subscription", ns).text
@@ -262,3 +263,29 @@ def test_normalized_power():
     assert fitio.normalized_power([200] * 120) == 200
     assert fitio.normalized_power([100, 300] * 60) > 199  # wisselend vermogen
     assert fitio.normalized_power([200] * 10) is None
+
+
+def test_background_cycle_found_and_silent(env):
+    """Niets nieuw: lege samenvatting. Nieuwe rit in MyWhoosh: sleutel komt terug, staat in de lijst."""
+    tmp, paths, plan, ledger = env
+    import importlib, json
+    from datetime import datetime, timedelta, timezone
+    from m2g import mywhoosh_cloud, autorun
+    importlib.reload(mywhoosh_cloud); importlib.reload(autorun)
+    from make_fit import make_fit
+    from test_mywhoosh_cloud import FakeMyWhoosh
+    t = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=2)
+    src = tmp / "x.fit"; make_fit(src, t, minutes=5, mywhoosh=True)
+    fake = FakeMyWhoosh([], src.read_bytes())
+    orig = mywhoosh_cloud.Client.__init__
+    mywhoosh_cloud.Client.__init__ = lambda self, opener=None, manifest_url=None: orig(self, opener=fake, manifest_url=None)
+    os.environ["MYWHOOSH_EMAIL"], os.environ["MYWHOOSH_PASSWORD"] = "a@b.be", "pw"
+    try:
+        assert autorun.cycle()["found"] == []           # stil als er niets is
+        fake.items = [{"id": 9, "activityFileId": "f9", "date": t.isoformat()}]
+        res = autorun.cycle()
+        assert res["found"] == [plan.ride_key(t)] and res["error"] is None
+        assert autorun.cycle()["found"] == []           # tweede keer niet opnieuw
+    finally:
+        mywhoosh_cloud.Client.__init__ = orig
+        del os.environ["MYWHOOSH_EMAIL"], os.environ["MYWHOOSH_PASSWORD"]
