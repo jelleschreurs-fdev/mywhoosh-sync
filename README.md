@@ -119,3 +119,20 @@ Environment variables: `M2G_HOME` (data folder, default `~/.mywhoosh-sync`), `M2
 GPL-3.0-or-later, because the clean-up logic is derived from MyWhoosh2Garmin (GPL-3.0).
 
 Not affiliated with MyWhoosh, Garmin or Strava.
+
+## Bikes and components
+
+Hover over the bike to see what's on it; click a point to zoom in. For every component you get the km since it was fitted (split indoor and outdoor), its age, wear against a limit, and an estimated replacement date based on your last 8 weeks.
+
+- Indoor rides count for the bike you mark as used indoors, outdoor rides for the bike used outdoors.
+- Per component you choose where it counts: tyres only outdoors, the trainer's cassette only indoors, chain and crankset both.
+- Default limits are rules of thumb (chain 4000 km, tyres 3000–4000 km or 3 years, cassette 12 000 km). Measure your chain anyway.
+- *Replace with new* closes the old component and starts a new one today, so history is kept.
+
+Your own photo instead of the drawing: a PNG with transparent background, plus where the axles are in pixels:
+
+```
+mywhoosh-sync bike-photo "Tijdritfiets" bike.png --rear 412,980 --front 1630,980 --anchor crankset=1010,1035
+```
+
+Everything lives in `~/.mywhoosh-sync/gear.json` and `bikes/`.

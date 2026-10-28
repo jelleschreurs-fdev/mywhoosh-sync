@@ -136,6 +136,18 @@ def cmd_schedule(a):
         print(schedule.install(a.every))
 
 
+def cmd_bike_photo(a):
+    from . import gear
+    if a.remove:
+        gear.remove_photo(a.bike)
+        print("Foto verwijderd; de ritkaart toont weer de tekening.")
+        return
+    xy = lambda v: [float(x) for x in v.split(",")]
+    anchors = {k: xy(v) for k, v in (x.split("=", 1) for x in a.anchor or [])}
+    b = gear.set_photo(a.bike, a.png, xy(a.rear), xy(a.front), anchors)
+    print(f"Foto ingesteld voor {b['name']}. Herlaad de app.")
+
+
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -203,6 +215,13 @@ def main(argv=None):
     au.add_argument("--days", type=int, default=14)
     d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
     d.add_argument("name", help="bv. edge1040, of 'uit'")
+    bp = sub.add_parser("bike-photo", help="vrijgestelde PNG van je fiets in de ritkaart zetten")
+    bp.add_argument("bike", help="naam of id van de fiets")
+    bp.add_argument("png", nargs="?")
+    bp.add_argument("--rear", help="achteras in beeldpixels, bv. 412,980")
+    bp.add_argument("--front", help="vooras in beeldpixels")
+    bp.add_argument("--anchor", action="append", help="extra punt, bv. crankset=1200,1010")
+    bp.add_argument("--remove", action="store_true")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
     w.add_argument("--interval", type=int, default=60)
     a = ap.parse_args(argv)
@@ -213,7 +232,7 @@ def main(argv=None):
               auto_upload=os.environ.get("M2G_AUTO_UPLOAD", "0") == "1")
     else:
         {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
-         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
+         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "bike-photo": cmd_bike_photo, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -101,6 +101,21 @@ class DemoGarmin:
                 "has_personal_key": True, "has_csv": False}
 
 
+from m2g import gear  # noqa: E402
+_d = lambda days: (now - timedelta(days=days)).date()
+gear.save({"bikes": [
+    {**gear.new_bike("Tijdritfiets", [
+        gear.new_component("tire_front", "25 mm tubeless", _d(400)),
+        gear.new_component("tire_rear", "28 mm tubeless", _d(30), limit_km=120),
+        gear.new_component("chain", "12-speed, gewaxt", _d(26), limit_km=500),
+        gear.new_component("cassette", "11-30", _d(26)),
+        gear.new_component("trainer_cassette", "11-28 op de trainer", _d(26), limit_km=800),
+        gear.new_component("crankset", "170 mm, 54/40, vermogensmeter", _d(26)),
+        gear.new_component("wheel_rear", "Dichte schijf", _d(26)),
+        gear.new_component("trainer", "Smart trainer", _d(26)),
+    ]), "id": "tt01"},
+    gear.new_bike("Racefiets", [gear.new_component("chain", "11-speed", _d(20))], indoor=False, outdoor=False),
+]})
 L = Ledger()
 L.set((now - timedelta(days=15)).strftime("%Y-%m-%dT%H:%M:%SZ"), "uploaded", "demo", "5")
 L.set((now - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), "uploaded", "demo", "6")

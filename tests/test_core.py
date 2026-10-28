@@ -289,3 +289,52 @@ def test_background_cycle_found_and_silent(env):
     finally:
         mywhoosh_cloud.Client.__init__ = orig
         del os.environ["MYWHOOSH_EMAIL"], os.environ["MYWHOOSH_PASSWORD"]
+
+
+
+def test_gear_km_indoor_outdoor_and_replace(env, tmp_path):
+    import importlib
+    from m2g import gear
+    importlib.reload(gear)
+    today = date(2026, 10, 28)
+    tt = gear.new_bike("Tijdrit", [
+        gear.new_component("tire_rear", "25 mm", date(2026, 9, 1)),            # alleen buiten
+        gear.new_component("chain", "12-speed", date(2026, 9, 1)),             # allebei
+        gear.new_component("trainer_cassette", "11-30", date(2026, 9, 1)),     # alleen binnen
+    ], indoor=True, outdoor=True)
+    cfg = gear.save({"bikes": [tt]})
+    utc = timezone.utc
+    rl = [{"start": datetime(2026, 10, d, 17, tzinfo=utc), "km": 30, "indoor": True, "src": "x"} for d in range(1, 21)] \
+       + [{"start": datetime(2026, 10, 25, 9, tzinfo=utc), "km": 100, "indoor": False, "src": "x"},
+          {"start": datetime(2026, 8, 1, 9, tzinfo=utc), "km": 500, "indoor": False, "src": "x"}]   # vóór montage
+    st = gear.compute(cfg, rl, today)
+    tire, chain, tc = (st[c["id"]] for c in cfg["bikes"][0]["components"])
+    assert tire["km"] == 100 and tire["km_indoor"] == 0
+    assert chain["km"] == 700 and chain["km_indoor"] == 600 and chain["km_outdoor"] == 100
+    assert tc["km"] == 600 and tc["km_outdoor"] == 0
+    assert chain["eta"] and chain["status"] == "ok"
+    # vervangen: oud krijgt einddatum, nieuw start vandaag
+    cfg, new_id = gear.replace(cfg, cfg["bikes"][0]["id"], cfg["bikes"][0]["components"][1]["id"], today)
+    st = gear.compute(cfg, rl, today)
+    assert st[new_id]["km"] == 0 and st[cfg["bikes"][0]["components"][1]["id"]]["status"] == "retired"
+    # leeftijdsgrens: band van 4 jaar oud is aan vervanging toe, ook zonder km
+    cfg = gear.save({"bikes": [gear.new_bike("Oud", [gear.new_component("tire_front", "oud", date(2022, 1, 1))])]})
+    assert list(gear.compute(cfg, [], today).values())[0]["status"] == "due"
+
+
+def test_gear_clean_and_photo(env, tmp_path):
+    import importlib
+    from m2g import gear
+    importlib.reload(gear)
+    cfg = gear.save({"bikes": [{"name": "A", "indoor": 1, "components": [
+        {"part": "chain", "limit_km": "4000", "counts": "x"}, {"part": "raket"}], "photo": {"evil": 1}}]})
+    b = cfg["bikes"][0]
+    assert len(b["components"]) == 1 and b["components"][0]["counts"] == "all" and "photo" not in b
+    png = tmp_path / "f.png"
+    png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (1600).to_bytes(4, "big") + (1000).to_bytes(4, "big"))
+    gear.set_photo("a", png, [330, 640], [1330, 640])
+    assert gear.load()["bikes"][0]["photo"]["width"] == 1600
+    gear.save(gear.load())                 # opslaan vanuit de UI behoudt de foto
+    assert gear.load()["bikes"][0]["photo"]
+    gear.save({"bikes": []})               # fiets weg, foto weg
+    assert not gear.photo_path(b["id"]).exists()

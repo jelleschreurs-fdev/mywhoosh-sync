@@ -183,6 +183,92 @@ button, input { font: inherit; color: inherit; }
 .hero-meta .spec-i { display: grid; justify-items: end; padding: 8px 12px; border-radius: 12px; background: rgba(12, 22, 90, .35); backdrop-filter: blur(6px); }
 .hero-meta .spec-i b { font: 500 14px var(--mono); }
 .hero-meta .spec-i span { font: 400 11px var(--mono); opacity: .65; }
+.hero-meta .spec-edit { border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font: 500 12px var(--sans, inherit); padding: 6px 10px; border-radius: 999px; cursor: pointer; opacity: .8; }
+.hero-meta .spec-edit:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
+.art .hotspots { pointer-events: auto; }
+.art .hs { cursor: pointer; opacity: 0; transition: opacity .25s; outline: none; }
+.hero-figure:hover .hs, .hero-figure:focus-within .hs { opacity: 1; }
+@media (hover: none) { .art .hs { opacity: .85; } }
+.art .hs-hit { fill: transparent; }
+.art .hs-ring { fill: rgba(255, 255, 255, .16); stroke: #fff; stroke-width: 1.2; }
+.art .hs-dot { fill: #fff; }
+.art .hs.soon .hs-ring { stroke: var(--warn); fill: rgba(226, 98, 30, .35); }
+.art .hs.due .hs-ring { stroke: #FF5A4E; fill: rgba(255, 90, 78, .5); }
+.art .hs.due .hs-dot, .art .hs.soon .hs-dot { fill: #fff; }
+.art .hs:hover .hs-ring, .art .hs:focus-visible .hs-ring, .art .hs.on .hs-ring { fill: var(--warn); stroke: var(--warn); }
+@media (prefers-reduced-motion: no-preference) {
+  .art .hs-ring { transform-box: fill-box; transform-origin: center; animation: hsPulse 2.4s ease-in-out infinite; }
+  @keyframes hsPulse { 50% { transform: scale(1.18); } }
+}
+.part-tip { position: absolute; z-index: 3; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(10, 16, 60, .82); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .16);
+  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, .5); transform: translate(-50%, calc(-100% - 16px)); pointer-events: auto; }
+.part-tip .k { font: 400 11px var(--mono); opacity: .65; text-transform: uppercase; letter-spacing: .04em; }
+.part-tip .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.part-tip .v.empty { font-weight: 400; opacity: .7; }
+.part-tip button { margin-top: 8px; border: 0; background: none; color: #fff; padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; opacity: .85; }
+.gear-warn { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 11px; }
+.gear-warn.due { background: #E5483D; }
+.part-tip .km { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.part-tip .km b { font: 500 15px var(--mono); }
+.part-tip .km span { font-size: 11.5px; opacity: .7; }
+.wear { margin-top: 8px; }
+.wear .bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.wear .bar i { display: block; height: 100%; background: #6BE29E; border-radius: inherit; }
+.wear.soon .bar i { background: var(--warn); }
+.wear.due .bar i { background: #FF5A4E; }
+.wear-l { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 11.5px; }
+.wear-l span { opacity: .7; white-space: nowrap; } .wear-l b { text-align: right; }
+.wear.none { font-size: 12px; opacity: .6; }
+/* inzoomen */
+.hero.zoomed { overflow: hidden; }
+.hero-figure svg.art { transition: transform .7s cubic-bezier(.2, .7, .1, 1); will-change: transform; }
+.hero .hero-num, .hero .hero-meta, .art text, .art .call, .art .marks { transition: opacity .3s; }
+.hero.zoomed .hero-num, .hero.zoomed .hero-meta, .hero.zoomed .art text, .hero.zoomed .art .call, .hero.zoomed .art .marks,
+.hero.zoomed .hero-strip, .hero.zoomed .hero-bottom { opacity: 0; pointer-events: none; }
+.hero.zoomed .hs { opacity: .9; }
+.hero.zoomed .hs-ring { animation: none; }
+.zoom-panel { position: absolute; z-index: 6; right: 20px; top: 76px; width: min(320px, calc(100% - 40px)); padding: 18px; border-radius: 20px;
+  background: rgba(10, 16, 60, .78); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 24px 48px -20px rgba(0, 0, 0, .6);
+  animation: artIn .45s .2s both; }
+.zoom-panel .k { font: 400 11px var(--mono); opacity: .65; text-transform: uppercase; letter-spacing: .04em; }
+.zoom-panel .zp-name { font-size: 18px; font-weight: 600; margin-top: 4px; }
+.zoom-panel .zp-km { margin-top: 14px; font-size: 14px; opacity: .85; }
+.zoom-panel .zp-km b { font-size: 44px; font-weight: 200; letter-spacing: -.03em; margin-right: 4px; opacity: 1; }
+.zoom-panel .zp-split { font: 400 12px var(--mono); opacity: .65; }
+.zoom-panel .wear { margin-top: 14px; }
+.zp-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: 13px; }
+.zp-facts dt { opacity: .6; } .zp-facts dd { margin: 0; text-align: right; }
+.zp-hist { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 6px; font-size: 12.5px; }
+.zp-hist div:not(.k) { display: flex; justify-content: space-between; gap: 10px; } .zp-hist div span:last-child { opacity: .65; font-family: var(--mono); font-size: 11.5px; }
+.zp-btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.zp-btns .btn { height: 36px; font-size: 13px; }
+.zp-close { position: absolute; right: 10px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 18px; cursor: pointer; }
+@media (max-width: 760px) { .zoom-panel { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
+/* beheer */
+#gear-dlg { width: min(1040px, calc(100vw - 32px)); }
+.gear-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.gtab { border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
+.gtab[aria-selected="true"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
+.gtab.add { border-style: dashed; color: var(--muted); }
+.gbike { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto auto; gap: 12px 18px; align-items: end; }
+.chk { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; height: 40px; }
+.btn.ghost-sm { height: 34px; font-size: 13px; }
+.gtable { display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
+.grow { display: grid; grid-template-columns: 1.3fr 1.6fr 1fr 1fr .7fr .7fr auto; gap: 6px; align-items: center; }
+.grow.head { font-size: 12px; color: var(--muted); position: sticky; top: 0; background: var(--solid); z-index: 1; padding-bottom: 2px; }
+.grow input, .grow select { height: 36px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 13.5px; width: 100%; min-width: 0; }
+.grow.retired { opacity: .55; }
+.gact { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.gact button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
+.gact button:hover { background: var(--bad-bg, #FDE8E6); color: var(--bad, #C2372C); }
+.gfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+@media (max-width: 760px) {
+  .gbike { grid-template-columns: 1fr 1fr; } .gbike .field { grid-column: 1 / -1; }
+  .grow { grid-template-columns: 1fr 1fr; padding: 10px; border: 1px solid var(--line); border-radius: 14px; }
+  .grow.head { display: none; }
+  .grow input[data-f="name"] { grid-column: 1 / -1; }
+}
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .hero-num .n { font-weight: 200; font-size: 150px; line-height: .9; letter-spacing: -0.05em; color: rgba(255, 255, 255, .96); }
 .hero-num .n.long { font-size: 96px; }
@@ -488,6 +574,19 @@ ol.steps li + li { margin-top: 4px; }
   </main>
 </div>
 
+<dialog id="gear-dlg">
+  <form method="dialog" class="dlg">
+    <h2>Fietsen en onderdelen</h2>
+    <p>Kilometers komen uit je fietsritten in Garmin en uit MyWhoosh-ritten die nog niet in Garmin staan. Een rit binnen telt voor de fiets die je binnen gebruikt, een rit buiten voor de fiets die je buiten gebruikt. Per onderdeel kies je waar het meetelt.</p>
+    <div class="gear-tabs" id="gear-tabs"></div>
+    <div id="gear-bike"></div>
+    <div class="row-btns">
+      <button class="btn" value="cancel">Sluiten</button>
+      <button class="btn cobalt" id="gear-ok" type="button">Opslaan</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlg">
   <form method="dialog" class="dlg">
     <h2>Garmin Connect koppelen</h2>
@@ -546,6 +645,7 @@ let checksOpen = false;
 const fresh = new Set();
 let lastEvent = null, unseen = 0;
 const BASE_TITLE = document.title;
+let gearData = null;
 let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
 const rideCache = new Map();
 let view = (() => { try { return localStorage.getItem("m2g-view") || "split"; } catch { return "split"; } })();
@@ -662,6 +762,25 @@ function bikeSvg(r, st) {
   const spider = Array.from({ length: 4 }, (_, i) => tube([0, 0], [Math.cos(i * Math.PI / 2 + .5) * 86, Math.sin(i * Math.PI / 2 + .5) * 86], 26, 16)).join("");
   const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
+  // de fiets van deze rit (binnen of buiten), met eigen foto als die er is
+  const bk = rideBike(r);
+  const ph = bk?.photo && bk.photo_v ? bk.photo : null;
+  const photo = ph && (() => {
+    const k = (X(FA[0]) - X(RA[0])) / Math.hypot(ph.front_axle[0] - ph.rear_axle[0], ph.front_axle[1] - ph.rear_axle[1]);
+    return { k, x: +(X(RA[0]) - ph.rear_axle[0] * k).toFixed(1), y: +(Y(RA[1]) - ph.rear_axle[1] * k).toFixed(1), w: +(ph.width * k).toFixed(1), h: +(ph.height * k).toFixed(1) };
+  })();
+  const anchor = (part, at) => {
+    const a = photo && ph.anchors?.[part];
+    return a ? [photo.x + a[0] * photo.k, photo.y + a[1] * photo.k] : [X(at[0]), Y(at[1])];
+  };
+  const used = {};
+  const hotspots = (bk?.components || []).filter(c => !c.retired).map(c => {
+    const t = gearType(c.part); if (!t) return "";
+    const n = used[c.part] = (used[c.part] || 0) + 1;
+    let [hx, hy] = anchor(c.part, t.at); hx += (n - 1) * 18;
+    const st = gearData.stats?.[c.id] || {};
+    return `<g class="hs ${st.status || "ok"}" data-comp="${c.id}" tabindex="0" role="button" aria-label="${esc(t.label)}: ${esc(c.name || "")} ${st.km ?? 0} km" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><circle class="hs-hit" r="14"/><circle class="hs-ring" r="8"/><circle class="hs-dot" r="3"/></g>`;
+  }).join("");
   const SX = 142;   // tekst binnen de kaart; de fiets mag erbuiten
   const pedal = [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
   return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
@@ -683,7 +802,7 @@ function bikeSvg(r, st) {
     <path class="floor" stroke="url(#${id}fl)" d="M90 ${ground}H620"/>
     <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
     <ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
-    <g class="bike" id="${id}b">
+    <g class="bike" id="${id}b">${photo ? `<image href="/bike/${bk.id}.png?v=${bk.photo_v}" x="${photo.x}" y="${photo.y}" width="${photo.w}" height="${photo.h}" preserveAspectRatio="none"/>` : `
       <g class="wheel">
         ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
         <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/>${circ([RA[0] + 150, RA[1] - 210], 5, "", 'fill="#0B1240"')}<path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
@@ -718,8 +837,9 @@ function bikeSvg(r, st) {
         <path class="dark" d="${ctube([0, 0], [60, -40], crank, 30, 22)}"/>
         <path class="dark" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 28, crank[1] - 4], 16)}"/>
         ${circ(BB, 16, "", `fill="url(#${id}m)"`)}
-      </g>
+      </g>`}
     </g>
+    <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
     ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
     ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
@@ -817,7 +937,8 @@ async function renderHero() {
     <div class="hero-figure">
       ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
       <div class="hero-num" aria-hidden="true"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div></div>
-      <div class="hero-meta"><div class="l"><span class="sr">${esc(num)} </span>${lbl}</div>${heroSpec(r)}</div>
+      <div class="hero-meta"><div class="l"><span class="sr">${esc(num)} </span>${lbl}</div>${heroSpec(r)}${isRun(r) ? "" : gearChip(r)}</div>
+      <div class="part-tip" role="status" hidden></div>
     </div>
     ${stripHtml(st)}
     <div class="hero-bottom">
@@ -1104,7 +1225,8 @@ async function load() {
     const [p, b] = await Promise.all([
       api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`),
       api(`/api/body?to=${$("#to").value}`).catch(() => null),
-    ]);
+      api("/api/gear").catch(() => null),
+    ]).then(([p, b, g]) => { gearData = g; return [p, b]; });
     if (my !== loadSeq) return;
     plan = p; body = b;
     const valid = new Set(plan.rows.filter(r => SELECTABLE.includes(r.state)).map(r => r.key));
@@ -1306,6 +1428,221 @@ document.addEventListener("visibilitychange", () => {
 setInterval(pollEvents, 60 * 1000);
 
 load().then(pollEvents);
+
+/* ---------- fietsen en onderdelen: hotspots, inzoomen, slijtage ---------- */
+const gearType = part => gearData?.types?.find(t => t.id === part);
+const fmtDay = d => d ? new Date(d + "T12:00").toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "–";
+const fmtAge = days => { const m = Math.floor(days / 30.4); return m < 1 ? `${days} d` : m < 12 ? `${m} mnd` : `${Math.floor(m / 12)} j ${m % 12 ? (m % 12) + " mnd" : ""}`.trim(); };
+const fmtNum = n => Number(n || 0).toLocaleString("nl-BE");
+const COUNT_LABEL = { outdoor: "buiten", indoor: "binnen", all: "binnen en buiten" };
+function rideIndoor(r) {
+  if (r.kind === "local") return !!r.virtual || ["mywhoosh", "cloud"].includes(r.source);
+  return /indoor|virtual|trainer/.test(r.garmin?.type || "");
+}
+function rideBike(r) {
+  const bikes = gearData?.bikes || [];
+  return bikes.find(b => rideIndoor(r) ? b.indoor : b.outdoor) || null;
+}
+function gearChip(r) {
+  const bk = rideBike(r);
+  if (!bk) return `<button type="button" class="spec-edit" data-gear>Fiets en onderdelen toevoegen</button>`;
+  const live = bk.components.filter(c => !c.retired), st = gearData.stats || {};
+  const due = live.filter(c => st[c.id]?.status === "due").length, soon = live.filter(c => st[c.id]?.status === "soon").length;
+  const warn = due ? `<span class="gear-warn due">${due} te vervangen</span>` : soon ? `<span class="gear-warn">${soon} bijna op</span>` : "";
+  return `<button type="button" class="spec-edit" data-gear="${bk.id}">${esc(bk.name)} · ${live.length} onderdelen ${warn}</button>`;
+}
+function compInfo(id) {
+  for (const b of gearData?.bikes || []) { const c = b.components.find(x => x.id === id); if (c) return { b, c, t: gearType(c.part), st: gearData.stats?.[id] || {} }; }
+  return null;
+}
+function wearHtml(st, c) {
+  if (st.pct == null) return `<div class="wear none">Geen grens ingesteld</div>`;
+  const pct = Math.min(1, st.pct), lim = [c.limit_km ? `${fmtNum(c.limit_km)} km` : null, c.limit_months ? `${c.limit_months} mnd` : null].filter(Boolean).join(" of ");
+  const when = st.status === "due" ? "Nu vervangen" : st.eta ? `Vervangen rond ${fmtDay(st.eta)}${st.eta_by === "leeftijd" ? " (leeftijd)" : ""}` : "Nog geen tempo om te schatten";
+  return `<div class="wear ${st.status}"><div class="bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
+    <div class="wear-l"><span>${Math.round(st.pct * 100)}% van ${lim}</span><b>${when}</b></div></div>`;
+}
+
+/* hover: korte kaart */
+let tipTimer = null;
+function showTip(hs) {
+  const fig = hs.closest(".hero-figure"), tip = fig?.querySelector(".part-tip"), info = compInfo(hs.dataset.comp);
+  if (!tip || !info || fig.closest(".hero").classList.contains("zoomed")) return;
+  clearTimeout(tipTimer);
+  const { c, t, st } = info;
+  fig.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); hs.classList.add("on");
+  tip.innerHTML = `<div class="k">${esc(t.label)}</div><div class="v">${esc(c.name || "Zonder naam")}</div>
+    <div class="km"><b>${fmtNum(st.km)} km</b><span>sinds ${fmtDay(c.installed)} · ${fmtAge(st.age_days || 0)}</span></div>
+    ${wearHtml(st, c)}<button type="button" data-zoom="${c.id}">Inzoomen</button>`;
+  const fr = fig.getBoundingClientRect(), hr = hs.getBoundingClientRect();
+  tip.style.left = Math.max(130, Math.min(fr.width - 130, hr.left + hr.width / 2 - fr.left)) + "px";
+  tip.style.top = (hr.top - fr.top) + "px";
+  tip.hidden = false;
+}
+function hideTip(delay = 250) {
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { document.querySelectorAll(".part-tip").forEach(t => t.hidden = true); document.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); }, delay);
+}
+
+/* klik: inzoomen op het onderdeel, met detail en historiek */
+let confirmReplace = null;
+function zoomTo(id) {
+  const hero = $("#hero"), svg = hero?.querySelector("svg.art"), hs = svg?.querySelector(`.hs[data-comp="${id}"]`), info = compInfo(id);
+  if (!hs || !info) return;
+  hideTip(0);
+  svg.style.transition = "none"; svg.style.transform = "none"; void svg.getBoundingClientRect();
+  const sr = svg.getBoundingClientRect(), hr = hs.getBoundingClientRect(), H = hero.getBoundingClientRect();
+  const mobile = H.width < 600, z = mobile ? 2 : 2.6;
+  const px = hr.left + hr.width / 2 - sr.left, py = hr.top + hr.height / 2 - sr.top;
+  const tx = H.left + H.width * (mobile ? .5 : .32) - sr.left, ty = H.top + H.height * (mobile ? .3 : .42) - sr.top;
+  svg.style.transition = ""; svg.style.transformOrigin = "0 0";
+  requestAnimationFrame(() => { svg.style.transform = `translate(${tx - px * z}px, ${ty - py * z}px) scale(${z})`; });
+  hero.classList.add("zoomed");
+  svg.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); hs.classList.add("on");
+  confirmReplace = null;
+  renderZoomPanel(id);
+}
+function renderZoomPanel(id) {
+  const hero = $("#hero"), info = compInfo(id); if (!info) return;
+  const { b, c, t, st } = info;
+  const hist = b.components.filter(x => x.part === c.part && x.retired).sort((x, y) => y.retired.localeCompare(x.retired));
+  let panel = hero.querySelector(".zoom-panel");
+  if (!panel) { panel = document.createElement("div"); panel.className = "zoom-panel"; hero.appendChild(panel); }
+  panel.innerHTML = `
+    <button type="button" class="zp-close" data-unzoom aria-label="Uitzoomen">×</button>
+    <div class="k">${esc(t.label)} · ${esc(b.name)}</div>
+    <div class="zp-name">${esc(c.name || "Zonder naam")}</div>
+    <div class="zp-km"><b>${fmtNum(st.km)}</b> km</div>
+    <div class="zp-split">${st.km_indoor ? `binnen ${fmtNum(st.km_indoor)}` : ""}${st.km_indoor && st.km_outdoor ? " · " : ""}${st.km_outdoor ? `buiten ${fmtNum(st.km_outdoor)}` : ""}${c.start_km ? ` · ${fmtNum(c.start_km)} bij montage` : ""}</div>
+    ${wearHtml(st, c)}
+    <dl class="zp-facts">
+      <dt>Gemonteerd</dt><dd>${fmtDay(c.installed)} · ${fmtAge(st.age_days || 0)}</dd>
+      <dt>Telt mee</dt><dd>${COUNT_LABEL[c.counts]}</dd>
+      <dt>Ritten</dt><dd>${st.rides || 0}${st.per_week ? ` · ~${st.per_week} km/week` : ""}</dd>
+      <dt>Laatste rit</dt><dd>${fmtDay(st.last_ride)}</dd>
+    </dl>
+    ${hist.length ? `<div class="zp-hist"><div class="k">Vorige</div>${hist.map(h => `<div><span>${esc(h.name || t.label)}</span><span>${fmtNum(gearData.stats?.[h.id]?.km)} km · tot ${fmtDay(h.retired)}</span></div>`).join("")}</div>` : ""}
+    <div class="zp-btns">
+      <button type="button" class="btn on-cobalt" data-replace="${c.id}">${confirmReplace === c.id ? "Zeker? Klik nog eens" : "Vervangen door nieuw"}</button>
+      <button type="button" class="btn on-cobalt sel" data-gear="${b.id}" data-gear-comp="${c.id}">Bewerken</button>
+    </div>`;
+}
+function unzoom() {
+  const hero = $("#hero"), svg = hero?.querySelector("svg.art");
+  if (!hero?.classList.contains("zoomed")) return;
+  hero.classList.remove("zoomed"); if (svg) svg.style.transform = "";
+  hero.querySelector(".zoom-panel")?.remove();
+  svg?.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on"));
+}
+
+document.addEventListener("pointerover", e => {
+  const hs = e.target.closest?.(".hs"); if (hs) return showTip(hs);
+  if (e.target.closest?.(".part-tip")) return clearTimeout(tipTimer);
+});
+document.addEventListener("pointerout", e => { if (e.target.closest?.(".hs, .part-tip")) hideTip(); });
+document.addEventListener("focusin", e => { const hs = e.target.closest?.(".hs"); if (hs) showTip(hs); });
+document.addEventListener("focusout", e => { if (e.target.closest?.(".hs")) hideTip(400); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") unzoom();
+  const hs = e.target.closest?.(".hs"); if (hs && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoomTo(hs.dataset.comp); }
+});
+document.addEventListener("click", async e => {
+  const zb = e.target.closest("[data-zoom]"); if (zb) return zoomTo(zb.dataset.zoom);
+  const hs = e.target.closest(".hs");
+  if (hs) { matchMedia("(hover: none)").matches && !$("#hero").classList.contains("zoomed") ? showTip(hs) : zoomTo(hs.dataset.comp); return; }
+  if (e.target.closest("[data-unzoom]")) return unzoom();
+  const rp = e.target.closest("[data-replace]");
+  if (rp) {
+    const id = rp.dataset.replace;
+    if (confirmReplace !== id) { confirmReplace = id; return renderZoomPanel(id); }
+    const { b } = compInfo(id);
+    try {
+      gearData = await api("/api/gear/replace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bike: b.id, component: id }) });
+      toast("Vervangen. Het nieuwe onderdeel telt vanaf vandaag."); drawn = true; await renderHero();
+      if (gearData.new_id) zoomTo(gearData.new_id);
+    } catch (err) { toast(err.message); }
+    return;
+  }
+  const gb = e.target.closest("[data-gear]"); if (gb) { unzoom(); return openGear(gb.dataset.gear, gb.dataset.gearComp); }
+  if ($("#hero")?.classList.contains("zoomed") && e.target.closest("#hero") && !e.target.closest(".zoom-panel")) unzoom();
+});
+
+/* beheer: fietsen en onderdelen */
+let draft = null, draftBike = 0, showRetired = false;
+const rid = () => Math.random().toString(16).slice(2, 10);
+function openGear(bikeId, compId) {
+  if (!gearData) return toast("Gegevens nog niet geladen.");
+  draft = JSON.parse(JSON.stringify(gearData.bikes)).map(({ photo_v, ...b }) => b);
+  if (!draft.length) draft.push({ id: rid(), name: "Mijn fiets", indoor: true, outdoor: true, components: [] });
+  draftBike = Math.max(0, draft.findIndex(b => b.id === bikeId));
+  showRetired = false;
+  renderGear();
+  $("#gear-dlg").showModal();
+  if (compId) $(`[data-row="${compId}"] input[data-f="name"]`)?.focus();
+}
+function renderGear() {
+  $("#gear-tabs").innerHTML = draft.map((b, i) => `<button type="button" class="gtab" aria-selected="${i === draftBike}" data-gtab="${i}">${esc(b.name || "Fiets")}</button>`).join("")
+    + `<button type="button" class="gtab add" data-gadd>+ Fiets</button>`;
+  const b = draft[draftBike], types = gearData.types;
+  const rows = b.components.filter(c => showRetired || !c.retired);
+  $("#gear-bike").innerHTML = `
+    <div class="gbike">
+      <label class="field">Naam <input data-b="name" value="${esc(b.name)}" maxlength="60"></label>
+      <label class="chk"><input type="checkbox" data-b="indoor" ${b.indoor ? "checked" : ""}> Gebruik ik binnen</label>
+      <label class="chk"><input type="checkbox" data-b="outdoor" ${b.outdoor ? "checked" : ""}> Gebruik ik buiten</label>
+      ${draft.length > 1 ? `<button type="button" class="btn ghost-sm" data-gdel>Fiets verwijderen</button>` : ""}
+    </div>
+    ${!gearData.garmin ? `<p class="hint">Garmin is niet gekoppeld: alleen ritten op deze computer tellen nu mee.</p>` : ""}
+    <div class="gtable" role="table">
+      <div class="grow head" role="row"><span>Onderdeel</span><span>Naam of model</span><span>Sinds</span><span>Telt mee</span><span>Grens km</span><span>Km bij montage</span><span></span></div>
+      ${rows.map(c => `<div class="grow${c.retired ? " retired" : ""}" role="row" data-row="${c.id}">
+        <select data-f="part" aria-label="Onderdeel">${types.map(t => `<option value="${t.id}" ${t.id === c.part ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
+        <input data-f="name" value="${esc(c.name)}" maxlength="120" placeholder="bv. 25 mm tubeless" aria-label="Naam">
+        <input data-f="installed" type="date" value="${c.installed}" aria-label="Gemonteerd op">
+        <select data-f="counts" aria-label="Telt mee">${Object.entries(COUNT_LABEL).map(([k, v]) => `<option value="${k}" ${k === c.counts ? "selected" : ""}>${v}</option>`).join("")}</select>
+        <input data-f="limit_km" type="number" min="0" step="500" value="${c.limit_km ?? ""}" placeholder="geen" aria-label="Grens in km">
+        <input data-f="start_km" type="number" min="0" step="100" value="${c.start_km || ""}" placeholder="0" aria-label="Km bij montage">
+        <span class="gact">${c.retired ? `<em>tot ${fmtDay(c.retired)}</em>` : ""}<button type="button" data-gremove="${c.id}" aria-label="Verwijderen">×</button></span>
+      </div>`).join("") || `<p class="hint">Nog geen onderdelen. Begin met banden, ketting en cassette.</p>`}
+    </div>
+    <div class="gfoot">
+      <button type="button" class="btn" data-gcomp>+ Onderdeel</button>
+      ${b.components.some(c => c.retired) ? `<label class="chk"><input type="checkbox" data-gretired ${showRetired ? "checked" : ""}> Vervangen onderdelen tonen</label>` : ""}
+    </div>`;
+}
+document.addEventListener("input", e => {
+  if (!e.target.closest("#gear-dlg")) return;
+  const b = draft[draftBike], f = e.target.dataset;
+  if (f.b) { b[f.b] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (f.b === "name") $(`[data-gtab="${draftBike}"]`).textContent = e.target.value || "Fiets"; return; }
+  const row = e.target.closest("[data-row]"); if (!row || !f.f) return;
+  const c = b.components.find(x => x.id === row.dataset.row);
+  let v = e.target.value;
+  if (f.f === "limit_km" || f.f === "start_km") v = v === "" ? null : Number(v);
+  c[f.f] = v;
+  if (f.f === "part") {   // standaardwaarden van het nieuwe type
+    const t = gearType(v); c.counts = t.counts; c.limit_km = t.limit_km; c.limit_months = t.limit_months; renderGear();
+  }
+});
+document.addEventListener("change", e => { if (e.target.matches("[data-gretired]")) { showRetired = e.target.checked; renderGear(); } });
+document.addEventListener("click", e => {
+  if (!e.target.closest("#gear-dlg")) return;
+  const t = e.target.closest("[data-gtab]"); if (t) { draftBike = +t.dataset.gtab; return renderGear(); }
+  if (e.target.closest("[data-gadd]")) { draft.push({ id: rid(), name: `Fiets ${draft.length + 1}`, indoor: false, outdoor: true, components: [] }); draftBike = draft.length - 1; return renderGear(); }
+  if (e.target.closest("[data-gdel]")) { draft.splice(draftBike, 1); draftBike = 0; return renderGear(); }
+  if (e.target.closest("[data-gcomp]")) {
+    const tp = gearType("chain");
+    draft[draftBike].components.push({ id: rid(), part: "chain", name: "", installed: new Date().toISOString().slice(0, 10), retired: null, counts: tp.counts, limit_km: tp.limit_km, limit_months: tp.limit_months, start_km: 0 });
+    renderGear(); return [...document.querySelectorAll("#gear-bike [data-row] select[data-f=part]")].at(-1)?.focus();
+  }
+  const rm = e.target.closest("[data-gremove]");
+  if (rm) { const b = draft[draftBike]; b.components = b.components.filter(c => c.id !== rm.dataset.gremove); return renderGear(); }
+});
+$("#gear-ok").onclick = async () => {
+  try {
+    gearData = await api("/api/gear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bikes: draft }) });
+    $("#gear-dlg").close(); drawn = true; renderHero(); toast("Fietsen en onderdelen bewaard.");
+  } catch (err) { toast(err.message); }
+};
 </script>
 </body>
 </html>

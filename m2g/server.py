@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 from pathlib import Path
 
-from . import body, fitio, garmin, paths, plan
+from . import body, fitio, garmin, gear, paths, plan
 from .ledger import Ledger
 
 log = logging.getLogger("m2g")
@@ -45,6 +45,20 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 def _d(v, default):
     return date.fromisoformat(v) if v else default
+
+
+_GEAR_CACHE = {}
+
+
+def _gear_summary():
+    """Kilometers per onderdeel. Garmin wordt hooguit elke 10 minuten opnieuw gelezen."""
+    stamp = (gear.FILE.stat().st_mtime if gear.FILE.exists() else 0, date.today(), len(plan.scan()))
+    hit = _GEAR_CACHE.get("v")
+    if hit and hit[0] == stamp and time.time() - hit[1] < 600:
+        return hit[2]
+    res = gear.summary(STATE.backend)
+    _GEAR_CACHE["v"] = (stamp, time.time(), res)
+    return res
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -107,6 +121,15 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"events": [e for e in STATE.events if e["id"] > since],
                                     "last": STATE.event_seq, "next_check": STATE.next_check,
                                     "checking": STATE.checking, "every": STATE.every})
+        if u.path == "/api/gear":
+            with STATE.lock:
+                return self._send(200, _gear_summary())
+        if u.path.startswith("/bike/") and u.path.endswith(".png"):
+            bid = u.path[6:-4]
+            f = gear.photo_path(bid)
+            if not bid.isalnum() or not f.exists():
+                return self._send(404, {"error": "Geen foto."})
+            return self._send(200, f.read_bytes(), "image/png")
         if u.path == "/api/ledger":
             return self._send(200, STATE.ledger.all())
         return self._send(404, {"error": "Niet gevonden."})
@@ -174,6 +197,20 @@ class Handler(BaseHTTPRequestHandler):
                 except mc.MyWhooshError as e:
                     return self._send(502, {"error": str(e), "step": e.step})
                 return self._send(200, {"status": "ok", "new": len(new)})
+            if u.path == "/api/gear":
+                with STATE.lock:
+                    gear.save(self._json())
+                    _GEAR_CACHE.clear()
+                    return self._send(200, _gear_summary())
+            if u.path == "/api/gear/replace":
+                b = self._json()
+                with STATE.lock:
+                    try:
+                        _, new_id = gear.replace(gear.load(), b.get("bike"), b.get("component"))
+                    except KeyError as e:
+                        return self._send(404, {"error": str(e)})
+                    _GEAR_CACHE.clear()
+                    return self._send(200, {**_gear_summary(), "new_id": new_id})
             if u.path == "/api/device":
                 name = (self._json().get("name") or "").lower()
                 f = paths.HOME / "device"
