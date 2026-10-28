@@ -142,7 +142,16 @@ button, input { font: inherit; color: inherit; }
 .art text { fill: #fff; font-family: var(--mono); font-size: 12px; }
 .art text.lbl { fill: rgba(255, 255, 255, .6); font-size: 10.5px; }
 .art .cursor { stroke: #fff; stroke-width: 1.5; }
+.art .faint { stroke: rgba(255, 255, 255, .22); stroke-width: 1; fill: none; }
+.art .disc { fill: rgba(255, 255, 255, .08); stroke: none; }
+.art .teeth { stroke: #fff; stroke-width: 3.2; fill: none; stroke-dasharray: 1.4 2.2; }
+.art .mark { stroke: rgba(255, 255, 255, .7); stroke-width: 1; fill: none; }
+.art .shadow { fill: rgba(8, 18, 80, .35); }
+.art .frame .body { opacity: .13; }
 @media (prefers-reduced-motion: no-preference) {
+  .art.draw .frame, .art.draw .drive { animation: artIn .9s .25s cubic-bezier(.2, .7, .2, 1) both; }
+  .art.draw .marks { animation: artIn .6s .9s both; }
+  @keyframes artIn { from { opacity: 0; transform: translateY(6px); } }
   .art.draw .main { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 }
@@ -529,7 +538,7 @@ const fmtTime = s => new Date(s).toLocaleTimeString("nl-BE", { hour: "2-digit", 
 const fmtDate = s => new Date(s).toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long" });
 const metrics = o => [fmtDur(o.duration_s), fmtKm(o.distance_m), fmtW(o.avg_power), fmtHr(o.avg_hr)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
 const metricsG = g => [fmtDur(g.duration_s), fmtKm(g.distance_m), fmtW(g.avg_power), fmtHr(g.avg_hr), fmtLoad(g.training_load)].filter(Boolean).map(x => `<span>${x}</span>`).join("");
-const sportName = r => r.kind === "local" && r.virtual ? "Virtuele rit" : sportName(r);
+const sportName = r => r.kind === "local" && r.virtual ? "Virtuele rit" : (SPORT[r.sport] || "Activiteit");
 const isRun = r => r.kind === "local" ? r.sport === 1 || r.sport === "running" : /run/i.test(r.garmin?.type || "");
 
 function weekStart(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
@@ -554,34 +563,94 @@ function doneBadge(r) {
 const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? null;
 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
+let artSeq = 0;
 function bikeSvg(r, st) {
   const pw = fmtW(r.avg_power || r.garmin?.avg_power), hr = fmtHr(r.avg_hr || r.garmin?.avg_hr);
   const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
   const cad = st?.cadence?.filter(Boolean);
   const cadAvg = cad?.length ? Math.round(cad.reduce((a, b) => a + b, 0) / cad.length) + " rpm" : null;
-  const spokes = (cx, cy, n, r0, r1) => Array.from({ length: n }, (_, i) => {
-    const a = i / n * Math.PI * 2; return `M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}`;
+  // eigen tijdritgeometrie in mm, trapas = oorsprong, y omhoog
+  const s = 0.27, ox = 275, oy = 252;
+  const X = x => +(ox + x * s).toFixed(1), Y = y => +(oy - y * s).toFixed(1);
+  const pt = (x, y) => `${X(x)} ${Y(y)}`;
+  const tube = (a, b, wa, wb = wa) => {
+    const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l;
+    return `<path d="M${pt(a[0] + nx * wa / 2, a[1] + ny * wa / 2)}L${pt(b[0] + nx * wb / 2, b[1] + ny * wb / 2)}L${pt(b[0] - nx * wb / 2, b[1] - ny * wb / 2)}L${pt(a[0] - nx * wa / 2, a[1] - ny * wa / 2)}Z"/>`;
+  };
+  const dot = (p, rr) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${(rr * s).toFixed(1)}"/>`;
+  const poly = pts => `<path d="M${pts.map(p => pt(...p)).join("L")}Z"/>`;
+  const BB = [0, 0], RA = [-399, 70], FA = [586, 70], HT = [420, 530], HB = [454, 425];
+  const crank = [139, -97];
+  const shapes = [
+    tube([-62, 300], RA, 22, 14),               // achterbrug boven
+    tube(BB, RA, 32, 18),                       // achterbrug onder
+    tube(BB, [-98, 462], 54, 42),               // zitbuis
+    tube([-98, 452], [-146, 690], 38, 30),      // aero zadelpen
+    tube([416, 512], [-96, 450], 44, 34),       // bovenbuis
+    poly([[300, 520], [392, 532], [396, 572], [312, 566]]), // opbergvak op de bovenbuis
+    tube([8, 8], [448, 440], 74, 56),           // onderbuis
+    tube(HT, HB, 58),                           // balhoofd
+    tube(HB, FA, 46, 22),                       // vork
+    tube(HT, [415, 545], 32),                   // spacers
+    tube([415, 545], [500, 557], 34, 30),       // stuurpen
+    tube([490, 551], [585, 541], 28, 24), tube([585, 541], [602, 508], 24, 18), // basisbar
+    tube([505, 557], [505, 598], 12), tube([548, 550], [548, 598], 12),         // armsteunen
+    tube([462, 606], [566, 606], 18),           // armkussens
+    tube([505, 590], [690, 600], 20, 18), tube([690, 600], [714, 630], 18, 14), // extensions
+    tube([714, 630], [718, 652], 12, 10),       // schakelaar
+    poly([[-286, 700], [-232, 714], [-150, 712], [-60, 700], [-30, 692], [-60, 686], [-160, 690], [-268, 686]]), // zadel
+    tube(RA, [-382, 18], 16, 12),               // derailleur
+    tube(BB, crank, 26, 20), tube([122, -97], [168, -97], 14), // crank + pedaal
+    dot(BB, 26), dot(RA, 14), dot(FA, 14),
+  ].join("");
+  const id = `fm${++artSeq}`;
+  const W = 640, H = 360;
+  const circ = (c, rr, cls) => `<circle class="${cls}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${(rr * s).toFixed(1)}"/>`;
+  const spokes = Array.from({ length: 18 }, (_, i) => {
+    const a = i / 18 * Math.PI * 2;
+    return `M${pt(FA[0] + Math.cos(a) * 22, FA[1] + Math.sin(a) * 22)}L${pt(FA[0] + Math.cos(a) * 247, FA[1] + Math.sin(a) * 247)}`;
   }).join("");
-  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 640 330" role="img" aria-label="Fiets met de kerncijfers van de rit">
-    <circle class="fill" cx="140" cy="236" r="90"/>
-    <circle class="main" cx="140" cy="236" r="90"/><circle class="thin" cx="140" cy="236" r="82"/>
-    <circle class="thin" cx="140" cy="236" r="38"/><circle class="main" cx="140" cy="236" r="8"/>
-    <circle class="main" cx="452" cy="236" r="90"/><circle class="thin" cx="452" cy="236" r="82"/>
-    <circle class="thin" cx="452" cy="236" r="58"/><circle class="main" cx="452" cy="236" r="7"/>
-    <path class="thin" d="${spokes(452, 236, 18, 7, 58)}"/>
-    <path class="main" d="M140 236 L268 244 L258 112"/>
-    <path class="main" d="M140 236 L262 152"/>
-    <path class="main" d="M258 112 L424 126 L436 162 L268 244"/>
-    <path class="main" d="M424 126 L436 162 L452 236"/>
-    <path class="main" d="M258 112 L250 86 M224 84 L282 82"/>
-    <path class="main" d="M424 126 L442 120 L512 116 M442 120 L458 134 L466 152"/>
-    <path class="thin" d="M446 112 h20 M488 110 h18"/>
-    <circle class="main" cx="268" cy="244" r="23"/><circle class="thin" cx="268" cy="244" r="15"/>
-    <path class="main" d="M268 244 L284 278 M276 278 h18"/>
-    ${pw ? `<path class="call" d="M286 268 L330 304 L380 304"/><text x="386" y="308">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="322">gem. vermogen</text>` : ""}
-    ${cadAvg ? `<path class="call" d="M250 252 L206 304 L172 304"/><text x="104" y="308">${cadAvg}</text><text class="lbl" x="104" y="322">cadans</text>` : ""}
-    ${hr ? `<path class="call" d="M500 114 L560 180 L566 180"/><text x="570" y="184">${hr}</text><text class="lbl" x="570" y="198">hartslag</text>` : ""}
-    ${dur || km ? `<path class="thin" d="M140 36 V54 M452 36 V54 M140 45 H452"/><text x="296" y="30" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
+  const spider = Array.from({ length: 4 }, (_, i) => {
+    const a = i / 4 * Math.PI * 2 + .4;
+    return `M${pt(Math.cos(a) * 26, Math.sin(a) * 26)}L${pt(Math.cos(a) * 88, Math.sin(a) * 88)}`;
+  }).join("");
+  const cross = c => `M${X(c[0]) - 6} ${Y(c[1])}h12M${X(c[0])} ${Y(c[1]) - 6}v12`;
+  const ring = (c, ro, ri) => `M${X(c[0]) - ro * s} ${Y(c[1])}a${ro * s} ${ro * s} 0 1 0 ${2 * ro * s} 0a${ro * s} ${ro * s} 0 1 0 ${-2 * ro * s} 0Z M${X(c[0]) - ri * s} ${Y(c[1])}a${ri * s} ${ri * s} 0 1 1 ${2 * ri * s} 0a${ri * s} ${ri * s} 0 1 1 ${-2 * ri * s} 0Z`;
+  // zitbuishoek
+  const ar = 150, a0 = Math.PI, a1 = Math.PI - 78 * Math.PI / 180;
+  const arc = `M${pt(Math.cos(a0) * ar, Math.sin(a0) * ar)}A${ar * s} ${ar * s} 0 0 1 ${pt(Math.cos(a1) * ar, Math.sin(a1) * ar)}`;
+  const ground = Y(70 - 336);
+  const pedal = [X(168), Y(-97)], pad = [X(560), Y(614)];
+  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
+    <defs><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <g fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round">${shapes}</g><g fill="#000">${shapes}</g>
+    </mask></defs>
+    <path class="thin" d="M30 ${ground}H560"/>
+    <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(560 * s).toFixed(0)}" ry="5"/>
+    <g class="wheels">
+      ${circ(RA, 311, "disc")}${circ(RA, 336, "main")}${circ(RA, 318, "thin")}${circ(RA, 200, "faint")}${circ(RA, 30, "main")}${circ(RA, 46, "thin")}
+      <path class="disc" fill-rule="evenodd" d="${ring(FA, 311, 247)}"/>
+      ${circ(FA, 336, "main")}${circ(FA, 318, "thin")}${circ(FA, 247, "thin")}${circ(FA, 20, "main")}
+      <path class="faint" d="${spokes}"/>
+    </g>
+    <g class="frame">
+      <g class="body" fill="#fff">${shapes}</g>
+      <rect mask="url(#${id})" fill="#fff" width="${W}" height="${H}"/>
+      <path class="faint" d="M${pt(380, 520)}C${pt(330, 500)} ${pt(260, 480)} ${pt(200, 470)}"/>
+    </g>
+    <g class="drive">
+      <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>${circ(BB, 92, "thin")}
+      <path class="thin" d="${spider}M${pt(0, 104)}L${pt(-399, 116)}M${pt(0, -104)}L${pt(-396, -57)}M${pt(-139, 97)}L${pt(0, 0)}"/>
+      ${circ([-386, 8], 12, "thin")}${circ([-396, -45], 12, "thin")}<path class="thin" d="M${pt(-386, 8)}L${pt(-396, -45)}"/>
+    </g>
+    <g class="marks">
+      <path class="mark" d="${cross(RA)}${cross(FA)}"/>
+      <path class="call" d="${arc}"/><text class="lbl" x="${X(-215)}" y="${Y(118)}">78°</text>
+    </g>
+    ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 4} L330 336 L380 336"/><text x="386" y="340">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="354">gem. vermogen</text>` : ""}
+    ${cadAvg ? `<path class="call" d="M${X(-60)} ${Y(-70)} L${X(-200)} 336 L130 336"/><text x="60" y="340">${cadAvg}</text><text class="lbl" x="60" y="354">cadans</text>` : ""}
+    ${hr ? `<path class="call" d="M${pad[0] + 4} ${pad[1]} L548 ${pad[1] + 74} L560 ${pad[1] + 74}"/><text x="566" y="${pad[1] + 78}">${hr}</text><text class="lbl" x="566" y="${pad[1] + 92}">hartslag</text>` : ""}
+    ${dur || km ? `<path class="thin" d="M${X(RA[0])} 22 V40 M${X(FA[0])} 22 V40 M${X(RA[0])} 31 H${X(FA[0])}"/><text x="${((X(RA[0]) + X(FA[0])) / 2).toFixed(0)}" y="16" text-anchor="middle">${[dur, km].filter(Boolean).join("   ")}</text>` : ""}
   </svg>`;
 }
 function shoeSvg(r) {
