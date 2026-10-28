@@ -60,7 +60,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { background: var(--canvas); }
+html { background: var(--canvas); overflow-x: clip; }
 body {
   margin: 0; color: var(--ink); font: 500 15px/1.5 var(--sans); -webkit-font-smoothing: antialiased;
   background: radial-gradient(1200px 600px at 20% -10%, var(--solid), transparent 60%), var(--canvas);
@@ -109,7 +109,7 @@ button, input { font: inherit; color: inherit; }
 
 /* ---------- held: kobalt ritkaart ---------- */
 .hero {
-  position: relative; overflow: hidden; border-radius: var(--r-hero); color: var(--on-cobalt);
+  position: relative; overflow: visible; border-radius: var(--r-hero); color: var(--on-cobalt);
   background:
     radial-gradient(700px 360px at 85% 0%, rgba(255, 255, 255, .16), transparent 60%),
     linear-gradient(160deg, var(--cobalt) 0%, var(--cobalt-deep) 100%);
@@ -117,11 +117,12 @@ button, input { font: inherit; color: inherit; }
   padding: 22px 24px 20px; min-height: 540px; display: flex; flex-direction: column;
 }
 .hero::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5;
   background-image: radial-gradient(rgba(255, 255, 255, .16) 1px, transparent 1.2px);
   background-size: 22px 22px; mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent);
 }
-.hero > * { position: relative; }
+.hero > * { position: relative; z-index: 2; }
+.hero > .hero-figure { z-index: 1; }
 .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
 .hero-kicker { font-size: 15px; font-weight: 600; }
 .hero-kicker span { opacity: .6; font-weight: 500; }
@@ -134,7 +135,9 @@ button, input { font: inherit; color: inherit; }
 .hero-nav button:hover { background: rgba(255, 255, 255, .18); }
 .hero-nav button:disabled { opacity: .3; cursor: default; }
 .hero-figure { position: relative; flex: 1; min-height: 260px; margin: 4px -8px 0; }
-.hero-figure svg.art { width: 100%; height: 100%; display: block; overflow: visible; }
+/* de fiets breekt links en boven uit de kaart; het cijfer staat erachter, de callouts ervoor */
+.hero-figure svg.art { position: relative; z-index: 1; display: block; overflow: visible; pointer-events: none;
+  width: calc(100% + 40px); height: auto; margin: -34px 0 -6px -140px; }
 .art .main { stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .art .thin { stroke: rgba(255, 255, 255, .5); stroke-width: 1.2; fill: none; }
 .art .fill { fill: rgba(255, 255, 255, .07); stroke: none; }
@@ -145,8 +148,12 @@ button, input { font: inherit; color: inherit; }
 .art .faint { stroke: rgba(255, 255, 255, .22); stroke-width: 1; fill: none; }
 .art .mark { stroke: rgba(255, 255, 255, .55); stroke-width: 1; fill: none; }
 .art .shadow { fill: rgba(8, 16, 70, .5); filter: blur(3px); }
-.art .floor { stroke: rgba(255, 255, 255, .35); stroke-width: 1; }
-.art .bike { filter: drop-shadow(0 10px 16px rgba(6, 12, 70, .45)); }
+.art .floor { stroke-width: 1; fill: none; }
+.art .contact { fill: rgba(4, 8, 40, .7); filter: blur(1.5px); }
+.art .ao { fill: none; stroke: rgba(20, 30, 90, .18); stroke-width: 6; filter: blur(2px); }
+.art .rim-decal { fill: none; stroke: rgba(255, 255, 255, .10); stroke-width: 7; }
+.art .cable { fill: none; stroke: #0B1240; stroke-width: 1.3; }
+.art .bike { filter: drop-shadow(0 18px 22px rgba(6, 12, 70, .5)) drop-shadow(0 2px 3px rgba(6, 12, 70, .35)); }
 .art .tire { fill: none; stroke: #0E1540; stroke-width: 6.6; }
 .art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .8; }
 .art .rim-hi { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: .8; }
@@ -169,9 +176,16 @@ button, input { font: inherit; color: inherit; }
   .art.draw .main { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: draw 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 }
-.hero-num { position: absolute; right: 8px; top: 2px; text-align: right; }
-.hero-num .n { font-weight: 200; font-size: 76px; line-height: .95; letter-spacing: -0.03em; }
-.hero-num .n.long { font-size: 52px; }
+.hero-num { position: absolute; right: 4px; top: -18px; text-align: right; z-index: 0; }
+.hero-meta { position: absolute; right: 8px; top: 140px; z-index: 2; text-align: right; display: grid; gap: 14px; justify-items: end; }
+.hero-meta .l { font-size: 13px; opacity: .75; max-width: 20ch; }
+.hero-meta .spec { display: grid; gap: 10px; justify-items: end; }
+.hero-meta .spec-i { display: grid; justify-items: end; padding: 8px 12px; border-radius: 12px; background: rgba(12, 22, 90, .35); backdrop-filter: blur(6px); }
+.hero-meta .spec-i b { font: 500 14px var(--mono); }
+.hero-meta .spec-i span { font: 400 11px var(--mono); opacity: .65; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.hero-num .n { font-weight: 200; font-size: 150px; line-height: .9; letter-spacing: -0.05em; color: rgba(255, 255, 255, .96); }
+.hero-num .n.long { font-size: 96px; }
 .hero-num .l { font-size: 13px; opacity: .7; margin-top: 6px; max-width: 18ch; margin-left: auto; }
 .hero-strip { margin-top: 6px; }
 .strip { position: relative; height: 26px; display: flex; align-items: flex-end; gap: 1px; cursor: crosshair; touch-action: none; }
@@ -363,14 +377,20 @@ ol.steps li + li { margin-top: 4px; }
 @media (max-width: 1020px) {
   .stage { grid-template-columns: 1fr; }
   .side-col { grid-template-columns: 1fr 1fr; align-items: start; }
+  .hero-figure svg.art { width: calc(100% + 20px); margin: -20px 0 -6px -70px; }
 }
 @media (max-width: 760px) {
   .wrap { padding: 0 14px; }
   .side-col { grid-template-columns: 1fr; }
   .hero { min-height: 0; padding: 18px 16px; border-radius: 24px; }
-  .hero-figure { min-height: 0; display: flex; flex-direction: column-reverse; margin: 6px 0 0; }
+  .hero-figure { min-height: 0; display: flex; flex-direction: column; margin: 6px 0 0; }
+  .hero-num { order: 1; } .hero-meta { order: 2; } .hero-figure svg.art { order: 3; }
   .hero-num { position: static; text-align: left; display: flex; align-items: baseline; gap: 10px; }
-  .hero-num .n { font-size: 52px; }
+  .hero-num .n { font-size: 64px; }
+  .hero-meta { position: static; text-align: left; justify-items: start; gap: 8px; margin-bottom: 4px; }
+  .hero-meta .spec { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hero-meta .spec-i { justify-items: start; }
+  .hero-figure svg.art { width: calc(100% + 44px); margin: -8px 0 -4px -34px; }
   .hero-num .l { margin: 0; }
   .hero-bottom { grid-template-columns: 1fr; }
   .hero-state { align-items: stretch; }
@@ -614,9 +634,22 @@ function bikeSvg(r, st) {
     fork: [HB, [512, 252], FA, 52, 22],
     post: [[-98, 450], mid([-98, 450], [-146, 690]), [-146, 690], 40, 32],
   };
-  const frame = Object.values(F).map(f => `<path d="${ctube(...f)}"/>`).join("")
-    + `<path d="${tube(HT, HB, 64, 60)}"/><path d="${tube(HT, [416, 546], 36)}"/><path d="${tube([416, 546], [498, 558], 36, 32)}"/>`
-    + circ(BB, 32, "", "") + circ(RA, 17, "") + circ(FA, 16, "");
+  let gi = 0, grads = "";
+  const shade = (p0, c, p1, w) => {   // verloop dwars op de buis: licht boven, donker onder
+    const t = .5, u = .5, m = [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]];
+    const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy); let nx = -dy / l, ny = dx / l;
+    if (ny < 0) { nx = -nx; ny = -ny; }
+    const g = `${id}g${gi++}`;
+    grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${X(m[0] + nx * w / 2)}" y1="${Y(m[1] + ny * w / 2)}" x2="${X(m[0] - nx * w / 2)}" y2="${Y(m[1] - ny * w / 2)}">
+      <stop offset="0" stop-color="#DCE2F6"/><stop offset=".18" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#F3F5FD"/><stop offset=".8" stop-color="#BCC5EA"/><stop offset="1" stop-color="#8D98CD"/></linearGradient>`;
+    return `url(#${g})`;
+  };
+  const part = (p0, c, p1, w0, w1 = w0) => `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${shade(p0, c, p1, Math.max(w0, w1))}" stroke="${shade(p0, c, p1, Math.max(w0, w1))}"/>`;
+  const order = ["stay", "chain", "post", "seat", "top", "down", "fork"];
+  const frame = order.map(k => part(...F[k])).join("")
+    + part(HT, mid(HT, HB), HB, 64, 60) + part(HT, mid(HT, [416, 546]), [416, 546], 36) + part([416, 546], [457, 552], [498, 558], 36, 32)
+    + circ(BB, 32, "", `fill="url(#${id}f)"`) + circ(RA, 17, "", `fill="url(#${id}f)"`) + circ(FA, 16, "", `fill="url(#${id}f)"`)
+    + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
   const highlights = ["seat", "top", "down", "fork", "post", "chain"].map(k => hl(...F[k])).join("");
   const spokes = Array.from({ length: 20 }, (_, i) => {
     const a = i / 20 * Math.PI * 2;
@@ -629,9 +662,11 @@ function bikeSvg(r, st) {
   const spider = Array.from({ length: 4 }, (_, i) => tube([0, 0], [Math.cos(i * Math.PI / 2 + .5) * 86, Math.sin(i * Math.PI / 2 + .5) * 86], 26, 16)).join("");
   const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
+  const SX = 142;   // tekst binnen de kaart; de fiets mag erbuiten
   const pedal = [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
   return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
     <defs>
+      ${grads}
       <linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(720)}" x2="0" y2="${Y(-40)}">
         <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E9EDFA"/><stop offset="1" stop-color="#B9C3EA"/></linearGradient>
       <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
@@ -639,17 +674,19 @@ function bikeSvg(r, st) {
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="0" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
+      <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
+      <linearGradient id="${id}fl" gradientUnits="userSpaceOnUse" x1="90" x2="620" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".4"/><stop offset=".8" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <linearGradient id="${id}sl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
     </defs>
     <ellipse cx="${X(120)}" cy="${Y(260)}" rx="300" ry="190" fill="url(#${id}s)"/>
     <g mask="url(#${id}rm)"><use href="#${id}b" transform="matrix(1 0 0 -1 0 ${2 * ground})"/></g>
-    <path class="floor" d="M-20 ${ground}H660"/>
+    <path class="floor" stroke="url(#${id}fl)" d="M90 ${ground}H620"/>
     <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
+    <ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
     <g class="bike" id="${id}b">
       <g class="wheel">
         ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
-        <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
+        <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/>${circ([RA[0] + 150, RA[1] - 210], 5, "", 'fill="#0B1240"')}<path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
         ${circ(RA, 323, "tire")}${circ(RA, 335, "tire-hi")}
         ${circ(RA, 48, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width="1"`)}${circ(RA, 30, "", 'fill="#4B5692"')}
         <path class="chain" d="M${pt(0, 106)}L${pt(-399, 118)}M${pt(0, -106)}L${pt(-392, -60)}"/>
@@ -658,14 +695,15 @@ function bikeSvg(r, st) {
       <g class="wheel">
         <path fill="url(#${id}r)" fill-rule="evenodd" d="${ring(FA, 311, 246)}"/>
         <path class="spokes" d="${spokes}"/>
-        ${circ(FA, 305, "rim-hi")}${circ(FA, 323, "tire")}${circ(FA, 335, "tire-hi")}
+        ${circ(FA, 279, "rim-decal")}${circ(FA, 305, "rim-hi")}${circ(FA, 323, "tire")}${circ(FA, 335, "tire-hi")}
         ${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
       </g>
-      <g class="frame" fill="url(#${id}f)" stroke="url(#${id}f)" stroke-width="4" stroke-linejoin="round">${frame}</g>
+      <g class="frame" stroke-width="3" stroke-linejoin="round">${frame}</g>
       <path class="frame-hi" d="${highlights}"/>
       <path class="accent" d="${ctube([150, 136], [185, 172], [222, 206], 30)}"/>
       <path class="accent thin2" d="${ctube([238, 222], [252, 236], [268, 250], 30)}"/>
       <path class="dark" d="M${pt(304, 524)}C${pt(300, 560)} ${pt(330, 574)} ${pt(392, 574)}L${pt(398, 532)}Z"/>
+      <path class="cable" d="M${pt(600, 546)}C${pt(640, 470)} ${pt(520, 470)} ${pt(440, 500)}"/>
       <g class="cockpit">
         <path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
         <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
@@ -684,11 +722,7 @@ function bikeSvg(r, st) {
     </g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
     ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
-    ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L130 ${ground + 30}"/><text x="60" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="60" y="${ground + 48}">cadans</text>` : ""}
-    <g class="spec">
-      ${dur || km ? `<text x="18" y="34">${[dur, km].filter(Boolean).join(" · ")}</text><text class="lbl" x="18" y="48">duur · afstand</text>` : ""}
-      ${hr ? `<text x="18" y="${dur || km ? 76 : 34}">${hr}</text><text class="lbl" x="18" y="${dur || km ? 90 : 48}">hartslag</text><path class="call" d="M${hr && (dur || km) ? "80 86" : "80 44"} H${X(-200)} L${X(-118)} ${Y(560)}"/>` : ""}
-    </g>
+    ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
   </svg>`;
 }
 function shoeSvg(r) {
@@ -705,6 +739,11 @@ function shoeSvg(r) {
   </svg>`;
 }
 
+function heroSpec(r) {
+  const g = r.garmin || {}, dur = fmtDur(r.duration_s || g.duration_s), km = fmtKm(r.distance_m || g.distance_m), hr = fmtHr(r.avg_hr || g.avg_hr);
+  const item = (v, l) => v ? `<div class="spec-i"><b>${v}</b><span>${l}</span></div>` : "";
+  return `<div class="spec">${item([dur, km].filter(Boolean).join(" · "), "duur · afstand")}${item(hr, "gem. hartslag")}</div>`;
+}
 function zonesHtml(r, st) {
   const z = body?.zones?.floors;
   let cnt = null;
@@ -777,7 +816,8 @@ async function renderHero() {
     </div>
     <div class="hero-figure">
       ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
-      <div class="hero-num"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div><div class="l">${lbl}</div></div>
+      <div class="hero-num" aria-hidden="true"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div></div>
+      <div class="hero-meta"><div class="l"><span class="sr">${esc(num)} </span>${lbl}</div>${heroSpec(r)}</div>
     </div>
     ${stripHtml(st)}
     <div class="hero-bottom">
