@@ -302,14 +302,14 @@ def rides(backend, d_from, d_to, cfg=None):
     for a in acts:
         keys = [f"g:{a['id']}"] + ([by_gid[a["id"]]] if a["id"] in by_gid else [])
         out.append({"keys": keys, "start": a["start"], "km": (a.get("distance_m") or 0) / 1000,
-                    "indoor": is_indoor_type(a.get("type")), "src": "garmin",
+                    "indoor": is_indoor_type(a.get("type")), "src": "garmin", "power": a.get("avg_power"),
                     "garmin_bike": links.get(a["id"]), "weather": weather.get(a["id"])})
     for r in local:
         if r["key"] in matched or r.get("manufacturer") == "garmin":
             continue
         indoor = bool(r.get("virtual")) or r["source"] in ("mywhoosh", "cloud")
         out.append({"keys": [r["key"]], "start": r["start"], "km": r["distance_m"] / 1000, "indoor": indoor,
-                    "src": r["source"], "garmin_bike": None, "weather": None})
+                    "src": r["source"], "garmin_bike": None, "weather": None, "power": r.get("avg_power")})
     return out
 
 
@@ -378,6 +378,7 @@ def compute(cfg, ride_list, today=None):
                     status = "soon"
             stats[c["id"]] = {"km": round(km), "km_indoor": round(km_in), "km_outdoor": round(km_out),
                               "km_wet": round(km_wet), "wear_km": round(wear), "wet_factor": f,
+                              "avg_power": round(sum(r["power"] * r["km"] for r in mine if r.get("power")) / max(1e-9, sum(r["km"] for r in mine if r.get("power")))) if any(r.get("power") for r in mine) else None,
                               "rides": len(mine), "age_days": (end - start).days, "per_week": round(per_day * 7),
                               "pct": round(pct, 3) if pct is not None else None,
                               "eta": eta.isoformat() if eta else None, "eta_by": eta_by, "status": status,

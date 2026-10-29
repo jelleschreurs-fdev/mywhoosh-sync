@@ -293,6 +293,12 @@ fieldset.look .chk { height: 30px; }
 .zp-hist { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 6px; font-size: 12.5px; }
 .zp-hist div:not(.k) { display: flex; justify-content: space-between; gap: 10px; } .zp-hist div span:last-child { opacity: .65; font-family: var(--mono); font-size: 11.5px; }
 .zp-btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.zoom-panel { max-height: calc(100% - 100px); overflow: auto; scrollbar-width: thin; }
+.zp-tips { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 8px; }
+.zp-tips .tip { display: grid; gap: 2px; padding: 8px 10px 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 3px solid #6BE29E; font-size: 12.5px; line-height: 1.4; }
+.zp-tips .tip.onderhoud { border-left-color: #8FB0FF; } .zp-tips .tip.alert { border-left-color: #FF5A4E; background: rgba(255, 90, 78, .12); }
+.zp-tips .tip b { font-size: 12.5px; } .zp-tips .tip span { opacity: .8; }
+.zp-note { margin: 2px 0 0; font-size: 11px; opacity: .55; }
 .zp-btns .btn { height: 36px; font-size: 13px; }
 .zp-close { position: absolute; right: 10px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 18px; cursor: pointer; }
 @media (max-width: 760px) { .zoom-panel { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
@@ -899,6 +905,8 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>
       ${rimC ? "" : `<path fill="url(#${id}cf)" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>`}
       <path class="rim-glint" d="${sheen(c, 311 - depth * .45, 2.4, 1.25)}" style="stroke-width:${(depth * .22 * s).toFixed(1)}"/>
+      ${circ(c, inner + 4, "", `fill="none" stroke="#9AA0AA" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="1.1 ${((2 * Math.PI * (inner + 4) * s) / (kind === "shallow" ? 24 : 20) - 1.1).toFixed(2)}"`)}
+      ${circ(c, inner - 1, "", 'fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".7"')}
       ${L.rim_decal ? circ(c, 311 - depth / 2, "", `fill="none" stroke="${L.rim_decal}" stroke-opacity=".5" stroke-width="${(depth * .16 * s).toFixed(1)}" stroke-dasharray="${(180 * s).toFixed(1)} ${(80 * s).toFixed(1)}"`) : ""}
       ${circ(c, inner + 1, "", 'fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1"')}${valve(c, inner)}${tire(c)}`;
   };
@@ -1004,6 +1012,10 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     <g class="contacts"><ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
     <ellipse class="contact core" cx="${X(RA[0])}" cy="${ground}" rx="${(60 * s).toFixed(0)}" ry="1.6"/><ellipse class="contact core" cx="${X(FA[0])}" cy="${ground}" rx="${(60 * s).toFixed(0)}" ry="1.6"/></g>
     <g class="bike" id="${id}b">
+      <g class="far-side" opacity=".55">
+        <path fill="#0C0D10" d="${ctube([0, 0], [-60, 40], [-crank[0], -crank[1]], 30, 22)}"/>
+        <path fill="#0C0D10" d="${tube([-crank[0] - 28, -crank[1] + 4], [-crank[0] + 26, -crank[1] + 4], 16, 12)}"/>
+      </g>
       <g class="wheel">
         ${wheel(RA, L.wheel_rear)}${rotor(RA)}
         ${[54, 47, 41, 35, 30, 25].map((r, i) => circ(RA, r, "", `fill="${i ? "none" : `url(#${id}m)`}" stroke="${i % 2 ? "#5C616B" : "#C7CBD2"}" stroke-width="${i ? 1.4 : 1}" ${i ? 'stroke-dasharray="1 1.1"' : ""}`)).join("")}
@@ -1017,11 +1029,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
           ${[[22, -64], [10, -122]].map(d => circ(add(RA, d), 12, "", 'fill="#1E2026" stroke="#C7CBD2" stroke-width="1.2" stroke-dasharray="1 1.2"') + circ(add(RA, d), 4, "", `fill="url(#${id}m)"`)).join("")}
         </g>
       </g>
-      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${hub(FA)}</g>
-      <g class="far-side" opacity=".55">
-        <path fill="#0C0D10" d="${ctube([0, 0], [-60, 40], [-crank[0], -crank[1]], 30, 22)}"/>
-        <path fill="#0C0D10" d="${tube([-crank[0] - 28, -crank[1] + 4], [-crank[0] + 26, -crank[1] + 4], 16, 12)}"/>
-      </g>
+      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${hub(FA)}${circ(FA, 40, "", 'fill="none" stroke="#fff" stroke-opacity=".18" stroke-width=".8"')}</g>
       <g class="frame" stroke-width="3" stroke-linejoin="round" filter="url(#${id}bevel)">${frame}
       ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([100, 30], [124, 62], [150, 96], 26)}"/><path style="fill:${ac}" d="${ctube([164, 116], [174, 130], [186, 146], 26)}"/>`
         : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}</g>
@@ -1741,6 +1749,7 @@ function renderZoomPanel(id) {
       <dt>Ritten</dt><dd>${st.rides || 0}${st.per_week ? ` · ~${st.per_week} km/week` : ""}</dd>
       <dt>Laatste rit</dt><dd>${fmtDay(st.last_ride)}</dd>
     </dl>
+    ${tipsHtml(b, c, t, st)}
     ${hist.length ? `<div class="zp-hist"><div class="k">Vorige</div>${hist.map(h => `<div><span>${esc(h.name || t.label)}</span><span>${fmtNum(gearData.stats?.[h.id]?.km)} km · tot ${fmtDay(h.retired)}</span></div>`).join("")}</div>` : ""}
     <div class="zp-btns">
       <button type="button" class="btn on-cobalt" data-replace="${c.id}">${confirmReplace === c.id ? "Zeker? Klik nog eens" : "Vervangen door nieuw"}</button>
@@ -1969,6 +1978,74 @@ document.addEventListener("click", e => {
     if (fig && !fig.contains(e.relatedTarget)) { const art = fig.querySelector("svg.art"); art?.style.setProperty("--px", 0); art?.style.setProperty("--py", 0); }
   });
 })();
+
+/* ---------- tips per onderdeel: op basis van km, slijtage, binnen/buiten, nat, vermogen en leeftijd ---------- */
+function tipsFor(b, c, t, st) {
+  const tips = [], km = st.km || 0, wet = st.km_wet || 0, indoor = km ? (st.km_indoor || 0) / km : 0;
+  const wetShare = km ? wet / km : 0, name = (c.name || "").toLowerCase(), pw = st.avg_power;
+  const add = (kind, title, text) => tips.push({ kind, title, text });
+  if (st.status === "due") add("alert", "Aan vervanging toe", `${fmtNum(st.wear_km ?? km)} slijtage-km${c.limit_km ? ` op een grens van ${fmtNum(c.limit_km)} km` : ""}. Wacht niet te lang: een versleten onderdeel neemt andere mee.`);
+  else if (st.status === "soon") add("alert", "Plan de vervanging", `Volgens je tempo van de laatste 8 weken rond ${fmtDay(st.eta)}. Leg het onderdeel nu al klaar.`);
+  const life = wet > 0 && st.wear_km > km ? ` Door ${fmtNum(wet)} natte km telt het als ${fmtNum(st.wear_km)} km slijtage.` : "";
+  switch (c.part) {
+    case "chain":
+      add("onderhoud", "Meet in plaats van te tellen", `Een kettingmeter is betrouwbaarder dan km. Bij 0,5 % rek (11- en 12-speed) is de ketting op; wacht je tot 0,75 %, dan slijten cassette en bladen mee.${life}`);
+      if (/wax/.test(name)) add("onderhoud", "Opnieuw waxen", "Ongeveer elke 300 à 500 km, en na elke natte rit. Een tweede, al gewaxte ketting maakt wisselen snel.");
+      else if (wetShare > .15) add("onderhoud", "Na natte ritten", `Droog en smeer de ketting dezelfde dag. ${Math.round(wetShare * 100)} % van de km op deze ketting was nat.`);
+      if (indoor > .6) add("advies", "Vooral binnen", "Op de trainer is zweet het probleem, niet vuil. Een droge smering of wax houdt de aandrijving proper; veeg na de sessie af.");
+      if (pw && pw > 250) add("advies", "Hoog vermogen", `Gemiddeld ${pw} W op dit onderdeel. Een verse ketting voorkomt overslaan bij harde inspanningen; vervang tijdig.`);
+      break;
+    case "cassette":
+      add("onderhoud", "Twee à drie kettingen", "Een cassette gaat meestal 2 à 3 kettingen mee, als je de ketting op tijd vervangt.");
+      { const ch = b.components.find(x => x.part === "chain" && !x.retired); if (ch && gearData.stats?.[ch.id]?.status === "due") add("alert", "Eerst de ketting", "De ketting op deze fiets is aan vervanging toe. Doe dat eerst, anders verslijt de cassette sneller."); }
+      break;
+    case "trainer_cassette":
+      add("onderhoud", "Zweet afvegen", "Binnen komt er geen vuil maar wel zweet op. Veeg cassette en ketting na elke sessie af en smeer licht.");
+      add("advies", "Zelfde opbouw als buiten", "Met dezelfde tandwielen als op je buitenwiel voelen schakelen en verzetten op de trainer gelijk aan.");
+      break;
+    case "tire_front": case "tire_rear": {
+      const w = +(/(\d{2})\s*mm/.exec(name)?.[1] || 0), tl = /tubeless|tl\b/.test(name);
+      const range = w >= 30 ? "4 à 5" : w >= 28 ? "4,5 à 5,5" : w >= 25 ? "5,5 à 6,5" : null;
+      if (range) add("advies", "Bandenspanning", `Bij ${w} mm${tl ? " tubeless" : ""} ligt de spanning voor de meeste renners rond ${range} bar. Gewicht en wegdek bepalen de juiste waarde; een drukcalculator geeft je getal.`);
+      if (c.part === "tire_rear") add("onderhoud", "Achterband slijt sneller", "Een achterband slijt ongeveer twee keer zo snel als de voorband. Kijk naar een afgeplat loopvlak of de slijtage-indicatoren.");
+      if (wetShare > .25) add("advies", "Veel natte km", `${Math.round(wetShare * 100)} % nat. Controleer na elke rit op sneden; een band met meer lekbescherming en natte grip is hier een betere keuze.`);
+      if ((st.age_days || 0) > 730) add("onderhoud", "Leeftijd", "Rubber verhardt met de jaren, ook zonder km. Na zo'n drie jaar neemt de grip merkbaar af.");
+      break; }
+    case "brake_pads":
+      add("onderhoud", "Dikte controleren", `Vervang bij minder dan ongeveer 1 mm remmateriaal. Natte ritten slijten blokken 2 à 3 keer sneller.${wet ? ` ${fmtNum(wet)} km was nat.` : ""}`);
+      if (lookOf(b).brakes === "disc") add("advies", "Inremmen", "Na vervanging 10 à 20 keer stevig afremmen vanaf ongeveer 25 km/u, zodat blok en schijf op elkaar inslijten.");
+      break;
+    case "chainrings":
+      add("onderhoud", "Lange levensduur", "Bladen gaan lang mee. Vervang bij haaientanden of als een nieuwe ketting overslaat.");
+      break;
+    case "crankset":
+      if (/vermogen|power/.test(name) || pw) add("onderhoud", "Nulkalibratie", "Doe een zero offset voor de rit, zeker als je van binnen naar buiten gaat: temperatuur verschuift de meting.");
+      if (pw) add("advies", "Jouw vermogen op deze fiets", `Gemiddeld ${pw} W over ${st.rides || 0} ritten.`);
+      break;
+    case "pedals": add("onderhoud", "Lagers en speling", "Kijk elk seizoen of de pedalen speling hebben of stroef draaien."); break;
+    case "cleats": add("onderhoud", "Plaatjes", "Ze slijten vooral door te wandelen. Vervang als in- of uitklikken anders aanvoelt of de speling verandert."); break;
+    case "wheel_front": case "wheel_rear": {
+      add("onderhoud", "Rond en strak", "Laat spaakspanning en slingering nakijken na zo'n 2000 km of na een harde klap.");
+      const L = lookOf(b);
+      if (c.part === "wheel_front" && L.wheel_front === "deep") add("advies", "Zijwind", "Een hoge voorvelg vangt wind. Bij rukwinden kies je voor stabiliteit beter een lagere voorvelg.");
+      if (c.part === "wheel_rear" && indoor > .8) add("advies", "Vooral binnen", "Op een directe-aandrijving-trainer draait het achterwiel niet mee: het achterwiel slijt dan alleen buiten.");
+      break; }
+    case "saddle": add("advies", "Positie", "Zadelhoogte en -stand bepalen vermogen en comfort. Bij drukplekken of kniepijn loont een bikefit."); break;
+    case "cockpit": case "armpads":
+      add("onderhoud", indoor > .5 ? "Zweet" : "Grip", indoor > .5 ? "Binnen druppelt zweet op stuur en kussens. Was de kussens en veeg het stuur af; zweet tast bouten en lint aan." : "Vervang stuurlint of kussens als ze glad of hard worden.");
+      break;
+    case "frame": if (indoor > .5) add("onderhoud", "Zweet op het frame", "Op de trainer valt zweet op balhoofd en bovenbuis. Een zweetnet of handdoek voorkomt corrosie van bouten en lagers."); break;
+    case "trainer": add("onderhoud", "Kalibreren", "Doe maandelijks een spindown, en na verhuizen van de trainer, zodat de wattages betrouwbaar blijven."); break;
+    case "shifting": add("onderhoud", "Schakelen", /di2|etap|axs|elektr/.test(name) ? "Houd de batterij geladen en laat de firmware bijwerken." : "Kijk kabels en buitenkabels jaarlijks na; uitgerekte kabels geven traag schakelen."); break;
+  }
+  return tips.slice(0, 4);
+}
+function tipsHtml(b, c, t, st) {
+  const tips = tipsFor(b, c, t, st);
+  if (!tips.length) return "";
+  return `<div class="zp-tips"><div class="k">Tips voor dit onderdeel</div>${tips.map(x => `<div class="tip ${x.kind}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span></div>`).join("")}
+    <p class="zp-note">Richtlijnen op basis van je ritten, geen voorschrift.</p></div>`;
+}
 </script>
 </body>
 </html>
