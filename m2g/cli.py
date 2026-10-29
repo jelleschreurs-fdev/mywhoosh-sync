@@ -136,13 +136,6 @@ def cmd_schedule(a):
         print(schedule.install(a.every))
 
 
-def cmd_gear_import(a):
-    import json as _json
-    from . import gear
-    cfg = gear.import_bikes(_json.loads(open(a.file, encoding="utf-8").read()))
-    print("Fietsen:", ", ".join(b["name"] for b in cfg["bikes"]), "- herlaad de app.")
-
-
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -210,8 +203,6 @@ def main(argv=None):
     au.add_argument("--days", type=int, default=14)
     d = sub.add_parser("device", help="FIT markeren als Garmin-toestel, zodat Garmin belasting berekent")
     d.add_argument("name", help="bv. edge1040, of 'uit'")
-    gi = sub.add_parser("gear-import", help="fietsen (uitzicht en onderdelen) overnemen uit een JSON-bestand")
-    gi.add_argument("file")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
     w.add_argument("--interval", type=int, default=60)
     a = ap.parse_args(argv)
@@ -222,7 +213,7 @@ def main(argv=None):
               auto_upload=os.environ.get("M2G_AUTO_UPLOAD", "0") == "1")
     else:
         {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
-         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "gear-import": cmd_gear_import, "watch": cmd_watch}[a.cmd](a)
+         "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 from pathlib import Path
 
-from . import body, fitio, garmin, gear, paths, plan
+from . import body, fitio, garmin, paths, plan
 from .ledger import Ledger
 
 log = logging.getLogger("m2g")
@@ -47,18 +47,11 @@ def _d(v, default):
     return date.fromisoformat(v) if v else default
 
 
-_GEAR_CACHE = {}
-
-
-def _gear_summary():
-    """Kilometers per onderdeel. Garmin wordt hooguit elke 10 minuten opnieuw gelezen."""
-    stamp = (gear.FILE.stat().st_mtime if gear.FILE.exists() else 0, date.today(), len(plan.scan()))
-    hit = _GEAR_CACHE.get("v")
-    if hit and hit[0] == stamp and time.time() - hit[1] < 600:
-        return hit[2]
-    res = gear.summary(STATE.backend)
-    _GEAR_CACHE["v"] = (stamp, time.time(), res)
-    return res
+# Uitbreidingen (bv. Ridebase) registreren hier extra routes en een eigen frontend,
+# zodat ze de sync-server hergebruiken zonder code te kopiëren.
+EXTRA_GET = {}    # pad -> fn(handler, query: dict)
+EXTRA_POST = {}   # pad -> fn(handler, body: dict)
+FRONTEND = None   # fn(pad) -> (bytes, content-type) of None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -94,6 +87,12 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._send(403, {"error": "Alleen lokaal bereikbaar."})
         u = urlparse(self.path)
+        if FRONTEND and not u.path.startswith("/api/"):
+            hit = FRONTEND(u.path)
+            if hit:
+                return self._send(200, *hit)
+        if u.path in EXTRA_GET:
+            return EXTRA_GET[u.path](self, parse_qs(u.query))
         if u.path in ("/", "/index.html"):
             html = resources.files("m2g").joinpath("static/index.html").read_bytes()
             return self._send(200, html, "text/html; charset=utf-8")
@@ -121,9 +120,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(200, {"events": [e for e in STATE.events if e["id"] > since],
                                     "last": STATE.event_seq, "next_check": STATE.next_check,
                                     "checking": STATE.checking, "every": STATE.every})
-        if u.path == "/api/gear":
-            with STATE.lock:
-                return self._send(200, _gear_summary())
         if u.path == "/api/ledger":
             return self._send(200, STATE.ledger.all())
         return self._send(404, {"error": "Niet gevonden."})
@@ -191,27 +187,8 @@ class Handler(BaseHTTPRequestHandler):
                 except mc.MyWhooshError as e:
                     return self._send(502, {"error": str(e), "step": e.step})
                 return self._send(200, {"status": "ok", "new": len(new)})
-            if u.path == "/api/gear":
-                with STATE.lock:
-                    gear.save(self._json())
-                    _GEAR_CACHE.clear()
-                    return self._send(200, _gear_summary())
-            if u.path == "/api/gear/assign":
-                b = self._json()
-                keys = [str(k) for k in (b.get("rides") or [])][:4]
-                with STATE.lock:
-                    gear.assign_ride(keys, b.get("bike") or None)
-                    _GEAR_CACHE.clear()
-                    return self._send(200, _gear_summary())
-            if u.path == "/api/gear/replace":
-                b = self._json()
-                with STATE.lock:
-                    try:
-                        _, new_id = gear.replace(gear.load(), b.get("bike"), b.get("component"))
-                    except KeyError as e:
-                        return self._send(404, {"error": str(e)})
-                    _GEAR_CACHE.clear()
-                    return self._send(200, {**_gear_summary(), "new_id": new_id})
+            if u.path in EXTRA_POST:
+                return EXTRA_POST[u.path](self, self._json())
             if u.path == "/api/device":
                 name = (self._json().get("name") or "").lower()
                 f = paths.HOME / "device"

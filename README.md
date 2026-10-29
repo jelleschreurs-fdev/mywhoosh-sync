@@ -120,20 +120,3 @@ GPL-3.0-or-later, because the clean-up logic is derived from MyWhoosh2Garmin (GP
 
 Not affiliated with MyWhoosh, Garmin or Strava.
 
-## Bikes and components
-
-Hover over the bike to see what's on it; click a point to zoom in. For every component you get the km since it was fitted (split indoor and outdoor), its age, wear against a limit, and an estimated replacement date based on your last 8 weeks.
-
-- Each ride gets a bike: the one you pick on the ride card, otherwise the bike linked to the activity in Garmin Connect (Gear), otherwise your indoor or outdoor bike.
-- Wet outdoor rides (Garmin's activity weather) count heavier for chain, cassette, chainrings and brake pads. Factors are rules of thumb and can be changed under `wet_factors` in `gear.json`.
-- Per component you choose where it counts: tyres only outdoors, the trainer's cassette only indoors, chain and crankset both.
-- Default limits are rules of thumb (chain 4000 km, tyres 3000–4000 km or 3 years, cassette 12 000 km). Measure your chain anyway.
-- *Replace with new* closes the old component and starts a new one today, so history is kept.
-
-Bikes are always drawn, never shown as a photo: no brand names, logos or recognisable frame shapes. Per bike you set the look: type (time trial, aero road, road), frame and accent colours, bar tape, wheels and brakes. To set up several bikes at once:
-
-```
-mywhoosh-sync gear-import bikes.json
-```
-
-Everything lives in `~/.mywhoosh-sync/gear.json`.

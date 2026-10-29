@@ -127,7 +127,6 @@ button, input { font: inherit; color: inherit; }
 .hero-kicker { font-size: 15px; font-weight: 600; }
 .hero-kicker span { opacity: .6; font-weight: 500; }
 .hero-sub { font-size: 13px; opacity: .65; margin-top: 2px; }
-.hero-top { text-shadow: 0 1px 10px rgba(8, 14, 60, .9), 0 0 2px rgba(8, 14, 60, .6); }
 .hero-nav { display: flex; gap: 6px; }
 .hero-nav button {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28);
@@ -135,7 +134,7 @@ button, input { font: inherit; color: inherit; }
 }
 .hero-nav button:hover { background: rgba(255, 255, 255, .18); }
 .hero-nav button:disabled { opacity: .3; cursor: default; }
-.hero-figure { position: relative; flex: 1; min-height: 500px; margin: 4px -8px 0; }
+.hero-figure { position: relative; flex: 1; min-height: 260px; margin: 4px -8px 0; }
 /* de fiets breekt links en boven uit de kaart; het cijfer staat erachter, de callouts ervoor */
 .hero-figure svg.art { position: relative; z-index: 1; display: block; overflow: visible; pointer-events: none;
   width: calc(100% + 40px); height: auto; margin: -34px 0 -6px -140px; }
@@ -153,44 +152,23 @@ button, input { font: inherit; color: inherit; }
 .art .contact { fill: rgba(4, 8, 40, .7); filter: blur(1.5px); }
 .art .ao { fill: none; stroke: rgba(20, 30, 90, .18); stroke-width: 6; filter: blur(2px); }
 .art .rim-decal { fill: none; stroke: rgba(255, 255, 255, .10); stroke-width: 7; }
-.art .cable { fill: none; stroke: #0C0D10; stroke-width: 1.3; }
+.art .cable { fill: none; stroke: #0B1240; stroke-width: 1.3; }
 .art .bike { filter: drop-shadow(0 18px 22px rgba(6, 12, 70, .5)) drop-shadow(0 2px 3px rgba(6, 12, 70, .35)); }
-.art .cast { opacity: .8; }
-.art .contact.core { fill: rgba(2, 4, 20, .9); filter: blur(.6px); }
-@media (prefers-reduced-motion: no-preference) {
-  .art .bike, .art .cast, .art .contacts { transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .6s; }
-  .art .bike { transform: translate(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 2px - var(--lift, 0px))); }
-  .art .cast { transform: translate(calc(var(--px, 0) * -6px + var(--lift, 0px) * 1.2), 0); }
-  .hero-figure:hover .art { --lift: 5px; }
-  .hero-figure:hover .art .cast { opacity: .5; }
-  .hero-figure:hover .art .contacts { opacity: .45; }
-  .hero.zoomed .art { --lift: 0px; --px: 0; --py: 0; }
-}
-.art .tire { fill: none; stroke: #121317; stroke-width: 6.6; }
-.art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: .8; }
+.art .tire { fill: none; stroke: #0E1540; stroke-width: 6.6; }
+.art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .8; }
 .art .rim-hi { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: .8; }
 .art .sheen { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 5; stroke-linecap: round; }
 .art .sheen.soft { stroke: rgba(255, 255, 255, .08); stroke-width: 8; }
-.art .spokes { stroke: rgba(12, 13, 16, .9); stroke-width: .75; fill: none; }
+.art .spokes { stroke: rgba(255, 255, 255, .38); stroke-width: .7; fill: none; }
 .art .frame-hi { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.1; stroke-linecap: round; }
 .art .accent { fill: var(--warn); }
-.art .dark { fill: #1A1C21; stroke: #0C0D10; stroke-width: .6; stroke-linejoin: round; }
-.art .pad { fill: #121317; }
-.art .metal { fill: #C7CBD2; }
-.art .metal-line { fill: none; stroke: #C7CBD2; stroke-width: 1.2; }
-.art .chain { fill: none; stroke: #5C616B; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
-.art .chain-base { fill: none; stroke: #23252B; stroke-width: 2.6; }
-.art .chain-link { fill: none; stroke: #B4B8C0; stroke-width: 1.1; stroke-dasharray: 1.3 1.1; }
-.art .tire-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 2.2; stroke-linecap: round; }
-.art .rim-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-linecap: round; }
-.art .frame-gloss { fill: none; stroke-width: 3.4; opacity: .45; stroke-linecap: round; }
-.art .frame-rim { fill: none; stroke-width: 1; opacity: .55; stroke-linecap: round; }
-.art .saddle-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1; }
-.art .crank-hi { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .9; }
-.art .chainring { fill: none; stroke: #1A1C21; stroke-width: 5; }
-.art .teeth { fill: none; stroke: #A8ACB5; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
-.art .frame-refl { fill: none; stroke: rgba(0, 0, 0, .22); stroke-width: 2.6; stroke-linecap: round; }
-.art .frame-spec { fill: none; stroke: #fff; stroke-width: .7; opacity: .95; stroke-linecap: round; }
+.art .dark { fill: #141C52; stroke: #0B1240; stroke-width: .6; stroke-linejoin: round; }
+.art .pad { fill: #0E1540; }
+.art .metal { fill: #B8C0E0; }
+.art .metal-line { fill: none; stroke: #B8C0E0; stroke-width: 1.2; }
+.art .chain { fill: none; stroke: #5A6398; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
+.art .chainring { fill: none; stroke: #141C52; stroke-width: 5; }
+.art .teeth { fill: none; stroke: #9AA3CC; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
 @media (prefers-reduced-motion: no-preference) {
   .art.draw .bike { animation: artIn .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
   .art.draw .marks, .art.draw .call, .art.draw text { animation: artIn .6s .8s both; }
@@ -199,142 +177,12 @@ button, input { font: inherit; color: inherit; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 }
 .hero-num { position: absolute; right: 4px; top: -18px; text-align: right; z-index: 0; }
-.hero-meta { position: absolute; right: 8px; top: 140px; z-index: 2; text-align: right; display: grid; gap: 10px; justify-items: end; }
-.hero-meta { pointer-events: none; } .hero-meta > * { pointer-events: auto; }
+.hero-meta { position: absolute; right: 8px; top: 140px; z-index: 2; text-align: right; display: grid; gap: 14px; justify-items: end; }
 .hero-meta .l { font-size: 13px; opacity: .75; max-width: 20ch; }
-.hero-meta .spec { display: grid; gap: 8px; justify-items: end; }
+.hero-meta .spec { display: grid; gap: 10px; justify-items: end; }
 .hero-meta .spec-i { display: grid; justify-items: end; padding: 8px 12px; border-radius: 12px; background: rgba(12, 22, 90, .35); backdrop-filter: blur(6px); }
 .hero-meta .spec-i b { font: 500 14px var(--mono); }
 .hero-meta .spec-i span { font: 400 11px var(--mono); opacity: .65; }
-.hero-meta .spec-edit { border: 1px solid rgba(255, 255, 255, .3); background: none; color: #fff; font: 500 12px var(--sans, inherit); padding: 6px 10px; border-radius: 999px; cursor: pointer; opacity: .8; }
-.hero-meta .spec-edit:hover { opacity: 1; background: rgba(255, 255, 255, .1); }
-.art .hotspots { pointer-events: auto; }
-.art .hs { cursor: pointer; opacity: 0; transition: opacity .25s; outline: none; }
-.hero-figure:hover .hs, .hero-figure:focus-within .hs { opacity: 1; }
-@media (hover: none) { .art .hs { opacity: .85; } }
-.art .hs-hit { fill: transparent; }
-.art .hs-ring { fill: rgba(255, 255, 255, .16); stroke: #fff; stroke-width: 1.2; }
-.art .hs-dot { fill: #fff; }
-.art .hs.soon .hs-ring { stroke: var(--warn); fill: rgba(226, 98, 30, .35); }
-.art .hs.due .hs-ring { stroke: #FF5A4E; fill: rgba(255, 90, 78, .5); }
-.art .hs.due .hs-dot, .art .hs.soon .hs-dot { fill: #fff; }
-.art .hs:hover .hs-ring, .art .hs:focus-visible .hs-ring, .art .hs.on .hs-ring { fill: var(--warn); stroke: var(--warn); }
-@media (prefers-reduced-motion: no-preference) {
-  .art .hs-ring { transform-box: fill-box; transform-origin: center; animation: hsPulse 2.4s ease-in-out infinite; }
-  @keyframes hsPulse { 50% { transform: scale(1.18); } }
-}
-.part-tip { position: absolute; z-index: 3; min-width: 180px; max-width: 260px; padding: 10px 12px; border-radius: 14px;
-  background: rgba(10, 16, 60, .82); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .16);
-  box-shadow: 0 16px 30px -12px rgba(0, 0, 0, .5); transform: translate(-50%, calc(-100% - 16px)); pointer-events: auto; }
-.part-tip .k { font: 400 11px var(--mono); opacity: .65; text-transform: uppercase; letter-spacing: .04em; }
-.part-tip .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
-.part-tip .v.empty { font-weight: 400; opacity: .7; }
-.part-tip button { margin-top: 8px; border: 0; background: none; color: #fff; padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; opacity: .85; }
-.bike-switch { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 3; }
-.bike-switch button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .28); background: rgba(12, 22, 90, .3); color: #fff; font: 600 13px var(--sans, inherit); backdrop-filter: blur(6px); }
-.bike-switch button[aria-selected="true"] { background: #fff; color: var(--cobalt-deep); border-color: #fff; }
-.bike-switch i { font-style: normal; font-weight: 500; font-size: 11px; opacity: .65; }
-.bike-switch .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); } .bike-switch .dot.due { background: #FF5A4E; }
-.hero-back { border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); color: #fff; height: 34px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: 600 13px var(--sans, inherit); }
-.hero-back:hover { background: rgba(255, 255, 255, .18); }
-.hero-meta .parts { display: grid; gap: 6px; width: min(300px, 40vw); }
-.prow { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; padding: 7px 12px 8px; border-radius: 12px; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .1); background: rgba(12, 22, 90, .38); color: #fff; backdrop-filter: blur(6px); }
-.prow:hover { background: rgba(12, 22, 90, .55); border-color: rgba(255, 255, 255, .25); }
-.prow .pn { font-size: 12.5px; font-weight: 600; } .prow .pk { font: 500 12px var(--mono); text-align: right; }
-.prow .pv, .prow .pw { font-size: 11.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .prow .pw { text-align: right; }
-.prow .pb { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: 5px; }
-.prow .pb i { display: block; height: 100%; background: #6BE29E; } .prow.soon .pb i { background: var(--warn); } .prow.due .pb i { background: #FF5A4E; }
-.prow .pk em { font: 600 11.5px var(--sans, inherit); font-style: normal; color: #FFC9A6; } .prow.due .pk em { color: #FFB3AD; }
-@media (max-width: 760px) { .hero-meta .parts { width: 100%; } }
-fieldset.look { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 14px; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
-fieldset.look legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
-fieldset.look select { height: 38px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 13.5px; }
-fieldset.look input[type=color] { height: 38px; width: 100%; padding: 2px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); }
-fieldset.look .field:last-child { grid-column: 1 / -1; } fieldset.look .chips { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-fieldset.look .chk { height: 30px; }
-@media (max-width: 760px) { fieldset.look { grid-template-columns: 1fr 1fr; } }
-.style-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); }
-.style-seg button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
-.style-seg button[aria-pressed="true"] { background: var(--cobalt); color: #fff; }
-.gear-warn { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 11px; }
-.gear-warn.due { background: #E5483D; }
-.part-tip .km { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
-.part-tip .km b { font: 500 15px var(--mono); }
-.part-tip .km span { font-size: 11.5px; opacity: .7; }
-.wear { margin-top: 8px; }
-.wear .bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; }
-.wear .bar i { display: block; height: 100%; background: #6BE29E; border-radius: inherit; }
-.wear.soon .bar i { background: var(--warn); }
-.wear.due .bar i { background: #FF5A4E; }
-.wear-l { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 11.5px; }
-.wear-l span { opacity: .7; white-space: nowrap; } .wear-l b { text-align: right; }
-.wear.none { font-size: 12px; opacity: .6; }
-/* inzoomen */
-.hero.zoomed { overflow: hidden; }
-.hero-figure svg.art { transition: transform .7s cubic-bezier(.2, .7, .1, 1); will-change: transform; }
-.hero .hero-num, .hero .hero-meta, .art text, .art .call, .art .marks { transition: opacity .3s; }
-.hero.zoomed .hero-num, .hero.zoomed .hero-meta, .hero.zoomed .art text, .hero.zoomed .art .call, .hero.zoomed .art .marks,
-.hero.zoomed .hero-strip, .hero.zoomed .hero-bottom { opacity: 0; pointer-events: none; }
-.hero.zoomed .hs { opacity: .9; }
-.hero.zoomed .hs-ring { animation: none; }
-.zoom-panel { position: absolute; z-index: 6; right: 20px; top: 76px; width: min(320px, calc(100% - 40px)); padding: 18px; border-radius: 20px;
-  background: rgba(10, 16, 60, .78); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 24px 48px -20px rgba(0, 0, 0, .6);
-  animation: artIn .45s .2s both; }
-.zoom-panel .k { font: 400 11px var(--mono); opacity: .65; text-transform: uppercase; letter-spacing: .04em; }
-.zoom-panel .zp-name { font-size: 18px; font-weight: 600; margin-top: 4px; }
-.zoom-panel .zp-km { margin-top: 14px; font-size: 14px; opacity: .85; }
-.zoom-panel .zp-km b { font-size: 44px; font-weight: 200; letter-spacing: -.03em; margin-right: 4px; opacity: 1; }
-.zoom-panel .zp-split { font: 400 12px var(--mono); opacity: .65; }
-.zoom-panel .wear { margin-top: 14px; }
-.zp-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 16px 0 0; font-size: 13px; }
-.zp-facts dt { opacity: .6; } .zp-facts dd { margin: 0; text-align: right; }
-.zp-hist { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 6px; font-size: 12.5px; }
-.zp-hist div:not(.k) { display: flex; justify-content: space-between; gap: 10px; } .zp-hist div span:last-child { opacity: .65; font-family: var(--mono); font-size: 11.5px; }
-.zp-btns { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-.zoom-panel { max-height: calc(100% - 100px); overflow: auto; scrollbar-width: thin; }
-.zp-tips { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .14); display: grid; gap: 8px; }
-.zp-tips .tip { display: grid; gap: 2px; padding: 8px 10px 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, .06); border-left: 3px solid #6BE29E; font-size: 12.5px; line-height: 1.4; }
-.zp-tips .tip.onderhoud { border-left-color: #8FB0FF; } .zp-tips .tip.alert { border-left-color: #FF5A4E; background: rgba(255, 90, 78, .12); }
-.zp-tips .tip b { font-size: 12.5px; } .zp-tips .tip span { opacity: .8; }
-.zp-note { margin: 2px 0 0; font-size: 11px; opacity: .55; }
-.zp-tips details { margin-top: 4px; } .zp-tips summary { cursor: pointer; font-size: 12px; font-weight: 600; opacity: .9; list-style: none; }
-.zp-tips summary::before { content: "+ "; } .zp-tips details[open] summary::before { content: "− "; }
-.zp-tips ol { margin: 6px 0 2px; padding-left: 18px; display: grid; gap: 4px; opacity: .85; }
-.zp-btns .btn { height: 36px; font-size: 13px; }
-.zp-close { position: absolute; right: 10px; top: 8px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; font-size: 18px; cursor: pointer; }
-@media (max-width: 760px) { .zoom-panel { top: auto; bottom: 16px; right: 16px; left: 16px; width: auto; } }
-/* beheer */
-#gear-dlg { width: min(1040px, calc(100vw - 32px)); }
-.gear-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.gtab { border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
-.gtab[aria-selected="true"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
-.gtab.add { border-style: dashed; color: var(--muted); }
-.gbike { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto auto auto; gap: 12px 18px; align-items: end; }
-.gbike select { height: 40px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 14px; }
-.ride-bike { display: grid; justify-items: end; gap: 3px; font-size: 11px; margin-top: 4px; }
-.ride-bike span { opacity: .65; font-family: var(--mono); }
-.ride-bike select { background: rgba(12, 22, 90, .45); color: #fff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; height: 32px; padding: 0 12px; font: 600 13px var(--sans, inherit); }
-.ride-bike em { font-style: normal; opacity: .6; }
-@media (max-width: 760px) { .ride-bike { justify-items: start; } }
-.chk { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; height: 40px; }
-.btn.ghost-sm { height: 34px; font-size: 13px; }
-.gtable { display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
-.grow { display: grid; grid-template-columns: 1.3fr 1.6fr 1fr 1fr .7fr .7fr auto; gap: 6px; align-items: center; }
-.grow.head { font-size: 12px; color: var(--muted); position: sticky; top: 0; background: var(--solid); z-index: 1; padding-bottom: 2px; }
-.grow input, .grow select { height: 36px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 13.5px; width: 100%; min-width: 0; }
-.grow.retired { opacity: .55; }
-.gact { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
-.gact button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; cursor: pointer; }
-.gact button:hover { background: var(--bad-bg, #FDE8E6); color: var(--bad, #C2372C); }
-.gfoot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-@media (max-width: 760px) {
-  .gbike { grid-template-columns: 1fr 1fr; } .gbike .field { grid-column: 1 / -1; }
-  .grow { grid-template-columns: 1fr 1fr; padding: 10px; border: 1px solid var(--line); border-radius: 14px; }
-  .grow.head { display: none; }
-  .grow input[data-f="name"] { grid-column: 1 / -1; }
-}
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .hero-num .n { font-weight: 200; font-size: 150px; line-height: .9; letter-spacing: -0.05em; color: rgba(255, 255, 255, .96); }
 .hero-num .n.long { font-size: 96px; }
@@ -640,19 +488,6 @@ ol.steps li + li { margin-top: 4px; }
   </main>
 </div>
 
-<dialog id="gear-dlg">
-  <form method="dialog" class="dlg">
-    <h2>Fietsen en onderdelen</h2>
-    <p>Kilometers komen uit je fietsritten in Garmin en uit MyWhoosh-ritten die nog niet in Garmin staan. Een rit binnen telt voor de fiets die je binnen gebruikt, een rit buiten voor de fiets die je buiten gebruikt. Per onderdeel kies je waar het meetelt.</p>
-    <div class="gear-tabs" id="gear-tabs"></div>
-    <div id="gear-bike"></div>
-    <div class="row-btns">
-      <button class="btn" value="cancel">Sluiten</button>
-      <button class="btn cobalt" id="gear-ok" type="button">Opslaan</button>
-    </div>
-  </form>
-</dialog>
-
 <dialog id="dlg">
   <form method="dialog" class="dlg">
     <h2>Garmin Connect koppelen</h2>
@@ -711,7 +546,6 @@ let checksOpen = false;
 const fresh = new Set();
 let lastEvent = null, unseen = 0;
 const BASE_TITLE = document.title;
-let gearData = null, viewBike = null;
 let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
 const rideCache = new Map();
 let view = (() => { try { return localStorage.getItem("m2g-view") || "split"; } catch { return "split"; } })();
@@ -764,30 +598,16 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
-/* ---------- uitzicht van een fiets: altijd getekend, nooit een foto of logo ---------- */
-const LOOK_DEFAULT = { cockpit: "auto", frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#1A1C21", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
-const GEO = {
-  tt: { RA: [-399, 70], HT: [420, 532], HB: [456, 422], seatTop: [-100, 470], seatCtrl: [-48, 250], saddle: [-146, 700], stayJoin: [-66, 290], stayCtrl: [-240, 210], bar: "tt",
-    w: { seat: [58, 44], top: [46, 34], down: [80, 58], chain: [34, 20], stay: [24, 14], fork: [52, 22], post: [40, 32], head: [64, 60] } },
-  aero: { RA: [-402, 70], HT: [394, 548], HB: [432, 412], seatTop: [-138, 500], seatCtrl: [-58, 240], saddle: [-196, 694], stayJoin: [-104, 372], stayCtrl: [-260, 230], bar: "drop",
-    w: { seat: [50, 38], top: [38, 30], down: [62, 50], chain: [28, 18], stay: [20, 13], fork: [44, 22], post: [34, 28], head: [56, 52] } },
-  road: { RA: [-404, 70], HT: [385, 562], HB: [429, 418], seatTop: [-146, 495], seatCtrl: [-73, 248], saddle: [-204, 692], stayJoin: [-128, 440], stayCtrl: [-266, 255], bar: "drop",
-    w: { seat: [34, 30], top: [30, 26], down: [46, 40], chain: [24, 16], stay: [16, 12], fork: [36, 20], post: [27, 27], head: [50, 46] } },
-};
-const RIM = { deep: 80, mid: 50, shallow: 26 };
-const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); const n = m ? parseInt(m[1], 16) : 0xF2F4FB; return [n >> 16, n >> 8 & 255, n & 255]; };
-const mixC = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
-const lookOf = bk => ({ ...LOOK_DEFAULT, ...(bk?.look || {}) });
-
-function bikeSvg(r, st, forceBike = null, bikeMode = false) {
-  const pw = fmtW(r.avg_power || r.garmin?.avg_power);
+function bikeSvg(r, st) {
+  const pw = fmtW(r.avg_power || r.garmin?.avg_power), hr = fmtHr(r.avg_hr || r.garmin?.avg_hr);
+  const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
   const cad = st?.cadence?.filter(Boolean);
   const cadAvg = cad?.length ? Math.round(cad.reduce((a, b) => a + b, 0) / cad.length) + " rpm" : null;
-  const bk = forceBike || rideBike(r), L = lookOf(bk), G = GEO[L.type] || GEO.tt;
+  // eigen tijdritontwerp, maten in mm, trapas = oorsprong, y omhoog
   const s = 0.32, ox = 262, oy = 256, W = 640, H = 392, id = `bk${++artSeq}`;
   const X = x => +(ox + x * s).toFixed(1), Y = y => +(oy - y * s).toFixed(1);
   const pt = (x, y) => `${X(x)} ${Y(y)}`;
-  const add = (a, b) => [a[0] + b[0], a[1] + b[1]], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  // buis langs een kwadratische curve met verlopende breedte
   const edge = (p0, c, p1, w0, w1, side, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n, u = 1 - t;
     const x = u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], y = u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1];
@@ -795,288 +615,115 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     const l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2 * side;
     return [x - dy / l * w, y + dx / l * w];
   });
-  const ctube = (p0, c, p1, w0, w1 = w0) => `M${[...edge(p0, c, p1, w0, w1, 1), ...edge(p0, c, p1, w0, w1, -1).reverse()].map(p => pt(...p)).join("L")}Z`;
-  const tube = (p0, p1, w0, w1 = w0) => ctube(p0, mid(p0, p1), p1, w0, w1);
+  const ctube = (p0, c, p1, w0, w1 = w0) => {
+    const a = edge(p0, c, p1, w0, w1, 1), b = edge(p0, c, p1, w0, w1, -1).reverse();
+    return `M${[...a, ...b].map(p => pt(...p)).join("L")}Z`;
+  };
+  const tube = (p0, p1, w0, w1 = w0) => ctube(p0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], p1, w0, w1);
   const hl = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .55, w1 * .55, 1).map(p => pt(...p)).join("L")}`;
   const circ = (c, rr, cls, extra = "") => `<circle class="${cls}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${(rr * s).toFixed(1)}" ${extra}/>`;
-  const BB = [0, 0], FA = [586, 70], { RA, HT, HB } = G;
-  const up = [HT[0] - HB[0], HT[1] - HB[1]], ul = Math.hypot(...up), u1 = [up[0] / ul, up[1] / ul];
-  const spacer = add(HT, [u1[0] * 18, u1[1] * 18]);
-  // frame: [p0, controle, p1, breedte begin, breedte eind]
-  // opbouw volgt je fiets: klassieke ruit of balkframe zonder zitbuis; achtervork hoog, verlaagd of geen
-  const beam = L.frame_style === "beam";
-  const stays = L.stays || (L.type === "road" ? "high" : beam ? "none" : "dropped");
-  const seatTop = beam ? [-112, 462] : G.seatTop;
-  const topA = beam ? [HT[0] - 6, HT[1] - 22] : [HT[0] + 4, HT[1] - 16], topB = beam ? seatTop : [seatTop[0] + 6, seatTop[1] - 14];
-  const onSeat = t => { const u = 1 - t; return [u * u * 0 + 2 * u * t * G.seatCtrl[0] + t * t * seatTop[0], u * u * 10 + 2 * u * t * G.seatCtrl[1] + t * t * seatTop[1]]; };
-  const join = beam ? add(seatTop, [14, -24]) : onSeat(stays === "high" ? .9 : .58);
+  const BB = [0, 0], RA = [-399, 70], FA = [586, 70], HT = [420, 532], HB = [456, 422];
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  // frame-onderdelen: [p0, controle, p1, breedte begin, breedte eind]
   const F = {
-    ...(stays !== "none" ? { stay: [join, mid(join, RA), RA, ...G.w.stay] } : {}),
-    chain: [beam ? [-20, 8] : BB, beam ? mid([-20, 8], RA) : mid(BB, RA), RA, ...(beam ? [54, 26] : G.w.chain)],
-    post: [seatTop, mid(seatTop, G.saddle), add(G.saddle, [0, -10]), ...G.w.post],
-    ...(beam ? {} : { seat: [[0, 10], G.seatCtrl, seatTop, ...G.w.seat] }),
-    top: beam ? [topA, add(mid(topA, topB), [0, 10]), topB, 74, 60]
-              : [topA, add(mid(topA, topB), [0, L.type === "road" ? 0 : -8]), topB, ...G.w.top],
-    down: beam ? [add(HB, [-4, 30]), [250, 150], [-6, 2], 96, 120]
-               : [[14, 22], add(mid([14, 22], HB), [-14, 16]), add(HB, [-6, 12]), ...G.w.down],
-    fork: [HB, add(mid(HB, FA), [6, 0]), FA, ...G.w.fork],
+    seat: [[0, 10], [-48, 250], [-100, 470], 58, 44],
+    top: [[424, 515], [170, 506], [-96, 456], 46, 34],
+    down: [[14, 22], [205, 262], [452, 438], 80, 58],
+    chain: [BB, mid(BB, RA), RA, 34, 20],
+    stay: [[-66, 290], [-240, 210], RA, 24, 14],
+    fork: [HB, [512, 252], FA, 52, 22],
+    post: [[-98, 450], mid([-98, 450], [-146, 690]), [-146, 690], 40, 32],
   };
-  // kleuren van het frame: licht boven, donker onder, afgeleid van de kleur die je kiest
-  const fc = L.frame, stops = [mixC(fc, "#DCE2F6", .55), mixC(fc, "#FFFFFF", .45), fc, mixC(fc, "#15171F", .3), mixC(fc, "#0C0D10", .55)];
   let gi = 0, grads = "";
-  const shade = (p0, c, p1, w, colors = stops) => {
-    const m = [.25 * p0[0] + .5 * c[0] + .25 * p1[0], .25 * p0[1] + .5 * c[1] + .25 * p1[1]];
+  const shade = (p0, c, p1, w) => {   // verloop dwars op de buis: licht boven, donker onder
+    const t = .5, u = .5, m = [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]];
     const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy); let nx = -dy / l, ny = dx / l;
     if (ny < 0) { nx = -nx; ny = -ny; }
     const g = `${id}g${gi++}`;
     grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${X(m[0] + nx * w / 2)}" y1="${Y(m[1] + ny * w / 2)}" x2="${X(m[0] - nx * w / 2)}" y2="${Y(m[1] - ny * w / 2)}">
-      ${[0, .18, .42, .8, 1].map((o, i) => `<stop offset="${o}" stop-color="${colors[i]}"/>`).join("")}</linearGradient>`;
+      <stop offset="0" stop-color="#DCE2F6"/><stop offset=".18" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#F3F5FD"/><stop offset=".8" stop-color="#BCC5EA"/><stop offset="1" stop-color="#8D98CD"/></linearGradient>`;
     return `url(#${g})`;
   };
-  // één doorlopend verloop voor het hele frame: geen naden waar buizen samenkomen
-  const FRAME_FILL = (() => { const g = `${id}ff`;
-    grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(740)}" x2="0" y2="${Y(-90)}">
-      <stop offset="0" stop-color="${mixC(fc, "#FFFFFF", .38)}"/><stop offset=".32" stop-color="${mixC(fc, "#FFFFFF", .14)}"/>
-      <stop offset=".68" stop-color="${fc}"/><stop offset="1" stop-color="${mixC(fc, "#0C0D10", .45)}"/></linearGradient>`;
-    return `url(#${g})`; })();
-  const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = !colors || colors === stops ? FRAME_FILL : shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
-  const acc = new Set(L.accent_parts || []), ac = L.accent;
-  const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1E2026", .3), mixC(ac, "#0C0D10", .5)];
-  // balkframe als volle vlakken: balk, brede onderbuis met trapasbehuizing, mast; licht van boven
-  const bez = cmds => cmds.map(([c, ...ps]) => c + ps.map(p => pt(...p)).join(" ")).join("");
-  const vgrad = (y0, y1, colors = stops) => { const g = `${id}g${gi++}`;
-    grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(y0)}" x2="0" y2="${Y(y1)}">${[0, .18, .42, .8, 1].map((o, i) => `<stop offset="${o}" stop-color="${colors[i]}"/>`).join("")}</linearGradient>`;
-    return `url(#${g})`; };
-  const dgrad = (a, b, colors = stops) => { const g = `${id}g${gi++}`;
-    grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${X(a[0])}" y1="${Y(a[1])}" x2="${X(b[0])}" y2="${Y(b[1])}">${[0, .18, .42, .8, 1].map((o, i) => `<stop offset="${o}" stop-color="${colors[i]}"/>`).join("")}</linearGradient>`;
-    return `url(#${g})`; };
-  const beamParts = beam ? (() => {
-    const T = HT, B = HB;
-    // onderbuis volgt de ronding van het voorwiel op een vaste afstand van de band
-    const R = 372, arc = (a0, a1, r = R, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
-      const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [FA[0] + Math.cos(a) * r, FA[1] + Math.sin(a) * r]; });
-    const front = arc(112, 197);
-    const spine = `M${front.map(p => pt(...p)).join("L")}` + bez([["C", [170, -54], [96, -80], [48, -80]], ["C", [-4, -80], [-46, -64], [-50, -30]],
-      ["L", [-42, 18]], ["C", [30, 140], [72, 300], [96, 382]], ["C", [108, 432], [80, 456], [20, 458]], ["L", add(B, [-30, 30])], ["Z"]]);
-    const beamP = bez([["M", add(T, [10, 16])], ["C", add(T, [-150, 10]), [40, 528], [-92, 520]], ["C", [-126, 516], [-134, 474], [-104, 458]],
-      ["C", [60, 452], [250, 448], [352, 452]], ["C", [384, 454], add(B, [-34, 20]), add(B, [-6, 10])], ["Z"]]);
-    const mast = part([-96, 470], [-116, 590], add(G.saddle, [0, -10]), 58, 36, acc.has("seatpost") ? accStops : stops)
-      + `<path d="${bez([["M", [-128, 500]], ["C", [-120, 540], [-70, 528], [-40, 524]], ["L", [-60, 470]], ["Z"]])}" fill="${FRAME_FILL}"/>`;
-    const box = bez([["M", add(T, [-150, 14])], ["C", add(T, [-150, 52]), add(T, [-120, 58]), add(T, [-44, 56])], ["L", add(T, [-36, 16])], ["Z"]]);
-    const hiBeam = `M${pt(...add(T, [-6, 12]))}C${pt(...add(T, [-160, 8]))} ${pt(60, 526)} ${pt(-84, 516)}`;
-    const hiSpine = `M${arc(116, 192, R - 12).map(p => pt(...p)).join("L")}`;
-    // romp: binnenrand van de open ruimte met een zachte schaduw, zodat balk en onderbuis één stuk lijken
-    const inner = `M${pt(-42, 18)}C${pt(30, 140)} ${pt(72, 300)} ${pt(96, 382)}C${pt(108, 432)} ${pt(80, 456)} ${pt(20, 458)}`;
-    return { spine: `<path d="${spine}" fill="${FRAME_FILL}" stroke="${FRAME_FILL}" stroke-width="2"/>`,
-      beam: `<path d="${beamP}" fill="${FRAME_FILL}" stroke="${FRAME_FILL}" stroke-width="2"/>`, mast, box: `<path class="dark" d="${box}"/>`,
-      hi: hiBeam + hiSpine, seam: `<path d="${inner}" class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .5)}"/>` };
-  })() : null;
-  const frame = ["stay", "chain"].filter(k => F[k]).map(k => part(...F[k])).join("")
-    + (beam ? beamParts.mast + beamParts.spine + beamParts.beam + beamParts.box + beamParts.seam
-            : part(...F.post, acc.has("seatpost") ? accStops : stops) + ["seat", "top", "down"].filter(k => F[k]).map(k => part(...F[k])).join(""))
-    + part(...F.fork, acc.has("fork") ? accStops : stops)
-    + part(HT, mid(HT, HB), HB, ...(beam ? [80, 74] : G.w.head)) + part(HT, mid(HT, spacer), spacer, 34)
-    + circ(BB, 34, "", `fill="${FRAME_FILL}"`) + circ(RA, 18, "", `fill="${FRAME_FILL}"`) + circ(FA, 16, "", `fill="${FRAME_FILL}"`)
-    + (beam ? "" : circ(seatTop, G.w.seat[1] * .62, "", `fill="${FRAME_FILL}"`) + circ(add(HT, [-4, -16]), G.w.top[0] * .55, "", `fill="${FRAME_FILL}"`) + circ(add(HB, [-4, 10]), G.w.down[1] * .55, "", `fill="${FRAME_FILL}"`))
-;
-  const highlights = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]).map(k => hl(...F[k])).join("") + (beam ? beamParts.hi : "");
-  const hiColor = mixC(fc, "#FFFFFF", .75);
-  const tubesK = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]);
-  const offs = (k, f, side = 1) => { const [p0, c, p1, w0, w1 = w0] = F[k]; return `M${edge(p0, c, p1, w0 * f, w1 * f, side).map(p => pt(...p)).join("L")}`; };
-  const reflBand = tubesK.map(k => offs(k, .12)).join(""), spec = tubesK.map(k => offs(k, .62)).join("");
-  const lo = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .44, w1 * .44, -1).map(p => pt(...p)).join("L")}`;
-  const rimLight = (beam ? ["fork", "chain"] : ["top", "down", "fork", "chain"]).filter(k => F[k]).map(k => lo(...F[k])).join("");
-  // wielen
+  const part = (p0, c, p1, w0, w1 = w0) => `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${shade(p0, c, p1, Math.max(w0, w1))}" stroke="${shade(p0, c, p1, Math.max(w0, w1))}"/>`;
+  const order = ["stay", "chain", "post", "seat", "top", "down", "fork"];
+  const frame = order.map(k => part(...F[k])).join("")
+    + part(HT, mid(HT, HB), HB, 64, 60) + part(HT, mid(HT, [416, 546]), [416, 546], 36) + part([416, 546], [457, 552], [498, 558], 36, 32)
+    + circ(BB, 32, "", `fill="url(#${id}f)"`) + circ(RA, 17, "", `fill="url(#${id}f)"`) + circ(FA, 16, "", `fill="url(#${id}f)"`)
+    + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
+  const highlights = ["seat", "top", "down", "fork", "post", "chain"].map(k => hl(...F[k])).join("");
+  const spokes = Array.from({ length: 20 }, (_, i) => {
+    const a = i / 20 * Math.PI * 2;
+    return `M${pt(FA[0] + Math.cos(a) * 22, FA[1] + Math.sin(a) * 22)}L${pt(FA[0] + Math.cos(a + .12) * 250, FA[1] + Math.sin(a + .12) * 250)}`;
+  }).join("");
   const ring = (c, ro, ri) => { const a = ro * s, b = ri * s, x = X(c[0]), y = Y(c[1]);
     return `M${x - a} ${y}a${a} ${a} 0 1 0 ${2 * a} 0a${a} ${a} 0 1 0 ${-2 * a} 0ZM${x - b} ${y}a${b} ${b} 0 1 1 ${2 * b} 0a${b} ${b} 0 1 1 ${-2 * b} 0Z`; };
   const sheen = (c, rr, a0, a1) => `M${pt(c[0] + Math.cos(a0) * rr, c[1] + Math.sin(a0) * rr)}A${rr * s} ${rr * s} 0 0 1 ${pt(c[0] + Math.cos(a1) * rr, c[1] + Math.sin(a1) * rr)}`;
-  const spokes = (c, inner, n) => Array.from({ length: n }, (_, i) => {
-    const a = i / n * Math.PI * 2;
-    return `M${pt(c[0] + Math.cos(a) * 22, c[1] + Math.sin(a) * 22)}L${pt(c[0] + Math.cos(a + .12) * inner, c[1] + Math.sin(a + .12) * inner)}`;
-  }).join("");
-  const rimC = acc.has("rims") ? mixC(ac, "#111215", .35) : null;
-  const tire = c => `<path fill="url(#${id}t)" fill-rule="evenodd" d="${ring(c, 337, 309)}"/>
-      ${circ(c, 330, "", 'fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="1 1.6"')}
-      ${circ(c, 318, "", 'fill="none" stroke="#5E626B" stroke-opacity=".22" stroke-width="2.2"')}
-      <path class="tire-glint" d="${sheen(c, 334, 2.25, 1.35)}"/>${circ(c, 337, "tire-hi")}`;
-  const hub = (c, r0 = 24) => `${circ(c, r0 + 16, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".8"`)}${circ(c, r0 + 4, "", 'fill="none" stroke="#5C616B" stroke-width="1"')}${circ(c, r0 - 8, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".6"`)}`;
-  const valve = (c, inner) => `<path class="metal" d="${tube(add(c, [Math.cos(1.9) * (inner - 2), Math.sin(1.9) * (inner - 2)]), add(c, [Math.cos(1.9) * (inner - 34), Math.sin(1.9) * (inner - 34)]), 6)}"/>`;
-  const wheel = (c, kind) => {
-    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}${circ(c, 311, "", `fill="url(#${id}cf)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 298, "", 'fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"')}${tire(c)}`;
-    const depth = RIM[kind] || 50, inner = 311 - depth;
-    return `<path class="spokes" d="${spokes(c, inner, kind === "shallow" ? 24 : 20)}"/>
-      <path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>
-      ${rimC ? "" : `<path fill="url(#${id}cf)" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>`}
-      <path class="rim-glint" d="${sheen(c, 311 - depth * .45, 2.4, 1.25)}" style="stroke-width:${(depth * .22 * s).toFixed(1)}"/>
-      ${circ(c, inner + 4, "", `fill="none" stroke="#9AA0AA" stroke-opacity=".5" stroke-width="1.1" stroke-dasharray="1.1 ${((2 * Math.PI * (inner + 4) * s) / (kind === "shallow" ? 24 : 20) - 1.1).toFixed(2)}"`)}
-      ${circ(c, inner - 1, "", 'fill="none" stroke="#fff" stroke-opacity=".12" stroke-width=".7"')}
-      ${L.rim_decal ? circ(c, 311 - depth / 2, "", `fill="none" stroke="${L.rim_decal}" stroke-opacity=".5" stroke-width="${(depth * .16 * s).toFixed(1)}" stroke-dasharray="${(180 * s).toFixed(1)} ${(80 * s).toFixed(1)}"`) : ""}
-      ${circ(c, inner + 1, "", 'fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1"')}${valve(c, inner)}${tire(c)}`;
-  };
-  const disc = L.brakes === "disc";
-  // schijven zitten aan de andere kant van de fiets: iets doorzichtig, achter de cassette
-  const rotor = c => disc ? `<g opacity=".6">${circ(c, 76, "", `fill="none" stroke="url(#${id}m)" stroke-width="${(26 * s).toFixed(1)}"`)}
-      ${circ(c, 76, "", 'fill="none" stroke="#1E2026" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="1.4 2.2"')}
-      ${Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2 + .3; return `<path class="metal" d="${tube(add(c, [Math.cos(a) * 26, Math.sin(a) * 26]), add(c, [Math.cos(a + .35) * 64, Math.sin(a + .35) * 64]), 8, 6)}"/>`; }).join("")}</g>` : "";
-  // remmen
-  const stayPt = t => { const [p0, c, p1] = F.stay || F.chain, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
-  const rearRim = stayPt(.45), frontBrake = disc ? add(FA, [-62, 70]) : add(HB, [26, -38]);
-  const brakes = disc
-    ? `<path class="dark" d="${tube(add(FA, [-80, 52]), add(FA, [-46, 92]), 26, 20)}${tube(add(RA, [52, 58]), add(RA, [86, 34]), 24, 18)}"/>`
-    : `<path class="metal" d="${tube(add(HB, [6, -20]), add(HB, [44, -60]), 14, 9)}${tube(add(rearRim, [-10, 18]), add(rearRim, [-30, -22]), 13, 9)}"/>`;
-  // stuur
-  const S = add(spacer, [92, 6]);
-  let cockpit, cockpitAnchor, padAnchor;
-  const bar = L.cockpit && L.cockpit !== "auto" ? L.cockpit : G.bar;
-  if (bar === "tt") {
-    // tijdritstuur vanaf de bovenkant van het balhoofd: pen, basisbar met remgrepen, steunen, kussens, extensions
-    const Q = d => add(spacer, d);
-    const padStops = [mixC(L.tape, "#FFFFFF", .4), mixC(L.tape, "#FFFFFF", .2), L.tape, mixC(L.tape, "#0C0D10", .3), mixC(L.tape, "#0C0D10", .5)];
-    cockpit = `<path class="dark" d="${tube(Q([-6, 0]), Q([74, 12]), 36, 32)}"/>
-      <path class="dark" d="${tube(Q([64, 10]), Q([158, 6]), 28, 24)}${ctube(Q([156, 6]), Q([206, 4]), Q([212, -48]), 24, 16)}"/>
-      <path class="dark" d="${ctube(Q([204, -30]), Q([220, -70]), Q([214, -112]), 9, 6)}"/>
-      <path class="metal" d="${tube(Q([30, 16]), Q([30, 98]), 13)}${tube(Q([104, 12]), Q([104, 98]), 13)}"/>
-      ${part(Q([-14, 106]), Q([56, 112]), Q([124, 106]), 22, 22, padStops)}
-      <path class="dark" d="${ctube(Q([40, 96]), Q([210, 98]), Q([300, 140]), 22, 18)}${tube(Q([298, 138]), Q([322, 176]), 18, 13)}"/>
-      <path class="dark" d="${tube(Q([320, 172]), Q([328, 198]), 12, 10)}"/>`;
-    cockpitAnchor = Q([190, 4]); padAnchor = Q([56, 120]);
-  } else {
-    const tape = L.tape, tapeStops = [mixC(tape, "#FFFFFF", .45), mixC(tape, "#FFFFFF", .25), tape, mixC(tape, "#0C0D10", .3), mixC(tape, "#0C0D10", .5)];
-    const P = d => add(S, d);
-    cockpit = `<path class="dark" d="${tube(spacer, S, 30, 26)}"/>
-      ${part(P([-8, 0]), P([20, 2]), P([46, 2]), 24, 24, tapeStops)}
-      ${part(P([44, 2]), P([118, 0]), P([96, -72]), 24, 24, tapeStops)}
-      ${part(P([96, -72]), P([84, -116]), P([28, -118]), 24, 24, tapeStops)}
-      <path fill="url(#${id}wrap)" d="${ctube(P([10, 2]), P([30, 2]), P([46, 2]), 24)}${ctube(P([44, 2]), P([118, 0]), P([96, -72]), 24)}${ctube(P([96, -72]), P([84, -116]), P([28, -118]), 24)}"/>
-      <path class="dark" d="M${[[40, 0], [52, 34], [74, 44], [88, 34], [80, 4]].map(d => pt(...P(d))).join("L")}Z"/>
-      <path class="dark" d="${ctube(P([80, 14]), P([104, -24]), P([94, -64]), 9, 6)}"/>`;
-    cockpitAnchor = P([4, 4]); padAnchor = P([104, -40]);
-  }
-  const sad = G.saddle, saddle = `M${[[-146, 2], [-114, 24], [-4, 22], [76, 4], [120, -4], [128, -10], [116, -16], [102, -16], [-14, -14], [-84, -16], [-134, -18]].map(d => pt(...add(sad, d))).join("L")}Z`;
   const crank = [128, -112];
   const spider = Array.from({ length: 4 }, (_, i) => tube([0, 0], [Math.cos(i * Math.PI / 2 + .5) * 86, Math.sin(i * Math.PI / 2 + .5) * 86], 26, 16)).join("");
+  const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
-  // hotspots op de juiste plek voor dit type fiets
-  const AT = {
-    frame: [.25 * topA[0] + .5 * mid(topA, topB)[0] + .25 * topB[0], (topA[1] + topB[1]) / 2 - 4], cockpit: cockpitAnchor, armpads: padAnchor,
-    saddle: add(sad, [20, 18]), wheel_front: add(FA, [-146, 90]), wheel_rear: add(RA, [-150, 180]),
-    tire_front: add(FA, [-228, 228]), tire_rear: add(RA, [-161, 280]), brake_pads: frontBrake,
-    crankset: [0, 0], chainrings: [-70, 80], pedals: add(crank, [24, 0]), cleats: add(crank, [52, -18]), chain: [-200, 113],
-    cassette: RA, shifting: add(RA, [14, -88]), trainer_cassette: add(RA, [-80, 92]), trainer: [RA[0], -266],
-  };
-  const used = {};
-  const hotspots = (bk?.components || []).filter(c => !c.retired).map(c => {
-    const t = gearType(c.part); if (!t) return "";
-    const n = used[c.part] = (used[c.part] || 0) + 1;
-    const a = AT[c.part] || t.at, hx = X(a[0]) + (n - 1) * 18, hy = Y(a[1]);
-    const cs = gearData.stats?.[c.id] || {};
-    return `<g class="hs ${cs.status || "ok"}" data-comp="${c.id}" tabindex="0" role="button" aria-label="${esc(t.label)}: ${esc(c.name || "")} ${cs.km ?? 0} km" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><circle class="hs-hit" r="14"/><circle class="hs-ring" r="8"/><circle class="hs-dot" r="3"/></g>`;
-  }).join("");
-  const SX = 142;
-  const pedal = [X(crank[0] + 24), Y(crank[1])], bbP = [X(-80), Y(-80)];
-  const label = { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" }[L.type] || "Fiets";
-  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}${bk ? ` ${esc(bk.name)}` : ""} met de kerncijfers van de rit">
+  const SX = 142;   // tekst binnen de kaart; de fiets mag erbuiten
+  const pedal = [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
+  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
     <defs>
-      <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A3D45"/><stop offset=".7" stop-color="#1E2026"/><stop offset="1" stop-color="#111215"/></radialGradient>
-      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3036"/><stop offset="1" stop-color="#111215"/></linearGradient>
-      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F2F4"/><stop offset="1" stop-color="#7F848E"/></linearGradient>
-      <radialGradient id="${id}t" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#1D1E22"/><stop offset=".95" stop-color="#111215"/><stop offset="1" stop-color="#08090B"/></radialGradient>
-      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3E424B"/><stop offset=".45" stop-color="#1E2026"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
-      <linearGradient id="${id}sd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34363C"/><stop offset=".5" stop-color="#1A1C21"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
-      <pattern id="${id}wrap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(55)"><rect width="5" height="5" fill="none"/><rect width="1.1" height="5" fill="#000" fill-opacity=".22"/></pattern>
-      <filter id="${id}soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
-      <!-- één belichting over het hele frame: buizen en verbindingen lopen in elkaar over -->
-      <filter id="${id}bevel" x="-4%" y="-4%" width="108%" height="108%" color-interpolation-filters="sRGB">
-        <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="h"/>
-        <feDiffuseLighting in="h" surfaceScale="4" diffuseConstant="1.15" lighting-color="#ffffff" result="d"><feDistantLight azimuth="245" elevation="52"/></feDiffuseLighting>
-        <feComponentTransfer in="d" result="d2"><feFuncR type="linear" slope=".55" intercept=".5"/><feFuncG type="linear" slope=".55" intercept=".5"/><feFuncB type="linear" slope=".55" intercept=".52"/></feComponentTransfer>
-        <feBlend in="SourceGraphic" in2="d2" mode="multiply" result="shade"/>
-        <feSpecularLighting in="h" surfaceScale="4" specularConstant="1" specularExponent="26" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="245" elevation="40"/></feSpecularLighting>
-        <feComposite in="sp" in2="SourceAlpha" operator="in" result="sp2"/>
-        <feComposite in="shade" in2="sp2" operator="arithmetic" k1="0" k2="1" k3=".7" k4="0" result="lit"/>
-        <feComposite in="lit" in2="SourceAlpha" operator="in"/>
-      </filter>
-      <clipPath id="${id}cc"><rect x="${SX - 24}" y="0" width="${W}" height="${H}"/></clipPath>
-      <filter id="${id}sil" x="-10%" y="-50%" width="120%" height="200%"><feColorMatrix type="matrix" values="0 0 0 0 .02  0 0 0 0 .03  0 0 0 0 .14  0 0 0 .75 0"/><feGaussianBlur stdDeviation="2.2 1.2"/></filter>
-      <filter id="${id}grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter>
-      <pattern id="${id}cf" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#fff" fill-opacity=".045"/><rect x="2" y="2" width="2" height="2" fill="#fff" fill-opacity=".045"/></pattern>
-      <clipPath id="${id}fc">FRAMECLIP</clipPath>
+      ${grads}
+      <linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(720)}" x2="0" y2="${Y(-40)}">
+        <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E9EDFA"/><stop offset="1" stop-color="#B9C3EA"/></linearGradient>
+      <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
+      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
       <linearGradient id="${id}fl" gradientUnits="userSpaceOnUse" x1="90" x2="620" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".4"/><stop offset=".8" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      GRADS
+      <linearGradient id="${id}sl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
     </defs>
     <ellipse cx="${X(120)}" cy="${Y(260)}" rx="300" ry="190" fill="url(#${id}s)"/>
     <g mask="url(#${id}rm)"><use href="#${id}b" transform="matrix(1 0 0 -1 0 ${2 * ground})"/></g>
     <path class="floor" stroke="url(#${id}fl)" d="M90 ${ground}H620"/>
-    <g class="cast" clip-path="url(#${id}cc)"><use href="#${id}b" filter="url(#${id}sil)" transform="translate(0 ${ground}) skewX(-48) scale(1 .11) translate(0 ${-ground})"/></g>
     <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
-    <g class="contacts"><ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
-    <ellipse class="contact core" cx="${X(RA[0])}" cy="${ground}" rx="${(60 * s).toFixed(0)}" ry="1.6"/><ellipse class="contact core" cx="${X(FA[0])}" cy="${ground}" rx="${(60 * s).toFixed(0)}" ry="1.6"/></g>
+    <ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
     <g class="bike" id="${id}b">
-      <g class="far-side" opacity=".55">
-        <path fill="#0C0D10" d="${ctube([0, 0], [-60, 40], [-crank[0], -crank[1]], 30, 22)}"/>
-        <path fill="#0C0D10" d="${tube([-crank[0] - 28, -crank[1] + 4], [-crank[0] + 26, -crank[1] + 4], 16, 12)}"/>
+      <g class="wheel">
+        ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
+        <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/>${circ([RA[0] + 150, RA[1] - 210], 5, "", 'fill="#0B1240"')}<path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
+        ${circ(RA, 323, "tire")}${circ(RA, 335, "tire-hi")}
+        ${circ(RA, 48, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width="1"`)}${circ(RA, 30, "", 'fill="#4B5692"')}
+        <path class="chain" d="M${pt(0, 106)}L${pt(-399, 118)}M${pt(0, -106)}L${pt(-392, -60)}"/>
+        <path class="dark" d="${tube(RA, [-376, 18], 20, 14)}"/>${circ([-378, 10], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}${circ([-394, -46], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
       </g>
       <g class="wheel">
-        ${wheel(RA, L.wheel_rear)}${rotor(RA)}
-        ${[54, 47, 41, 35, 30, 25].map((r, i) => circ(RA, r, "", `fill="${i ? "none" : `url(#${id}m)`}" stroke="${i % 2 ? "#5C616B" : "#C7CBD2"}" stroke-width="${i ? 1.4 : 1}" ${i ? 'stroke-dasharray="1 1.1"' : ""}`)).join("")}
-        ${circ(RA, 14, "", 'fill="#4A4E57"')}
+        <path fill="url(#${id}r)" fill-rule="evenodd" d="${ring(FA, 311, 246)}"/>
+        <path class="spokes" d="${spokes}"/>
+        ${circ(FA, 279, "rim-decal")}${circ(FA, 305, "rim-hi")}${circ(FA, 323, "tire")}${circ(FA, 335, "tire-hi")}
+        ${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
       </g>
-      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${hub(FA)}${circ(FA, 40, "", 'fill="none" stroke="#fff" stroke-opacity=".18" stroke-width=".8"')}</g>
-      <g class="frame" stroke-width="3" stroke-linejoin="round" filter="url(#${id}bevel)">${frame}
-      ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([100, 30], [124, 62], [150, 96], 26)}"/><path style="fill:${ac}" d="${ctube([164, 116], [174, 130], [186, 146], 26)}"/>`
-        : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}</g>
-      <g clip-path="url(#${id}fc)"><rect x="0" y="0" width="${W}" height="${H}" filter="url(#${id}grain)" opacity=".08"/></g>
-      ${brakes}
-      <path class="cable" d="M${pt(...add(S, [30, -10]))}C${pt(...add(S, [60, -90]))} ${pt(...add(HT, [40, -40]))} ${pt(...add(HT, [-20, -40]))}"/>
-      <g class="cockpit">${cockpit}</g>
-      <path class="metal-line" d="M${pt(...add(sad, [-70, -14]))}L${pt(...add(sad, [-10, -28]))}L${pt(...add(sad, [80, -12]))}"/>
-      <path d="${saddle}" fill="url(#${id}sd)" stroke="#0C0D10" stroke-width=".6"/>
-      <path class="saddle-hi" d="M${pt(...add(sad, [-120, 18]))}C${pt(...add(sad, [-60, 24]))} ${pt(...add(sad, [20, 22]))} ${pt(...add(sad, [90, 6]))}"/>
+      <g class="frame" stroke-width="3" stroke-linejoin="round">${frame}</g>
+      <path class="frame-hi" d="${highlights}"/>
+      <path class="accent" d="${ctube([150, 136], [185, 172], [222, 206], 30)}"/>
+      <path class="accent thin2" d="${ctube([238, 222], [252, 236], [268, 250], 30)}"/>
+      <path class="dark" d="M${pt(304, 524)}C${pt(300, 560)} ${pt(330, 574)} ${pt(392, 574)}L${pt(398, 532)}Z"/>
+      <path class="cable" d="M${pt(600, 546)}C${pt(640, 470)} ${pt(520, 470)} ${pt(440, 500)}"/>
+      <g class="cockpit">
+        <path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
+        <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
+        <path class="dark" d="${ctube([502, 594], [600, 596], [692, 604], 22, 18)}${tube([692, 604], [716, 634], 18, 14)}${tube([716, 634], [720, 660], 12, 10)}"/>
+        <path class="pad" d="${tube([460, 610], [572, 610], 22)}"/>
+      </g>
+      <path class="dark" d="${saddle}"/><path class="metal-line" d="M${pt(-200, 686)}L${pt(-146, 676)}L${pt(-80, 686)}"/>
       <g class="drive">
-        ${(() => {
-          // achterderailleur zoals hij hangt: hanger onder de as, schuin parallellogram, kooi met twee wieltjes, ketting in S
-          const U = add(RA, [24, -72]), D = add(RA, [10, -146]), pr = 12;
-          const around = (c, a0, a1, r = pr + 2, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; });
-          const top = [[0, 108], add(RA, [0, 42])];
-          const sPath = [add(RA, [2, -42]), ...around(U, 120, 250), ...around(D, 50, -95), [-4, -108]];
-          const line = pts => "M" + pts.map(q => pt(...q)).join("L");
-          const chain = line(top) + line(sPath);
-          const B = add(RA, [-12, -34]), Pk = add(RA, [14, -62]);
-          const cageDir = [D[0] - U[0], D[1] - U[1]], cl = Math.hypot(...cageDir), n = [-cageDir[1] / cl, cageDir[0] / cl], hw = 17;
-          const cage = `M${pt(U[0] + n[0] * hw, U[1] + n[1] * hw)}A${(hw * s).toFixed(1)} ${(hw * s).toFixed(1)} 0 0 1 ${pt(U[0] - n[0] * hw, U[1] - n[1] * hw)}L${pt(D[0] - n[0] * hw, D[1] - n[1] * hw)}A${(hw * s).toFixed(1)} ${(hw * s).toFixed(1)} 0 0 1 ${pt(D[0] + n[0] * hw, D[1] + n[1] * hw)}Z`;
-          const pulley = c => circ(c, pr, "", 'fill="#1A1B1F" stroke="#B4B8C0" stroke-width="1.3" stroke-dasharray=".9 1.2"') + circ(c, 6, "", `fill="url(#${id}m)"`) + circ(c, 2.2, "", 'fill="#2A2C31"');
-          return `<path class="chain-base" d="${chain}"/><path class="chain-link" d="${chain}"/>
-          <g class="derailleur">
-            <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${tube(RA, add(RA, [-10, -30]), 16, 12)}"/>
-            ${circ(B, 13, "", `fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6"`)}${circ(B, 4, "", `fill="url(#${id}m)"`)}
-            <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${tube(add(B, [4, 4]), add(Pk, [2, 4]), 15, 13)}"/>
-            <path fill="url(#${id}m)" opacity=".85" d="${tube(add(B, [2, -6]), add(Pk, [-2, -6]), 7, 6)}"/>
-            ${circ(Pk, 11, "", `fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6"`)}
-            <path d="${cage}" fill="url(#${id}k)" fill-opacity=".55" stroke="#0C0D10" stroke-width=".7"/>
-            ${pulley(U)}${pulley(D)}
-            <path d="${cage}" fill="none" stroke="#C7CBD2" stroke-opacity=".35" stroke-width=".6"/>
-          </g>`; })()}
-        <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(102 * s).toFixed(1)}"/>
+        <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>
         <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(108 * s).toFixed(1)}"/>
-        ${circ(BB, 92, "", 'fill="none" stroke="#3E424B" stroke-width="1"')}
-        <path class="chain-base" d="${sheen(BB, 106, 2.0, 1.0)}"/><path class="chain-link" d="${sheen(BB, 106, 2.0, 1.0)}"/>
-        <path fill="url(#${id}k)" d="${spider}"/>
-        ${Array.from({ length: 4 }, (_, i) => { const a = i * Math.PI / 2 + .5; return circ([Math.cos(a) * 80, Math.sin(a) * 80], 5, "", `fill="url(#${id}m)"`); }).join("")}
-        <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${ctube([0, 0], [60, -40], crank, 32, 22)}"/>
-        <path class="crank-hi" d="${edge([0, 0], [60, -40], crank, 18, 12, 1).map((p, i) => (i ? "L" : "M") + pt(...p)).join("")}"/>
-        <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 30, crank[1] - 4], 18, 14)}"/>
-        <path class="metal" d="${tube([crank[0] - 12, crank[1] + 6], [crank[0] + 18, crank[1] + 6], 6)}"/>
-        ${circ(BB, 18, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".8"`)}${circ(BB, 7, "", 'fill="#4A4E57"')}
+        <path class="dark" d="${spider}"/>
+        <path class="dark" d="${ctube([0, 0], [60, -40], crank, 30, 22)}"/>
+        <path class="dark" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 28, crank[1] - 4], 16)}"/>
+        ${circ(BB, 16, "", `fill="url(#${id}m)"`)}
       </g>
     </g>
-    <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
-    ${pw && !bikeMode ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
-    ${cadAvg && !bikeMode ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
-  </svg>`.replace("GRADS", grads).replace("FRAMECLIP", frame.replace(/<circle[^>]*class="ao"[^>]*\/>/g, ""));
+    ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
+    ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
+  </svg>`;
 }
 function shoeSvg(r) {
   const g = r.garmin || r;
@@ -1095,9 +742,7 @@ function shoeSvg(r) {
 function heroSpec(r) {
   const g = r.garmin || {}, dur = fmtDur(r.duration_s || g.duration_s), km = fmtKm(r.distance_m || g.distance_m), hr = fmtHr(r.avg_hr || g.avg_hr);
   const item = (v, l) => v ? `<div class="spec-i"><b>${v}</b><span>${l}</span></div>` : "";
-  const w = typeof rideGear === "function" ? rideGear(r)?.weather : null;
-  const wx = w && (w.temp_c != null || w.desc) ? item([w.temp_c != null ? `${Math.round(w.temp_c)} °C` : null, w.wet ? "nat" : null].filter(Boolean).join(" · ") || "–", w.wet ? "natte rit, telt zwaarder" : (w.desc || "weer")) : "";
-  return `<div class="spec">${item([dur, km].filter(Boolean).join(" · "), "duur · afstand")}${item(hr, "gem. hartslag")}${wx}</div>`;
+  return `<div class="spec">${item([dur, km].filter(Boolean).join(" · "), "duur · afstand")}${item(hr, "gem. hartslag")}</div>`;
 }
 function zonesHtml(r, st) {
   const z = body?.zones?.floors;
@@ -1146,9 +791,6 @@ async function renderHero() {
     st = await rideCache.get(r.key);
     if (my !== heroSeq) return;
   }
-  const rb = isRun(r) ? null : rideBike(r);
-  const vb = !isRun(r) && viewBike ? (gearData?.bikes || []).find(b => b.id === viewBike) : null;
-  if (vb) { renderBikeView(el, r, vb, rb); drawn = true; return; }
   const g = r.garmin, est = estimateFor(r.key), t = lineType(r);
   let num, lbl;
   if (g?.training_load) { num = Math.round(g.training_load); lbl = "trainingsbelasting in Garmin"; }
@@ -1172,12 +814,10 @@ async function renderHero() {
         <button type="button" data-step="1" aria-label="Volgende rit" ${idx >= rows.length - 1 ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg></button>
       </div>
     </div>
-    ${isRun(r) ? "" : bikeSwitch(rb?.id, rb)}
     <div class="hero-figure">
       ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
       <div class="hero-num" aria-hidden="true"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div></div>
-      <div class="hero-meta"><div class="l"><span class="sr">${esc(num)} </span>${lbl}</div>${heroSpec(r)}${isRun(r) ? "" : gearChip(r)}</div>
-      <div class="part-tip" role="status" hidden></div>
+      <div class="hero-meta"><div class="l"><span class="sr">${esc(num)} </span>${lbl}</div>${heroSpec(r)}</div>
     </div>
     ${stripHtml(st)}
     <div class="hero-bottom">
@@ -1464,8 +1104,7 @@ async function load() {
     const [p, b] = await Promise.all([
       api(`/api/plan?from=${$("#from").value}&to=${$("#to").value}`),
       api(`/api/body?to=${$("#to").value}`).catch(() => null),
-      api("/api/gear").catch(() => null),
-    ]).then(([p, b, g]) => { gearData = g; return [p, b]; });
+    ]);
     if (my !== loadSeq) return;
     plan = p; body = b;
     const valid = new Set(plan.rows.filter(r => SELECTABLE.includes(r.state)).map(r => r.key));
@@ -1475,7 +1114,7 @@ async function load() {
   finally { $("#scan").disabled = false; $("#scan").textContent = "Vergelijken"; }
 }
 
-function setFocus(key) { if (key && key !== focusKey) { focusKey = key; viewBike = null; render(); renderHero(); } }
+function setFocus(key) { if (key && key !== focusKey) { focusKey = key; render(); renderHero(); } }
 
 document.addEventListener("click", async e => {
   const t = e.target;
@@ -1667,455 +1306,6 @@ document.addEventListener("visibilitychange", () => {
 setInterval(pollEvents, 60 * 1000);
 
 load().then(pollEvents);
-
-/* ---------- fietsen en onderdelen: hotspots, inzoomen, slijtage ---------- */
-const gearType = part => gearData?.types?.find(t => t.id === part);
-const fmtDay = d => d ? new Date(d + "T12:00").toLocaleDateString("nl-BE", { day: "numeric", month: "short", year: "numeric" }) : "–";
-const fmtAge = days => { const m = Math.floor(days / 30.4); return m < 1 ? `${days} d` : m < 12 ? `${m} mnd` : `${Math.floor(m / 12)} j ${m % 12 ? (m % 12) + " mnd" : ""}`.trim(); };
-const fmtNum = n => Number(n || 0).toLocaleString("nl-BE");
-const COUNT_LABEL = { outdoor: "buiten", indoor: "binnen", all: "binnen en buiten" };
-function rideIndoor(r) {
-  if (r.kind === "local") return !!r.virtual || ["mywhoosh", "cloud"].includes(r.source);
-  return /indoor|virtual|trainer/.test(r.garmin?.type || "");
-}
-const rideKeys = r => [r.key, r.garmin?.id ? `g:${r.garmin.id}` : null].filter(Boolean);
-const rideGear = r => rideKeys(r).map(k => gearData?.rides?.[k]).find(Boolean) || null;
-function rideBike(r) {
-  const bikes = gearData?.bikes || [], g = rideGear(r);
-  return (g && bikes.find(b => b.id === g.bike)) || bikes.find(b => rideIndoor(r) ? b.indoor : b.outdoor) || null;
-}
-function gearChip(r) {
-  const bk = rideBike(r);
-  if (!bk) return `<button type="button" class="spec-edit" data-gear>Fiets en onderdelen toevoegen</button>`;
-  const g = rideGear(r), by = g?.by === "garmin" ? "uit Garmin" : g?.by === "zelf" ? "zelf gekozen" : rideIndoor(r) ? "binnenfiets" : "buitenfiets";
-  const pick = gearData.bikes.length > 1 ? `<label class="ride-bike"><span>Fiets van deze rit</span>
-    <select data-ride-bike="${esc(rideKeys(r).join(","))}">${gearData.bikes.map(b => `<option value="${b.id}" ${b.id === bk.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}${g?.by === "zelf" ? `<option value="">Automatisch</option>` : ""}</select>
-    <em>${by}</em></label>` : "";
-  const live = bk.components.filter(c => !c.retired), st = gearData.stats || {};
-  const due = live.filter(c => st[c.id]?.status === "due").length, soon = live.filter(c => st[c.id]?.status === "soon").length;
-  const warn = due ? `<span class="gear-warn due">${due} te vervangen</span>` : soon ? `<span class="gear-warn">${soon} bijna op</span>` : "";
-  return `${pick}<button type="button" class="spec-edit" data-gear="${bk.id}">${esc(bk.name)} · ${live.length} onderdelen ${warn}</button>`;
-}
-function compInfo(id) {
-  for (const b of gearData?.bikes || []) { const c = b.components.find(x => x.id === id); if (c) return { b, c, t: gearType(c.part), st: gearData.stats?.[id] || {} }; }
-  return null;
-}
-function wearHtml(st, c) {
-  if (st.pct == null) return `<div class="wear none">Geen grens ingesteld</div>`;
-  const pct = Math.min(1, st.pct), lim = [c.limit_km ? `${fmtNum(c.limit_km)} km` : null, c.limit_months ? `${c.limit_months} mnd` : null].filter(Boolean).join(" of ");
-  const far = st.eta && (new Date(st.eta) - Date.now()) > 3 * 365 * 864e5;
-  const when = st.status === "due" ? "Nu vervangen" : far ? "Nog ruim op tijd" : st.eta ? `Vervangen rond ${fmtDay(st.eta)}${st.eta_by === "leeftijd" ? " (leeftijd)" : ""}` : "Nog geen tempo om te schatten";
-  return `<div class="wear ${st.status}"><div class="bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
-    <div class="wear-l"><span>${Math.round(st.pct * 100)}% van ${lim}</span><b>${when}</b></div></div>`;
-}
-
-/* hover: korte kaart */
-let tipTimer = null;
-function showTip(hs) {
-  const fig = hs.closest(".hero-figure"), tip = fig?.querySelector(".part-tip"), info = compInfo(hs.dataset.comp);
-  if (!tip || !info || fig.closest(".hero").classList.contains("zoomed")) return;
-  clearTimeout(tipTimer);
-  const { c, t, st } = info;
-  fig.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); hs.classList.add("on");
-  tip.innerHTML = `<div class="k">${esc(t.label)}</div><div class="v">${esc(c.name || "Zonder naam")}</div>
-    <div class="km"><b>${fmtNum(st.km)} km</b><span>sinds ${fmtDay(c.installed)} · ${fmtAge(st.age_days || 0)}</span></div>
-    ${wearHtml(st, c)}<button type="button" data-zoom="${c.id}">Inzoomen</button>`;
-  const fr = fig.getBoundingClientRect(), hr = hs.getBoundingClientRect();
-  tip.style.left = Math.max(130, Math.min(fr.width - 130, hr.left + hr.width / 2 - fr.left)) + "px";
-  tip.style.top = (hr.top - fr.top) + "px";
-  tip.hidden = false;
-}
-function hideTip(delay = 250) {
-  clearTimeout(tipTimer);
-  tipTimer = setTimeout(() => { document.querySelectorAll(".part-tip").forEach(t => t.hidden = true); document.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); }, delay);
-}
-
-/* klik: inzoomen op het onderdeel, met detail en historiek */
-let confirmReplace = null;
-function zoomTo(id) {
-  const hero = $("#hero"), svg = hero?.querySelector("svg.art"), hs = svg?.querySelector(`.hs[data-comp="${id}"]`), info = compInfo(id);
-  if (!hs || !info) return;
-  hideTip(0);
-  svg.style.transition = "none"; svg.style.transform = "none"; void svg.getBoundingClientRect();
-  const sr = svg.getBoundingClientRect(), hr = hs.getBoundingClientRect(), H = hero.getBoundingClientRect();
-  const mobile = H.width < 600, z = mobile ? 2 : 2.6;
-  const px = hr.left + hr.width / 2 - sr.left, py = hr.top + hr.height / 2 - sr.top;
-  const tx = H.left + H.width * (mobile ? .5 : .32) - sr.left, ty = H.top + H.height * (mobile ? .3 : .42) - sr.top;
-  svg.style.transition = ""; svg.style.transformOrigin = "0 0";
-  requestAnimationFrame(() => { svg.style.transform = `translate(${tx - px * z}px, ${ty - py * z}px) scale(${z})`; });
-  hero.classList.add("zoomed");
-  svg.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on")); hs.classList.add("on");
-  confirmReplace = null;
-  renderZoomPanel(id);
-}
-function renderZoomPanel(id) {
-  const hero = $("#hero"), info = compInfo(id); if (!info) return;
-  const { b, c, t, st } = info;
-  const hist = b.components.filter(x => x.part === c.part && x.retired).sort((x, y) => y.retired.localeCompare(x.retired));
-  let panel = hero.querySelector(".zoom-panel");
-  if (!panel) { panel = document.createElement("div"); panel.className = "zoom-panel"; hero.appendChild(panel); }
-  panel.innerHTML = `
-    <button type="button" class="zp-close" data-unzoom aria-label="Uitzoomen">×</button>
-    <div class="k">${esc(t.label)} · ${esc(b.name)}</div>
-    <div class="zp-name">${esc(c.name || "Zonder naam")}</div>
-    <div class="zp-km"><b>${fmtNum(st.km)}</b> km</div>
-    <div class="zp-split">${st.km_indoor ? `binnen ${fmtNum(st.km_indoor)}` : ""}${st.km_indoor && st.km_outdoor ? " · " : ""}${st.km_outdoor ? `buiten ${fmtNum(st.km_outdoor)}` : ""}${c.start_km ? ` · ${fmtNum(c.start_km)} bij montage` : ""}</div>
-    ${wearHtml(st, c)}
-    <dl class="zp-facts">
-      <dt>Gemonteerd</dt><dd>${fmtDay(c.installed)} · ${fmtAge(st.age_days || 0)}</dd>
-      <dt>Telt mee</dt><dd>${COUNT_LABEL[c.counts]}</dd>
-      <dt>Ritten</dt><dd>${st.rides || 0}${st.per_week ? ` · ~${st.per_week} km/week` : ""}</dd>
-      <dt>Laatste rit</dt><dd>${fmtDay(st.last_ride)}</dd>
-    </dl>
-    ${tipsHtml(b, c, t, st)}
-    ${hist.length ? `<div class="zp-hist"><div class="k">Vorige</div>${hist.map(h => `<div><span>${esc(h.name || t.label)}</span><span>${fmtNum(gearData.stats?.[h.id]?.km)} km · tot ${fmtDay(h.retired)}</span></div>`).join("")}</div>` : ""}
-    <div class="zp-btns">
-      <button type="button" class="btn on-cobalt" data-replace="${c.id}">${confirmReplace === c.id ? "Zeker? Klik nog eens" : "Vervangen door nieuw"}</button>
-      <button type="button" class="btn on-cobalt sel" data-gear="${b.id}" data-gear-comp="${c.id}">Bewerken</button>
-    </div>`;
-}
-function unzoom() {
-  const hero = $("#hero"), svg = hero?.querySelector("svg.art");
-  if (!hero?.classList.contains("zoomed")) return;
-  hero.classList.remove("zoomed"); if (svg) svg.style.transform = "";
-  hero.querySelector(".zoom-panel")?.remove();
-  svg?.querySelectorAll(".hs.on").forEach(x => x.classList.remove("on"));
-}
-
-document.addEventListener("pointerover", e => {
-  const hs = e.target.closest?.(".hs"); if (hs) return showTip(hs);
-  if (e.target.closest?.(".part-tip")) return clearTimeout(tipTimer);
-});
-document.addEventListener("pointerout", e => { if (e.target.closest?.(".hs, .part-tip")) hideTip(); });
-document.addEventListener("focusin", e => { const hs = e.target.closest?.(".hs"); if (hs) showTip(hs); });
-document.addEventListener("focusout", e => { if (e.target.closest?.(".hs")) hideTip(400); });
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") unzoom();
-  const hs = e.target.closest?.(".hs"); if (hs && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); zoomTo(hs.dataset.comp); }
-});
-document.addEventListener("click", async e => {
-  const zb = e.target.closest("[data-zoom]"); if (zb) return zoomTo(zb.dataset.zoom);
-  const hs = e.target.closest(".hs");
-  if (hs) { matchMedia("(hover: none)").matches && !$("#hero").classList.contains("zoomed") ? showTip(hs) : zoomTo(hs.dataset.comp); return; }
-  if (e.target.closest("[data-unzoom]")) return unzoom();
-  const rp = e.target.closest("[data-replace]");
-  if (rp) {
-    const id = rp.dataset.replace;
-    if (confirmReplace !== id) { confirmReplace = id; return renderZoomPanel(id); }
-    const { b } = compInfo(id);
-    try {
-      gearData = await api("/api/gear/replace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bike: b.id, component: id }) });
-      toast("Vervangen. Het nieuwe onderdeel telt vanaf vandaag."); drawn = true; await renderHero();
-      if (gearData.new_id) zoomTo(gearData.new_id);
-    } catch (err) { toast(err.message); }
-    return;
-  }
-  const gb = e.target.closest("[data-gear]"); if (gb) { unzoom(); return openGear(gb.dataset.gear, gb.dataset.gearComp); }
-  if ($("#hero")?.classList.contains("zoomed") && e.target.closest("#hero") && !e.target.closest(".zoom-panel")) unzoom();
-});
-
-/* beheer: fietsen en onderdelen */
-let draft = null, draftBike = 0, showRetired = false;
-const rid = () => Math.random().toString(16).slice(2, 10);
-function openGear(bikeId, compId) {
-  if (!gearData) return toast("Gegevens nog niet geladen.");
-  draft = JSON.parse(JSON.stringify(gearData.bikes)).map(({ photo_v, ...b }) => b);
-  if (!draft.length) draft.push({ id: rid(), name: "Mijn fiets", indoor: true, outdoor: true, components: [] });
-  draftBike = Math.max(0, draft.findIndex(b => b.id === bikeId));
-  showRetired = false;
-  renderGear();
-  $("#gear-dlg").showModal();
-  if (compId) $(`[data-row="${compId}"] input[data-f="name"]`)?.focus();
-}
-function lookEditor(b) {
-  const L = lookOf(b), opt = (k, map) => Object.entries(map).map(([v, t]) => `<option value="${v}" ${L[k] === v ? "selected" : ""}>${t}</option>`).join("");
-  const WH = { deep: "Hoge velg", mid: "Middelhoge velg", shallow: "Lage velg" };
-  return `<fieldset class="look"><legend>Uitzicht in de ritkaart</legend>
-    <label class="field">Type <select data-l="type">${opt("type", { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" })}</select></label>
-    <label class="field">Frame-opbouw <select data-l="frame_style">${opt("frame_style", { diamond: "Klassiek (ruit)", beam: "Balk, zonder zitbuis" })}</select></label>
-    <label class="field">Achtervork <select data-l="stays">${opt("stays", { "": "Automatisch", high: "Hoog", dropped: "Verlaagd", none: "Geen" })}</select></label>
-    <label class="field">Stuur <select data-l="cockpit">${opt("cockpit", { auto: "Volgens type", tt: "Tijdritstuur", drop: "Racestuur" })}</select></label>
-    <label class="field">Voorwiel <select data-l="wheel_front">${opt("wheel_front", WH)}</select></label>
-    <label class="field">Achterwiel <select data-l="wheel_rear">${opt("wheel_rear", { disc: "Dichte schijf", ...WH })}</select></label>
-    <label class="field">Remmen <select data-l="brakes">${opt("brakes", { rim: "Velgremmen", disc: "Schijfremmen" })}</select></label>
-    <label class="field col">Frame <input type="color" data-l="frame" value="${L.frame}"></label>
-    <label class="field col">Accent <input type="color" data-l="accent" value="${L.accent}"></label>
-    <label class="field col">${L.type === "tt" ? "Armkussens" : "Stuurlint"} <input type="color" data-l="tape" value="${L.tape}"></label>
-    <div class="field">Accent op <span class="chips">${[["decal", "onderbuis"], ["fork", "vork"], ["seatpost", "zadelpen"], ["rims", "velgen"]].map(([v, t]) =>
-      `<label class="chk"><input type="checkbox" data-lpart="${v}" ${L.accent_parts.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}
-      <label class="chk"><input type="checkbox" data-ldecal ${L.rim_decal ? "checked" : ""}> lichte velgstrepen</label></span></div>
-  </fieldset>`;
-}
-function renderGear() {
-  $("#gear-tabs").innerHTML = draft.map((b, i) => `<button type="button" class="gtab" aria-selected="${i === draftBike}" data-gtab="${i}">${esc(b.name || "Fiets")}</button>`).join("")
-    + `<button type="button" class="gtab add" data-gadd>+ Fiets</button>`;
-  const b = draft[draftBike], types = gearData.types;
-  const rows = b.components.filter(c => showRetired || !c.retired);
-  $("#gear-bike").innerHTML = `
-    <div class="gbike">
-      <label class="field">Naam <input data-b="name" value="${esc(b.name)}" maxlength="60"></label>
-      <label class="field">Fiets in Garmin <select data-b="garmin_uuid"><option value="">Niet gekoppeld</option>${(gearData.garmin_bikes || []).map(g => `<option value="${esc(g.uuid)}" ${g.uuid === b.garmin_uuid ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
-      <label class="chk"><input type="checkbox" data-b="indoor" ${b.indoor ? "checked" : ""}> Gebruik ik binnen</label>
-      <label class="chk"><input type="checkbox" data-b="outdoor" ${b.outdoor ? "checked" : ""}> Gebruik ik buiten</label>
-      ${draft.length > 1 ? `<button type="button" class="btn ghost-sm" data-gdel>Fiets verwijderen</button>` : ""}
-    </div>
-    ${lookEditor(b)}
-    <p class="hint">Welke fiets bij een rit hoort: zelf gekozen in de ritkaart, anders de fiets die je in Garmin aan de activiteit hangt, anders je binnen- of buitenfiets. Natte buitenritten tellen zwaarder voor ketting, cassette en remblokken.</p>
-    ${!gearData.garmin ? `<p class="hint">Garmin is niet gekoppeld: alleen ritten op deze computer tellen nu mee.</p>` : !(gearData.garmin_bikes || []).length ? `<p class="hint">Geen fietsen gevonden in Garmin. Voeg ze toe in Garmin Connect bij Uitrusting, dan kun je ze hier koppelen.</p>` : ""}
-    <div class="gtable" role="table">
-      <div class="grow head" role="row"><span>Onderdeel</span><span>Naam of model</span><span>Sinds</span><span>Telt mee</span><span>Grens km</span><span>Km bij montage</span><span></span></div>
-      ${rows.map(c => `<div class="grow${c.retired ? " retired" : ""}" role="row" data-row="${c.id}">
-        <select data-f="part" aria-label="Onderdeel">${types.map(t => `<option value="${t.id}" ${t.id === c.part ? "selected" : ""}>${esc(t.label)}</option>`).join("")}</select>
-        <input data-f="name" value="${esc(c.name)}" maxlength="120" placeholder="bv. 25 mm tubeless" aria-label="Naam">
-        <input data-f="installed" type="date" value="${c.installed}" aria-label="Gemonteerd op">
-        <select data-f="counts" aria-label="Telt mee">${Object.entries(COUNT_LABEL).map(([k, v]) => `<option value="${k}" ${k === c.counts ? "selected" : ""}>${v}</option>`).join("")}</select>
-        <input data-f="limit_km" type="number" min="0" step="500" value="${c.limit_km ?? ""}" placeholder="geen" aria-label="Grens in km">
-        <input data-f="start_km" type="number" min="0" step="100" value="${c.start_km || ""}" placeholder="0" aria-label="Km bij montage">
-        <span class="gact">${c.retired ? `<em>tot ${fmtDay(c.retired)}</em>` : ""}<button type="button" data-gremove="${c.id}" aria-label="Verwijderen">×</button></span>
-      </div>`).join("") || `<p class="hint">Nog geen onderdelen. Begin met banden, ketting en cassette.</p>`}
-    </div>
-    <div class="gfoot">
-      <button type="button" class="btn" data-gcomp>+ Onderdeel</button>
-      ${b.components.some(c => c.retired) ? `<label class="chk"><input type="checkbox" data-gretired ${showRetired ? "checked" : ""}> Vervangen onderdelen tonen</label>` : ""}
-    </div>`;
-}
-document.addEventListener("input", e => {
-  if (!e.target.closest("#gear-dlg")) return;
-  const b = draft[draftBike], f = e.target.dataset;
-  if (f.l || f.lpart || e.target.matches("[data-ldecal]")) {
-    const L = b.look = lookOf(b);
-    if (f.l) L[f.l] = e.target.value;
-    else if (f.lpart) L.accent_parts = e.target.checked ? [...new Set([...L.accent_parts, f.lpart])] : L.accent_parts.filter(x => x !== f.lpart);
-    else L.rim_decal = e.target.checked ? "#FFFFFF" : "";
-    if (f.l === "type") renderGear();
-    return;
-  }
-  if (f.b) { b[f.b] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (f.b === "name") $(`[data-gtab="${draftBike}"]`).textContent = e.target.value || "Fiets"; return; }
-  const row = e.target.closest("[data-row]"); if (!row || !f.f) return;
-  const c = b.components.find(x => x.id === row.dataset.row);
-  let v = e.target.value;
-  if (f.f === "limit_km" || f.f === "start_km") v = v === "" ? null : Number(v);
-  c[f.f] = v;
-  if (f.f === "part") {   // standaardwaarden van het nieuwe type
-    const t = gearType(v); c.counts = t.counts; c.limit_km = t.limit_km; c.limit_months = t.limit_months; renderGear();
-  }
-});
-document.addEventListener("change", async e => {
-  if (e.target.matches("[data-gretired]")) { showRetired = e.target.checked; renderGear(); return; }
-  const sel = e.target.closest("[data-ride-bike]");
-  if (sel) {
-    try {
-      gearData = await api("/api/gear/assign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rides: sel.dataset.rideBike.split(","), bike: sel.value || null }) });
-      drawn = true; renderHero(); toast(sel.value ? "Rit gekoppeld. Kilometers zijn herrekend." : "Rit volgt weer Garmin of de regel.");
-    } catch (err) { toast(err.message); }
-  }
-});
-document.addEventListener("click", e => {
-  if (!e.target.closest("#gear-dlg")) return;
-  const t = e.target.closest("[data-gtab]"); if (t) { draftBike = +t.dataset.gtab; return renderGear(); }
-
-  if (e.target.closest("[data-gadd]")) { draft.push({ id: rid(), name: `Fiets ${draft.length + 1}`, indoor: false, outdoor: true, components: [] }); draftBike = draft.length - 1; return renderGear(); }
-  if (e.target.closest("[data-gdel]")) { draft.splice(draftBike, 1); draftBike = 0; return renderGear(); }
-  if (e.target.closest("[data-gcomp]")) {
-    const tp = gearType("chain");
-    draft[draftBike].components.push({ id: rid(), part: "chain", name: "", installed: new Date().toISOString().slice(0, 10), retired: null, counts: tp.counts, limit_km: tp.limit_km, limit_months: tp.limit_months, start_km: 0 });
-    renderGear(); return [...document.querySelectorAll("#gear-bike [data-row] select[data-f=part]")].at(-1)?.focus();
-  }
-  const rm = e.target.closest("[data-gremove]");
-  if (rm) { const b = draft[draftBike]; b.components = b.components.filter(c => c.id !== rm.dataset.gremove); return renderGear(); }
-});
-$("#gear-ok").onclick = async () => {
-  try {
-    gearData = await api("/api/gear", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bikes: draft }) });
-    $("#gear-dlg").close(); drawn = true; renderHero(); toast("Fietsen en onderdelen bewaard.");
-  } catch (err) { toast(err.message); }
-};
-
-/* ---------- wisselen van fiets: status per fiets in de ritkaart ---------- */
-function bikeSwitch(active, rb) {
-  const bikes = gearData?.bikes || [];
-  if (bikes.length < 2) return "";
-  const st = gearData.stats || {};
-  return `<div class="bike-switch" role="tablist" aria-label="Fiets bekijken">${bikes.map(b => {
-    const live = b.components.filter(c => !c.retired), due = live.some(c => st[c.id]?.status === "due"), soon = live.some(c => st[c.id]?.status === "soon");
-    return `<button type="button" role="tab" aria-selected="${b.id === active}" data-view-bike="${b.id}">${esc(b.name)}${b.id === rb?.id ? `<i>deze rit</i>` : ""}${due ? `<b class="dot due" title="Onderdeel te vervangen"></b>` : soon ? `<b class="dot soon" title="Onderdeel bijna op"></b>` : ""}</button>`;
-  }).join("")}</div>`;
-}
-function partRow(c) {
-  const t = gearType(c.part), s = gearData.stats?.[c.id] || {}, pct = s.pct == null ? null : Math.min(1, s.pct);
-  const when = s.status === "due" ? "nu vervangen" : s.status === "soon" ? `rond ${fmtDay(s.eta)}` : "";
-  return `<button type="button" class="prow ${s.status || "ok"}" data-zoom="${c.id}" title="${esc(c.name || "")}">
-    <span class="pn">${esc(t?.label || c.part)}</span><span class="pk">${when ? `<em>${when}</em>` : `${fmtNum(s.km)} km`}</span>
-    <span class="pb">${pct == null ? "" : `<i style="width:${(pct * 100).toFixed(0)}%"></i>`}</span></button>`;
-}
-function renderBikeView(el, r, b, rb) {
-  const bs = gearData.bike_stats?.[b.id] || {}, st = gearData.stats || {};
-  const rank = c => st[c.id]?.status === "due" ? 3 : st[c.id]?.status === "soon" ? 2 : (st[c.id]?.pct ?? -1);
-  const live = b.components.filter(c => !c.retired).sort((x, y) => rank(y) - rank(x));
-  const shown = live.slice(0, 5), more = live.length - shown.length;
-  const km = fmtNum(bs.km);
-  el.innerHTML = `
-    <div class="hero-top">
-      <div><div class="hero-kicker">${esc(b.name)} <span>status</span></div>
-        <div class="hero-sub">${bs.rides || 0} ritten sinds ${fmtDay(bs.since)}${bs.last_ride ? ` · laatste rit ${fmtDay(bs.last_ride)}` : ""}</div></div>
-      <button type="button" class="hero-back" data-view-bike="${rb?.id || ""}">Terug naar de rit</button>
-    </div>
-    ${bikeSwitch(b.id, rb)}
-    <div class="hero-figure">
-      ${bikeSvg(r, null, b, true)}
-      <div class="hero-num" aria-hidden="true"><div class="n${km.length > 4 ? " long" : ""}">${km}</div></div>
-      <div class="hero-meta"><div class="l"><span class="sr">${km} </span>km op deze fiets${bs.km_indoor ? `, ${fmtNum(bs.km_indoor)} binnen` : ""}${bs.km_wet ? `, ${fmtNum(bs.km_wet)} nat` : ""}</div>
-        <div class="parts">${shown.map(partRow).join("") || `<p class="hint">Nog geen onderdelen.</p>`}</div>
-        <button type="button" class="spec-edit" data-gear="${b.id}">${more > 0 ? `Nog ${more} onderdelen · beheren` : "Onderdelen beheren"}</button></div>
-      <div class="part-tip" role="status" hidden></div>
-    </div>`;
-}
-document.addEventListener("click", e => {
-  const vb = e.target.closest("[data-view-bike]"); if (!vb) return;
-  const rows = focusRows(), r = rows.find(x => x.key === focusKey), rb = r ? rideBike(r) : null;
-  viewBike = vb.dataset.viewBike && vb.dataset.viewBike !== rb?.id ? vb.dataset.viewBike : null;
-  unzoom(); drawn = false; renderHero();
-});
-
-/* ---------- fiets beweegt licht mee met de muis ---------- */
-(() => {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  let raf = 0;
-  document.addEventListener("pointermove", e => {
-    const fig = e.target.closest?.(".hero-figure"); const art = fig?.querySelector("svg.art");
-    if (!art || e.pointerType !== "mouse") return;
-    cancelAnimationFrame(raf);
-    raf = requestAnimationFrame(() => {
-      const r = fig.getBoundingClientRect();
-      art.style.setProperty("--px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
-      art.style.setProperty("--py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
-    });
-  });
-  document.addEventListener("pointerout", e => {
-    const fig = e.target.closest?.(".hero-figure");
-    if (fig && !fig.contains(e.relatedTarget)) { const art = fig.querySelector("svg.art"); art?.style.setProperty("--px", 0); art?.style.setProperty("--py", 0); }
-  });
-})();
-
-/* ---------- tips per onderdeel: op basis van km, slijtage, binnen/buiten, nat, vermogen, leeftijd en wat je eerder had ---------- */
-const HOWTO = {
-  chainMeasure: ["Schakel naar het grote blad en een middelste tandwiel, zodat de ketting gespannen staat.",
-    "Gebruik een meter die van pen tot pen meet. Meters die op de rollen leunen, tonen vaak te veel slijtage.",
-    "Zakt de 0,5 %-kant volledig tussen de schakels bij 11- of 12-speed, dan is de ketting op. Bij 10-speed of minder mag je tot 0,75 %.",
-    "Zonder meter: 24 schakels zijn nieuw precies 30,48 cm (12 inch) van pen tot pen. Meet je 1,5 mm meer, dan is dat ongeveer 0,5 % rek.",
-    "Meet om de 500 à 1000 km, en vaker als je veel in de regen rijdt."],
-  wax: ["Ontvet de ketting volledig (eerste keer: grondig, daarna volstaat warm water).",
-    "Dompel ze in gesmolten wax, of gebruik een wax-druppelsmeermiddel als onderhoud tussendoor.",
-    "Laat afkoelen, breek de schakels los door de ketting een paar keer te buigen en monteer.",
-    "Twee kettingen afwisselen maakt het snel: één in gebruik, één klaar."],
-  pressure: ["Te hard is niet sneller: op gewone wegen stuitert een harde band en verlies je energie en grip.",
-    "Bredere banden rijden met minder druk even snel en comfortabeler, omdat het contactvlak korter en breder wordt.",
-    "Tubeless mag nog iets lager dan met binnenband, omdat er geen binnenband kan klemmen.",
-    "Voor iets minder dan achter (ongeveer 5 %), omdat er minder gewicht op rust.",
-    "Bij regen 0,2 à 0,3 bar lager voor meer grip."],
-  tubeless: ["Kleine lekken dicht de melk vanzelf. Vul ze om de 3 à 6 maanden bij, ze droogt uit.",
-    "Je kunt lager rijden zonder klemlekken: meer grip en comfort.",
-    "Neem een plug-set mee voor grotere sneden."],
-  padsDisc: ["Kijk van boven in de remklauw met een lampje: links en rechts zie je de blokken.",
-    "Vervang als er nog ongeveer 0,5 à 1 mm remmateriaal op de metalen drager zit.",
-    "Na vervangen: 10 à 20 keer stevig remmen vanaf ongeveer 25 km/u om in te remmen."],
-  padsRim: ["De groefjes in het blok zijn slijtage-indicatoren. Zijn ze weg, dan vervangen.",
-    "Haal metaalsplinters uit het blok na natte ritten: die krassen je velg."],
-  zero: ["Klik uit en zet de crank verticaal, zonder kracht op de pedalen.",
-    "Start de kalibratie (zero offset) op je fietscomputer of in de app.",
-    "Doe dit voor elke rit, en zeker als binnen en buiten een groot temperatuurverschil hebben."],
-  spindown: ["Fiets 10 minuten warm, zodat de trainer op temperatuur is.",
-    "Start de spindown of kalibratie in de app van je trainer en volg de stappen.",
-    "Herhaal maandelijks en na elke verhuis van de trainer."],
-};
-const tireKind = n => /4.?season|vier.?seizoen|all.?season|winter|gator|armadillo|durable/.test(n) ? "duurzaam"
-  : /race|tt\b|time.?trial|speed|5000 s|s tr|tlr race/.test(n) ? "race" : /train|trainer|binnen/.test(n) ? "trainer" : "allround";
-const TIRE_KIND = {
-  race: "Racebanden hebben een dun karkas en zacht rubber: minder rolweerstand en meer grip, maar ze gaan korter mee (vaak 3000 à 4000 km) en zijn gevoeliger voor sneden.",
-  allround: "Allroundbanden zitten tussen race en duurzaam: degelijke grip, redelijk snel, langer mee dan een raceband.",
-  duurzaam: "Vierseizoenen- of duurzame banden hebben een dikker loopvlak en lekbescherming: 1,5 à 2 keer zoveel km en meer zekerheid in nat en vuil weer, ten koste van wat rolweerstand.",
-  trainer: "Trainerbanden zijn gemaakt voor de rol: ze worden minder warm en slijten minder snel binnen, maar horen niet op de weg.",
-};
-function pastOf(c) {
-  return (gearData?.bikes || []).flatMap(b => b.components.filter(x => x.part === c.part && x.retired && x.id !== c.id).map(x => ({ ...x, bike: b.name, km: gearData.stats?.[x.id]?.km || 0, wet: gearData.stats?.[x.id]?.km_wet || 0 })))
-    .sort((a, b) => (b.retired || "").localeCompare(a.retired || ""));
-}
-function tipsFor(b, c, t, st) {
-  const tips = [], km = st.km || 0, wet = st.km_wet || 0, indoor = km ? (st.km_indoor || 0) / km : 0;
-  const wetShare = km ? wet / km : 0, name = (c.name || "").toLowerCase(), pw = st.avg_power, past = pastOf(c);
-  const add = (kind, title, text, more, moreLabel = "Hoe doe je dat?") => tips.push({ kind, title, text, more, moreLabel });
-  if (st.status === "due") add("alert", "Aan vervanging toe", `${fmtNum(st.wear_km ?? km)} slijtage-km${c.limit_km ? ` op een grens van ${fmtNum(c.limit_km)} km` : ""}. Wacht niet te lang: een versleten onderdeel neemt andere mee.`);
-  else if (st.status === "soon") add("alert", "Plan de vervanging", `Volgens je tempo van de laatste 8 weken rond ${fmtDay(st.eta)}. Leg het onderdeel nu al klaar.`);
-  const life = wet > 0 && st.wear_km > km ? ` Door ${fmtNum(wet)} natte km telt het als ${fmtNum(st.wear_km)} km slijtage.` : "";
-  const prevLine = past.length ? `Je vorige (${past[0].name || t.label}${past[0].bike !== b.name ? `, op ${past[0].bike}` : ""}) haalde ${fmtNum(past[0].km)} km${past[0].km && past[0].wet / past[0].km > .2 ? `, waarvan ${Math.round(past[0].wet / past[0].km * 100)} % nat` : ""}.` : "";
-  switch (c.part) {
-    case "chain": {
-      add("onderhoud", "Meet in plaats van te tellen", `Een kettingmeter is betrouwbaarder dan km. Bij 0,5 % rek (11- en 12-speed) is de ketting op.${life}`, HOWTO.chainMeasure);
-      if (/wax/.test(name)) add("onderhoud", "Opnieuw waxen", "Ongeveer elke 300 à 500 km, en na elke natte rit.", HOWTO.wax);
-      else if (wetShare > .15) add("onderhoud", "Na natte ritten", `Droog en smeer de ketting dezelfde dag. ${Math.round(wetShare * 100)} % van de km op deze ketting was nat.`);
-      const rec = /wax/.test(name) ? (wetShare > .25 ? "Je waxt al: dat blijft de beste keuze voor levensduur. Bij zoveel natte km loont een tweede gewaxte ketting om snel te wisselen." : "Je waxt al: blijf daarbij, het geeft de langste levensduur voor ketting en cassette.")
-        : indoor > .6 ? "Je rijdt deze ketting vooral binnen: wax of een droge smering houdt alles proper en de ketting gaat merkbaar langer mee."
-        : wetShare > .25 ? "Veel natte km: een natte smering blijft beter zitten, of wax met vaker bijwerken. Reken op een kortere levensduur."
-        : "Droge buitenritten: wax of een droge smering geeft de langste levensduur voor ketting én cassette.";
-      add("advies", "Bij vervangen", `${prevLine} ${rec} Neem een ketting met hetzelfde aantal versnellingen als je cassette.`.trim());
-      if (pw && pw > 250) add("advies", "Hoog vermogen", `Gemiddeld ${pw} W op dit onderdeel. Een verse ketting voorkomt overslaan bij harde inspanningen.`);
-      break; }
-    case "cassette":
-      add("onderhoud", "Twee à drie kettingen", "Een cassette gaat meestal 2 à 3 kettingen mee, als je de ketting op tijd vervangt. Slaat een nieuwe ketting over onder druk, dan is de cassette op.");
-      { const ch = b.components.find(x => x.part === "chain" && !x.retired); if (ch && gearData.stats?.[ch.id]?.status === "due") add("alert", "Eerst de ketting", "De ketting op deze fiets is aan vervanging toe. Doe dat eerst, anders verslijt de cassette sneller."); }
-      add("advies", "Bij vervangen", `${prevLine} Kies hetzelfde aantal versnellingen. Hetzelfde bereik houdt je verzetten vertrouwd; een groter grootste tandwiel helpt bij lange klimmen of lage cadans.`.trim());
-      break;
-    case "trainer_cassette":
-      add("onderhoud", "Zweet afvegen", "Binnen komt er geen vuil maar wel zweet op. Veeg cassette en ketting na elke sessie af en smeer licht.");
-      add("advies", "Zelfde opbouw als buiten", "Met dezelfde tandwielen als op je buitenwiel voelen schakelen en verzetten op de trainer gelijk aan.");
-      break;
-    case "tire_front": case "tire_rear": {
-      const w = +(/(\d{2})\s*mm/.exec(name)?.[1] || 0), tl = /tubeless|\btl\b|tlr/.test(name), kind = tireKind(name);
-      const range = w >= 30 ? "4 à 5" : w >= 28 ? "4,5 à 5,5" : w >= 25 ? "5,5 à 6,5" : null;
-      if (range) add("advies", "Bandenspanning", `Bij ${w} mm${tl ? " tubeless" : ""} ligt de spanning voor de meeste renners rond ${range} bar. Gewicht en wegdek bepalen je getal; een drukcalculator verfijnt het.`, HOWTO.pressure, "Waarom zo?");
-      add("advies", "Wat deze band goed doet", TIRE_KIND[kind] + (tl ? " Tubeless voegt daar lagere druk en zelfdichtende kleine lekken aan toe." : ""), tl ? HOWTO.tubeless : null, "Tubeless onderhouden");
-      if (c.part === "tire_rear") add("onderhoud", "Achterband slijt sneller", "Een achterband slijt ongeveer twee keer zo snel als de voorband. Kijk naar een afgeplat loopvlak of de slijtage-indicatoren.");
-      if ((st.age_days || 0) > 730) add("onderhoud", "Leeftijd", "Rubber verhardt met de jaren, ook zonder km. Na zo'n drie jaar neemt de grip merkbaar af.");
-      const better = wetShare > .25 && kind === "race" ? "Je rijdt deze band vaak nat: een allround- of vierseizoenenband past beter bij jouw ritten. Meer lekbescherming en grip, langer mee."
-        : wetShare < .08 && kind === "duurzaam" ? "Je rijdt deze band bijna altijd droog: een raceband of allroundband rijdt merkbaar sneller, met genoeg levensduur voor jouw gebruik."
-        : past.length && past[0].km > km * 1.3 && st.status !== "ok" ? "Je vorige band ging duidelijk langer mee. Bij gelijk gebruik is hetzelfde type een veilige keuze."
-        : "Het huidige type past bij hoe je deze fiets gebruikt.";
-      add("advies", "Bij vervangen", `${prevLine} ${better}${w ? ` Blijf bij ${w} mm of ga een maat breder als frame en velg het toelaten: comfortabeler en niet trager.` : ""}`.trim());
-      break; }
-    case "brake_pads": {
-      const discB = lookOf(b).brakes === "disc";
-      add("onderhoud", "Dikte controleren", `Natte ritten slijten blokken 2 à 3 keer sneller.${wet ? ` ${fmtNum(wet)} km was nat.` : ""}`, discB ? HOWTO.padsDisc : HOWTO.padsRim);
-      if (discB) add("advies", "Bij vervangen", `${prevLine} ${wetShare > .2 ? "Veel nat: metalen (sintered) blokken gaan langer mee in regen en vuil." : "Organische (resin) blokken remmen zachter en stiller, maar slijten sneller; metalen gaan langer mee."} Kijk na welke blokken je schijven toelaten.`.trim());
-      break; }
-    case "chainrings": add("onderhoud", "Lange levensduur", "Bladen gaan lang mee. Vervang bij haaientanden of als een nieuwe ketting overslaat."); break;
-    case "crankset":
-      if (/vermogen|power/.test(name) || pw) add("onderhoud", "Nulkalibratie", "Temperatuur verschuift de meting; een zero offset voor de rit houdt je wattages eerlijk.", HOWTO.zero);
-      if (pw) add("advies", "Jouw vermogen op deze fiets", `Gemiddeld ${pw} W over ${st.rides || 0} ritten.`);
-      break;
-    case "pedals": add("onderhoud", "Lagers en speling", "Kijk elk seizoen of de pedalen speling hebben of stroef draaien."); break;
-    case "cleats": add("onderhoud", "Plaatjes", "Ze slijten vooral door te wandelen. Vervang als in- of uitklikken anders aanvoelt of de speling verandert."); break;
-    case "wheel_front": case "wheel_rear": {
-      add("onderhoud", "Rond en strak", "Laat spaakspanning en slingering nakijken na zo'n 2000 km of na een harde klap.");
-      const L = lookOf(b);
-      if (c.part === "wheel_front" && L.wheel_front === "deep") add("advies", "Zijwind", "Een hoge voorvelg vangt wind. Bij rukwinden kies je voor stabiliteit beter een lagere voorvelg.");
-      if (c.part === "wheel_rear" && indoor > .8) add("advies", "Vooral binnen", "Op een trainer met directe aandrijving draait het achterwiel niet mee: het slijt dan alleen buiten.");
-      break; }
-    case "saddle": add("advies", "Positie", "Zadelhoogte en -stand bepalen vermogen en comfort. Bij drukplekken of kniepijn loont een bikefit."); break;
-    case "cockpit": case "armpads":
-      add("onderhoud", indoor > .5 ? "Zweet" : "Grip", indoor > .5 ? "Binnen druppelt zweet op stuur en kussens. Was de kussens en veeg het stuur af; zweet tast bouten en lint aan." : "Vervang stuurlint of kussens als ze glad of hard worden.");
-      break;
-    case "frame": if (indoor > .5) add("onderhoud", "Zweet op het frame", "Op de trainer valt zweet op balhoofd en bovenbuis. Een zweetnet of handdoek voorkomt corrosie van bouten en lagers."); break;
-    case "trainer": add("onderhoud", "Kalibreren", "Een spindown houdt de wattages van je trainer betrouwbaar.", HOWTO.spindown); break;
-    case "shifting": add("onderhoud", "Schakelen", /di2|etap|axs|elektr/.test(name) ? "Houd de batterij geladen en laat de firmware bijwerken." : "Kijk kabels en buitenkabels jaarlijks na; uitgerekte kabels geven traag schakelen."); break;
-  }
-  return tips.slice(0, 5);
-}
-function tipsHtml(b, c, t, st) {
-  const tips = tipsFor(b, c, t, st);
-  if (!tips.length) return "";
-  return `<div class="zp-tips"><div class="k">Tips voor dit onderdeel</div>${tips.map(x => `<div class="tip ${x.kind}"><b>${esc(x.title)}</b><span>${esc(x.text)}</span>${x.more ? `<details><summary>${esc(x.moreLabel)}</summary><ol>${x.more.map(m => `<li>${esc(m)}</li>`).join("")}</ol></details>` : ""}</div>`).join("")}
-    <p class="zp-note">Richtlijnen op basis van je ritten, geen voorschrift.</p></div>`;
-}
 </script>
 </body>
 </html>

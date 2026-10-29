@@ -76,11 +76,6 @@ class Reader:
     def list_activities(self, a_, b_): return ACTS
     def health(self, d0, d1): return demo_health(d0, d1)
     def hr_zones(self): return {"floors": [100, 120, 138, 155, 170], "max": 186}
-    def bike_gear(self): return [{"uuid": "g-focus", "name": "Focus Izalco", "status": "active"}, {"uuid": "g-tt", "name": "Tijdritfiets", "status": "active"}]
-    def gear_activity_ids(self, uuid): return ["7", "8", "11", "12"] if uuid == "g-focus" else []
-    def activity_weather(self, aid):
-        from m2g.garmin import weather_from_json
-        return weather_from_json({"temp": 46, "weatherTypeDTO": {"desc": "Light Rain" if aid in ("8", "12") else "Cloudy"}, "windSpeed": 12})
 
 
 class DemoGarmin:
@@ -106,21 +101,6 @@ class DemoGarmin:
                 "has_personal_key": True, "has_csv": False}
 
 
-from m2g import gear  # noqa: E402
-_d = lambda days: (now - timedelta(days=days)).date()
-gear.save({"bikes": [
-    {**gear.new_bike("Tijdritfiets", [
-        gear.new_component("tire_front", "25 mm tubeless", _d(400)),
-        gear.new_component("tire_rear", "28 mm tubeless", _d(30), limit_km=120),
-        gear.new_component("chain", "12-speed, gewaxt", _d(26), limit_km=500),
-        gear.new_component("cassette", "11-30", _d(26)),
-        gear.new_component("trainer_cassette", "11-28 op de trainer", _d(26), limit_km=800),
-        gear.new_component("crankset", "170 mm, 54/40, vermogensmeter", _d(26)),
-        gear.new_component("wheel_rear", "Dichte schijf", _d(26)),
-        gear.new_component("trainer", "Smart trainer", _d(26)),
-    ]), "id": "tt01"},
-    gear.new_bike("Racefiets", [gear.new_component("chain", "11-speed", _d(20))], indoor=False, outdoor=False),
-]})
 L = Ledger()
 L.set((now - timedelta(days=15)).strftime("%Y-%m-%dT%H:%M:%SZ"), "uploaded", "demo", "5")
 L.set((now - timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ"), "uploaded", "demo", "6")
