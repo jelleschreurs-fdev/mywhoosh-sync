@@ -789,15 +789,15 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const onSeat = t => { const u = 1 - t; return [u * u * 0 + 2 * u * t * G.seatCtrl[0] + t * t * seatTop[0], u * u * 10 + 2 * u * t * G.seatCtrl[1] + t * t * seatTop[1]]; };
   const join = beam ? add(seatTop, [14, -24]) : onSeat(stays === "high" ? .9 : .58);
   const F = {
-    ...(stays !== "none" ? { stay: [join, add(mid(join, RA), [-40, 14]), RA, ...G.w.stay] } : {}),
-    chain: [beam ? [-20, 8] : BB, beam ? add(mid(BB, RA), [0, 20]) : mid(BB, RA), RA, ...(beam ? [54, 26] : G.w.chain)],
+    ...(stays !== "none" ? { stay: [join, mid(join, RA), RA, ...G.w.stay] } : {}),
+    chain: [beam ? [-20, 8] : BB, beam ? mid([-20, 8], RA) : mid(BB, RA), RA, ...(beam ? [54, 26] : G.w.chain)],
     post: [seatTop, mid(seatTop, G.saddle), add(G.saddle, [0, -10]), ...G.w.post],
     ...(beam ? {} : { seat: [[0, 10], G.seatCtrl, seatTop, ...G.w.seat] }),
     top: beam ? [topA, add(mid(topA, topB), [0, 10]), topB, 74, 60]
               : [topA, add(mid(topA, topB), [0, L.type === "road" ? 0 : -8]), topB, ...G.w.top],
     down: beam ? [add(HB, [-4, 30]), [250, 150], [-6, 2], 96, 120]
                : [[14, 22], add(mid([14, 22], HB), [-14, 16]), add(HB, [-6, 12]), ...G.w.down],
-    fork: [HB, add(mid(HB, FA), [30, 0]), FA, ...G.w.fork],
+    fork: [HB, add(mid(HB, FA), [6, 0]), FA, ...G.w.fork],
   };
   // kleuren van het frame: licht boven, donker onder, afgeleid van de kleur die je kiest
   const fc = L.frame, stops = [mixC(fc, "#DCE2F6", .55), mixC(fc, "#FFFFFF", .45), fc, mixC(fc, "#1A2463", .3), mixC(fc, "#0B1240", .55)];
@@ -811,7 +811,13 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       ${[0, .18, .42, .8, 1].map((o, i) => `<stop offset="${o}" stop-color="${colors[i]}"/>`).join("")}</linearGradient>`;
     return `url(#${g})`;
   };
-  const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
+  // één doorlopend verloop voor het hele frame: geen naden waar buizen samenkomen
+  const FRAME_FILL = (() => { const g = `${id}ff`;
+    grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(740)}" x2="0" y2="${Y(-90)}">
+      <stop offset="0" stop-color="${mixC(fc, "#FFFFFF", .38)}"/><stop offset=".32" stop-color="${mixC(fc, "#FFFFFF", .14)}"/>
+      <stop offset=".68" stop-color="${fc}"/><stop offset="1" stop-color="${mixC(fc, "#0B1240", .45)}"/></linearGradient>`;
+    return `url(#${g})`; })();
+  const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = !colors || colors === stops ? FRAME_FILL : shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
   const acc = new Set(L.accent_parts || []), ac = L.accent;
   const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1A2463", .3), mixC(ac, "#0B1240", .5)];
   // balkframe als volle vlakken: balk, brede onderbuis met trapasbehuizing, mast; licht van boven
@@ -829,25 +835,28 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [FA[0] + Math.cos(a) * r, FA[1] + Math.sin(a) * r]; });
     const front = arc(112, 197);
     const spine = `M${front.map(p => pt(...p)).join("L")}` + bez([["C", [170, -54], [96, -80], [48, -80]], ["C", [-4, -80], [-46, -64], [-50, -30]],
-      ["L", [-42, 18]], ["C", [110, 96], [280, 300], [352, 450]], ["L", add(B, [-30, 30])], ["Z"]]);
+      ["L", [-42, 18]], ["C", [30, 140], [72, 300], [96, 382]], ["C", [108, 432], [80, 456], [20, 458]], ["L", add(B, [-30, 30])], ["Z"]]);
     const beamP = bez([["M", add(T, [10, 16])], ["C", add(T, [-150, 10]), [40, 528], [-92, 520]], ["C", [-126, 516], [-134, 474], [-104, 458]],
       ["C", [60, 452], [250, 448], [352, 452]], ["C", [384, 454], add(B, [-34, 20]), add(B, [-6, 10])], ["Z"]]);
     const mast = part([-96, 470], [-116, 590], add(G.saddle, [0, -10]), 58, 36, acc.has("seatpost") ? accStops : stops)
-      + `<path d="${bez([["M", [-128, 500]], ["C", [-120, 540], [-70, 528], [-40, 524]], ["L", [-60, 470]], ["Z"]])}" fill="${vgrad(560, 460)}"/>`;
+      + `<path d="${bez([["M", [-128, 500]], ["C", [-120, 540], [-70, 528], [-40, 524]], ["L", [-60, 470]], ["Z"]])}" fill="${FRAME_FILL}"/>`;
     const box = bez([["M", add(T, [-150, 14])], ["C", add(T, [-150, 52]), add(T, [-120, 58]), add(T, [-44, 56])], ["L", add(T, [-36, 16])], ["Z"]]);
     const hiBeam = `M${pt(...add(T, [-6, 12]))}C${pt(...add(T, [-160, 8]))} ${pt(60, 526)} ${pt(-84, 516)}`;
     const hiSpine = `M${arc(116, 192, R - 12).map(p => pt(...p)).join("L")}`;
-    return { spine: `<path d="${spine}" fill="${dgrad([360, 380], [40, -80])}"/>`,
-      beam: `<path d="${beamP}" fill="${vgrad(T[1] + 20, 440)}"/>`, mast, box: `<path class="dark" d="${box}"/>`,
-      hi: hiBeam + hiSpine, seam: `<path d="M${pt(-20, 4)}L${pt(60, -50)}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>` };
+    // romp: binnenrand van de open ruimte met een zachte schaduw, zodat balk en onderbuis één stuk lijken
+    const inner = `M${pt(-42, 18)}C${pt(30, 140)} ${pt(72, 300)} ${pt(96, 382)}C${pt(108, 432)} ${pt(80, 456)} ${pt(20, 458)}`;
+    return { spine: `<path d="${spine}" fill="${FRAME_FILL}" stroke="${FRAME_FILL}" stroke-width="2"/>`,
+      beam: `<path d="${beamP}" fill="${FRAME_FILL}" stroke="${FRAME_FILL}" stroke-width="2"/>`, mast, box: `<path class="dark" d="${box}"/>`,
+      hi: hiBeam + hiSpine, seam: `<path d="${inner}" class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .5)}"/>` };
   })() : null;
   const frame = ["stay", "chain"].filter(k => F[k]).map(k => part(...F[k])).join("")
     + (beam ? beamParts.mast + beamParts.spine + beamParts.beam + beamParts.box + beamParts.seam
             : part(...F.post, acc.has("seatpost") ? accStops : stops) + ["seat", "top", "down"].filter(k => F[k]).map(k => part(...F[k])).join(""))
     + part(...F.fork, acc.has("fork") ? accStops : stops)
     + part(HT, mid(HT, HB), HB, ...(beam ? [80, 74] : G.w.head)) + part(HT, mid(HT, spacer), spacer, 34)
-    + circ(BB, 32, "", `fill="${fc}"`) + circ(RA, 17, "", `fill="${fc}"`) + circ(FA, 16, "", `fill="${fc}"`)
-    + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
+    + circ(BB, 34, "", `fill="${FRAME_FILL}"`) + circ(RA, 18, "", `fill="${FRAME_FILL}"`) + circ(FA, 16, "", `fill="${FRAME_FILL}"`)
+    + (beam ? "" : circ(seatTop, G.w.seat[1] * .62, "", `fill="${FRAME_FILL}"`) + circ(add(HT, [-4, -16]), G.w.top[0] * .55, "", `fill="${FRAME_FILL}"`) + circ(add(HB, [-4, 10]), G.w.down[1] * .55, "", `fill="${FRAME_FILL}"`))
+;
   const highlights = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]).map(k => hl(...F[k])).join("") + (beam ? beamParts.hi : "");
   const hiColor = mixC(fc, "#FFFFFF", .75);
   const lo = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .44, w1 * .44, -1).map(p => pt(...p)).join("L")}`;
@@ -978,7 +987,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path class="frame-hi" style="stroke:${hiColor}" d="${highlights}"/>
       <path class="frame-gloss" style="stroke:${hiColor}" filter="url(#${id}soft)" d="${highlights}"/>
       <path class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .55)}" d="${rimLight}"/>
-      ${[add(HT, [-30, -20]), beam ? [-90, 470] : add(seatTop, [0, -16]), [0, 0]].map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${(40 * s).toFixed(1)}" class="ao" filter="url(#${id}soft)"/>`).join("")}
+
       ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([100, 30], [124, 62], [150, 96], 26)}"/><path style="fill:${ac}" d="${ctube([164, 116], [174, 130], [186, 146], 26)}"/>`
         : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}
       ${brakes}
