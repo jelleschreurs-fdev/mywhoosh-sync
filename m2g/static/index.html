@@ -153,31 +153,33 @@ button, input { font: inherit; color: inherit; }
 .art .contact { fill: rgba(4, 8, 40, .7); filter: blur(1.5px); }
 .art .ao { fill: none; stroke: rgba(20, 30, 90, .18); stroke-width: 6; filter: blur(2px); }
 .art .rim-decal { fill: none; stroke: rgba(255, 255, 255, .10); stroke-width: 7; }
-.art .cable { fill: none; stroke: #0B1240; stroke-width: 1.3; }
+.art .cable { fill: none; stroke: #0C0D10; stroke-width: 1.3; }
 .art .bike { filter: drop-shadow(0 18px 22px rgba(6, 12, 70, .5)) drop-shadow(0 2px 3px rgba(6, 12, 70, .35)); }
-.art .tire { fill: none; stroke: #0E1540; stroke-width: 6.6; }
-.art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: .8; }
+.art .tire { fill: none; stroke: #121317; stroke-width: 6.6; }
+.art .tire-hi { fill: none; stroke: rgba(255, 255, 255, .12); stroke-width: .8; }
 .art .rim-hi { fill: none; stroke: rgba(255, 255, 255, .35); stroke-width: .8; }
 .art .sheen { fill: none; stroke: rgba(255, 255, 255, .16); stroke-width: 5; stroke-linecap: round; }
 .art .sheen.soft { stroke: rgba(255, 255, 255, .08); stroke-width: 8; }
-.art .spokes { stroke: rgba(255, 255, 255, .38); stroke-width: .7; fill: none; }
+.art .spokes { stroke: rgba(12, 13, 16, .9); stroke-width: .75; fill: none; }
 .art .frame-hi { fill: none; stroke: rgba(255, 255, 255, .9); stroke-width: 1.1; stroke-linecap: round; }
 .art .accent { fill: var(--warn); }
-.art .dark { fill: #141C52; stroke: #0B1240; stroke-width: .6; stroke-linejoin: round; }
-.art .pad { fill: #0E1540; }
-.art .metal { fill: #B8C0E0; }
-.art .metal-line { fill: none; stroke: #B8C0E0; stroke-width: 1.2; }
-.art .chain { fill: none; stroke: #5A6398; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
-.art .chain-base { fill: none; stroke: #20285E; stroke-width: 2.6; }
-.art .chain-link { fill: none; stroke: #A9B2D8; stroke-width: 1.1; stroke-dasharray: 1.3 1.1; }
+.art .dark { fill: #1A1C21; stroke: #0C0D10; stroke-width: .6; stroke-linejoin: round; }
+.art .pad { fill: #121317; }
+.art .metal { fill: #C7CBD2; }
+.art .metal-line { fill: none; stroke: #C7CBD2; stroke-width: 1.2; }
+.art .chain { fill: none; stroke: #5C616B; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
+.art .chain-base { fill: none; stroke: #23252B; stroke-width: 2.6; }
+.art .chain-link { fill: none; stroke: #B4B8C0; stroke-width: 1.1; stroke-dasharray: 1.3 1.1; }
 .art .tire-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 2.2; stroke-linecap: round; }
 .art .rim-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-linecap: round; }
 .art .frame-gloss { fill: none; stroke-width: 3.4; opacity: .45; stroke-linecap: round; }
 .art .frame-rim { fill: none; stroke-width: 1; opacity: .55; stroke-linecap: round; }
 .art .saddle-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1; }
 .art .crank-hi { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .9; }
-.art .chainring { fill: none; stroke: #141C52; stroke-width: 5; }
-.art .teeth { fill: none; stroke: #9AA3CC; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
+.art .chainring { fill: none; stroke: #1A1C21; stroke-width: 5; }
+.art .teeth { fill: none; stroke: #A8ACB5; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
+.art .frame-refl { fill: none; stroke: rgba(0, 0, 0, .22); stroke-width: 2.6; stroke-linecap: round; }
+.art .frame-spec { fill: none; stroke: #fff; stroke-width: .7; opacity: .95; stroke-linecap: round; }
 @media (prefers-reduced-motion: no-preference) {
   .art.draw .bike { animation: artIn .9s .15s cubic-bezier(.2, .7, .2, 1) both; }
   .art.draw .marks, .art.draw .call, .art.draw text { animation: artIn .6s .8s both; }
@@ -743,7 +745,7 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
 /* ---------- uitzicht van een fiets: altijd getekend, nooit een foto of logo ---------- */
-const LOOK_DEFAULT = { cockpit: "auto", frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
+const LOOK_DEFAULT = { cockpit: "auto", frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#1A1C21", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
 const GEO = {
   tt: { RA: [-399, 70], HT: [420, 532], HB: [456, 422], seatTop: [-100, 470], seatCtrl: [-48, 250], saddle: [-146, 700], stayJoin: [-66, 290], stayCtrl: [-240, 210], bar: "tt",
     w: { seat: [58, 44], top: [46, 34], down: [80, 58], chain: [34, 20], stay: [24, 14], fork: [52, 22], post: [40, 32], head: [64, 60] } },
@@ -800,7 +802,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     fork: [HB, add(mid(HB, FA), [6, 0]), FA, ...G.w.fork],
   };
   // kleuren van het frame: licht boven, donker onder, afgeleid van de kleur die je kiest
-  const fc = L.frame, stops = [mixC(fc, "#DCE2F6", .55), mixC(fc, "#FFFFFF", .45), fc, mixC(fc, "#1A2463", .3), mixC(fc, "#0B1240", .55)];
+  const fc = L.frame, stops = [mixC(fc, "#DCE2F6", .55), mixC(fc, "#FFFFFF", .45), fc, mixC(fc, "#15171F", .3), mixC(fc, "#0C0D10", .55)];
   let gi = 0, grads = "";
   const shade = (p0, c, p1, w, colors = stops) => {
     const m = [.25 * p0[0] + .5 * c[0] + .25 * p1[0], .25 * p0[1] + .5 * c[1] + .25 * p1[1]];
@@ -815,11 +817,11 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const FRAME_FILL = (() => { const g = `${id}ff`;
     grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(740)}" x2="0" y2="${Y(-90)}">
       <stop offset="0" stop-color="${mixC(fc, "#FFFFFF", .38)}"/><stop offset=".32" stop-color="${mixC(fc, "#FFFFFF", .14)}"/>
-      <stop offset=".68" stop-color="${fc}"/><stop offset="1" stop-color="${mixC(fc, "#0B1240", .45)}"/></linearGradient>`;
+      <stop offset=".68" stop-color="${fc}"/><stop offset="1" stop-color="${mixC(fc, "#0C0D10", .45)}"/></linearGradient>`;
     return `url(#${g})`; })();
   const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = !colors || colors === stops ? FRAME_FILL : shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
   const acc = new Set(L.accent_parts || []), ac = L.accent;
-  const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1A2463", .3), mixC(ac, "#0B1240", .5)];
+  const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1E2026", .3), mixC(ac, "#0C0D10", .5)];
   // balkframe als volle vlakken: balk, brede onderbuis met trapasbehuizing, mast; licht van boven
   const bez = cmds => cmds.map(([c, ...ps]) => c + ps.map(p => pt(...p)).join(" ")).join("");
   const vgrad = (y0, y1, colors = stops) => { const g = `${id}g${gi++}`;
@@ -859,6 +861,9 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
 ;
   const highlights = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]).map(k => hl(...F[k])).join("") + (beam ? beamParts.hi : "");
   const hiColor = mixC(fc, "#FFFFFF", .75);
+  const tubesK = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]);
+  const offs = (k, f, side = 1) => { const [p0, c, p1, w0, w1 = w0] = F[k]; return `M${edge(p0, c, p1, w0 * f, w1 * f, side).map(p => pt(...p)).join("L")}`; };
+  const reflBand = tubesK.map(k => offs(k, .12)).join(""), spec = tubesK.map(k => offs(k, .62)).join("");
   const lo = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .44, w1 * .44, -1).map(p => pt(...p)).join("L")}`;
   const rimLight = (beam ? ["fork", "chain"] : ["top", "down", "fork", "chain"]).filter(k => F[k]).map(k => lo(...F[k])).join("");
   // wielen
@@ -869,18 +874,19 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     const a = i / n * Math.PI * 2;
     return `M${pt(c[0] + Math.cos(a) * 22, c[1] + Math.sin(a) * 22)}L${pt(c[0] + Math.cos(a + .12) * inner, c[1] + Math.sin(a + .12) * inner)}`;
   }).join("");
-  const rimC = acc.has("rims") ? mixC(ac, "#121A4E", .35) : null;
+  const rimC = acc.has("rims") ? mixC(ac, "#111215", .35) : null;
   const tire = c => `<path fill="url(#${id}t)" fill-rule="evenodd" d="${ring(c, 337, 309)}"/>
       ${circ(c, 330, "", 'fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="1 1.6"')}
-      ${circ(c, 318, "", 'fill="none" stroke="#8A93C2" stroke-opacity=".22" stroke-width="2.2"')}
+      ${circ(c, 318, "", 'fill="none" stroke="#5E626B" stroke-opacity=".22" stroke-width="2.2"')}
       <path class="tire-glint" d="${sheen(c, 334, 2.25, 1.35)}"/>${circ(c, 337, "tire-hi")}`;
-  const hub = (c, r0 = 24) => `${circ(c, r0 + 16, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"`)}${circ(c, r0 + 4, "", 'fill="none" stroke="#5A6398" stroke-width="1"')}${circ(c, r0 - 8, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".6"`)}`;
+  const hub = (c, r0 = 24) => `${circ(c, r0 + 16, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".8"`)}${circ(c, r0 + 4, "", 'fill="none" stroke="#5C616B" stroke-width="1"')}${circ(c, r0 - 8, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".6"`)}`;
   const valve = (c, inner) => `<path class="metal" d="${tube(add(c, [Math.cos(1.9) * (inner - 2), Math.sin(1.9) * (inner - 2)]), add(c, [Math.cos(1.9) * (inner - 34), Math.sin(1.9) * (inner - 34)]), 6)}"/>`;
   const wheel = (c, kind) => {
-    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 298, "", 'fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"')}${tire(c)}`;
+    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}${circ(c, 311, "", `fill="url(#${id}cf)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 298, "", 'fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"')}${tire(c)}`;
     const depth = RIM[kind] || 50, inner = 311 - depth;
     return `<path class="spokes" d="${spokes(c, inner, kind === "shallow" ? 24 : 20)}"/>
       <path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>
+      ${rimC ? "" : `<path fill="url(#${id}cf)" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>`}
       <path class="rim-glint" d="${sheen(c, 311 - depth * .45, 2.4, 1.25)}" style="stroke-width:${(depth * .22 * s).toFixed(1)}"/>
       ${L.rim_decal ? circ(c, 311 - depth / 2, "", `fill="none" stroke="${L.rim_decal}" stroke-opacity=".5" stroke-width="${(depth * .16 * s).toFixed(1)}" stroke-dasharray="${(180 * s).toFixed(1)} ${(80 * s).toFixed(1)}"`) : ""}
       ${circ(c, inner + 1, "", 'fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1"')}${valve(c, inner)}${tire(c)}`;
@@ -888,7 +894,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const disc = L.brakes === "disc";
   // schijven zitten aan de andere kant van de fiets: iets doorzichtig, achter de cassette
   const rotor = c => disc ? `<g opacity=".6">${circ(c, 76, "", `fill="none" stroke="url(#${id}m)" stroke-width="${(26 * s).toFixed(1)}"`)}
-      ${circ(c, 76, "", 'fill="none" stroke="#1A2463" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="1.4 2.2"')}
+      ${circ(c, 76, "", 'fill="none" stroke="#1E2026" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="1.4 2.2"')}
       ${Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2 + .3; return `<path class="metal" d="${tube(add(c, [Math.cos(a) * 26, Math.sin(a) * 26]), add(c, [Math.cos(a + .35) * 64, Math.sin(a + .35) * 64]), 8, 6)}"/>`; }).join("")}</g>` : "";
   // remmen
   const stayPt = t => { const [p0, c, p1] = F.stay || F.chain, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
@@ -903,7 +909,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   if (bar === "tt") {
     // tijdritstuur vanaf de bovenkant van het balhoofd: pen, basisbar met remgrepen, steunen, kussens, extensions
     const Q = d => add(spacer, d);
-    const padStops = [mixC(L.tape, "#FFFFFF", .4), mixC(L.tape, "#FFFFFF", .2), L.tape, mixC(L.tape, "#0B1240", .3), mixC(L.tape, "#0B1240", .5)];
+    const padStops = [mixC(L.tape, "#FFFFFF", .4), mixC(L.tape, "#FFFFFF", .2), L.tape, mixC(L.tape, "#0C0D10", .3), mixC(L.tape, "#0C0D10", .5)];
     cockpit = `<path class="dark" d="${tube(Q([-6, 0]), Q([74, 12]), 36, 32)}"/>
       <path class="dark" d="${tube(Q([64, 10]), Q([158, 6]), 28, 24)}${ctube(Q([156, 6]), Q([206, 4]), Q([212, -48]), 24, 16)}"/>
       <path class="dark" d="${ctube(Q([204, -30]), Q([220, -70]), Q([214, -112]), 9, 6)}"/>
@@ -913,7 +919,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path class="dark" d="${tube(Q([320, 172]), Q([328, 198]), 12, 10)}"/>`;
     cockpitAnchor = Q([190, 4]); padAnchor = Q([56, 120]);
   } else {
-    const tape = L.tape, tapeStops = [mixC(tape, "#FFFFFF", .45), mixC(tape, "#FFFFFF", .25), tape, mixC(tape, "#0B1240", .3), mixC(tape, "#0B1240", .5)];
+    const tape = L.tape, tapeStops = [mixC(tape, "#FFFFFF", .45), mixC(tape, "#FFFFFF", .25), tape, mixC(tape, "#0C0D10", .3), mixC(tape, "#0C0D10", .5)];
     const P = d => add(S, d);
     cockpit = `<path class="dark" d="${tube(spacer, S, 30, 26)}"/>
       ${part(P([-8, 0]), P([20, 2]), P([46, 2]), 24, 24, tapeStops)}
@@ -949,14 +955,17 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const label = { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" }[L.type] || "Fiets";
   return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}${bk ? ` ${esc(bk.name)}` : ""} met de kerncijfers van de rit">
     <defs>
-      <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
-      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
-      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
-      <radialGradient id="${id}t" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#1A2148"/><stop offset=".95" stop-color="#0E1436"/><stop offset="1" stop-color="#070B24"/></radialGradient>
-      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A4580"/><stop offset=".45" stop-color="#1A2463"/><stop offset="1" stop-color="#0B1240"/></linearGradient>
-      <linearGradient id="${id}sd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3878"/><stop offset=".5" stop-color="#141C52"/><stop offset="1" stop-color="#0B1240"/></linearGradient>
+      <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A3D45"/><stop offset=".7" stop-color="#1E2026"/><stop offset="1" stop-color="#111215"/></radialGradient>
+      <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3036"/><stop offset="1" stop-color="#111215"/></linearGradient>
+      <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1F2F4"/><stop offset="1" stop-color="#7F848E"/></linearGradient>
+      <radialGradient id="${id}t" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#1D1E22"/><stop offset=".95" stop-color="#111215"/><stop offset="1" stop-color="#08090B"/></radialGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3E424B"/><stop offset=".45" stop-color="#1E2026"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
+      <linearGradient id="${id}sd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34363C"/><stop offset=".5" stop-color="#1A1C21"/><stop offset="1" stop-color="#0C0D10"/></linearGradient>
       <pattern id="${id}wrap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(55)"><rect width="5" height="5" fill="none"/><rect width="1.1" height="5" fill="#000" fill-opacity=".22"/></pattern>
       <filter id="${id}soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+      <filter id="${id}grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix type="saturate" values="0"/></filter>
+      <pattern id="${id}cf" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="2" fill="#fff" fill-opacity=".045"/><rect x="2" y="2" width="2" height="2" fill="#fff" fill-opacity=".045"/></pattern>
+      <clipPath id="${id}fc">FRAMECLIP</clipPath>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
@@ -971,15 +980,15 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     <g class="bike" id="${id}b">
       <g class="wheel">
         ${wheel(RA, L.wheel_rear)}${rotor(RA)}
-        ${[54, 47, 41, 35, 30, 25].map((r, i) => circ(RA, r, "", `fill="${i ? "none" : `url(#${id}m)`}" stroke="${i % 2 ? "#5A6398" : "#B8C0E0"}" stroke-width="${i ? 1.4 : 1}" ${i ? 'stroke-dasharray="1 1.1"' : ""}`)).join("")}
-        ${circ(RA, 14, "", 'fill="#4B5692"')}
+        ${[54, 47, 41, 35, 30, 25].map((r, i) => circ(RA, r, "", `fill="${i ? "none" : `url(#${id}m)`}" stroke="${i % 2 ? "#5C616B" : "#C7CBD2"}" stroke-width="${i ? 1.4 : 1}" ${i ? 'stroke-dasharray="1 1.1"' : ""}`)).join("")}
+        ${circ(RA, 14, "", 'fill="#4A4E57"')}
         ${(() => { const top = [[-6, 106], [RA[0] + 4, RA[1] + 52]], bot = [[-6, -106], add(RA, [12, -128])];
           const run = ([a, b]) => `M${pt(...a)}L${pt(...b)}`;
           return `<path class="chain-base" d="${run(top)}${run(bot)}"/><path class="chain-link" d="${run(top)}${run(bot)}"/>`; })()}
         <g class="derailleur">
           <path class="dark" d="${ctube(add(RA, [4, -8]), add(RA, [36, -30]), add(RA, [24, -66]), 22, 16)}"/>
-          <path d="M${[[14, -56], [34, -62], [26, -134], [4, -128]].map(d => pt(...add(RA, d))).join("L")}Z" fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"/>
-          ${[[22, -64], [10, -122]].map(d => circ(add(RA, d), 12, "", 'fill="#1A2463" stroke="#B8C0E0" stroke-width="1.2" stroke-dasharray="1 1.2"') + circ(add(RA, d), 4, "", `fill="url(#${id}m)"`)).join("")}
+          <path d="M${[[14, -56], [34, -62], [26, -134], [4, -128]].map(d => pt(...add(RA, d))).join("L")}Z" fill="url(#${id}m)" stroke="#111215" stroke-width=".8"/>
+          ${[[22, -64], [10, -122]].map(d => circ(add(RA, d), 12, "", 'fill="#1E2026" stroke="#C7CBD2" stroke-width="1.2" stroke-dasharray="1 1.2"') + circ(add(RA, d), 4, "", `fill="url(#${id}m)"`)).join("")}
         </g>
       </g>
       <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${hub(FA)}</g>
@@ -987,6 +996,11 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path class="frame-hi" style="stroke:${hiColor}" d="${highlights}"/>
       <path class="frame-gloss" style="stroke:${hiColor}" filter="url(#${id}soft)" d="${highlights}"/>
       <path class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .55)}" d="${rimLight}"/>
+      <g clip-path="url(#${id}fc)">
+        <path class="frame-refl" filter="url(#${id}soft)" d="${reflBand}"/>
+        <path class="frame-spec" d="${spec}"/>
+        <rect x="0" y="0" width="${W}" height="${H}" filter="url(#${id}grain)" opacity=".09"/>
+      </g>
 
       ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([100, 30], [124, 62], [150, 96], 26)}"/><path style="fill:${ac}" d="${ctube([164, 116], [174, 130], [186, 146], 26)}"/>`
         : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}
@@ -994,27 +1008,27 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path class="cable" d="M${pt(...add(S, [30, -10]))}C${pt(...add(S, [60, -90]))} ${pt(...add(HT, [40, -40]))} ${pt(...add(HT, [-20, -40]))}"/>
       <g class="cockpit">${cockpit}</g>
       <path class="metal-line" d="M${pt(...add(sad, [-70, -14]))}L${pt(...add(sad, [-10, -28]))}L${pt(...add(sad, [80, -12]))}"/>
-      <path d="${saddle}" fill="url(#${id}sd)" stroke="#0B1240" stroke-width=".6"/>
+      <path d="${saddle}" fill="url(#${id}sd)" stroke="#0C0D10" stroke-width=".6"/>
       <path class="saddle-hi" d="M${pt(...add(sad, [-120, 18]))}C${pt(...add(sad, [-60, 24]))} ${pt(...add(sad, [20, 22]))} ${pt(...add(sad, [90, 6]))}"/>
       <g class="drive">
         <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(102 * s).toFixed(1)}"/>
         <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(108 * s).toFixed(1)}"/>
-        ${circ(BB, 92, "", 'fill="none" stroke="#3A4580" stroke-width="1"')}
+        ${circ(BB, 92, "", 'fill="none" stroke="#3E424B" stroke-width="1"')}
         <path class="chain-base" d="${sheen(BB, 106, 2.0, 1.0)}"/><path class="chain-link" d="${sheen(BB, 106, 2.0, 1.0)}"/>
         <path fill="url(#${id}k)" d="${spider}"/>
         ${Array.from({ length: 4 }, (_, i) => { const a = i * Math.PI / 2 + .5; return circ([Math.cos(a) * 80, Math.sin(a) * 80], 5, "", `fill="url(#${id}m)"`); }).join("")}
-        <path fill="url(#${id}k)" stroke="#0B1240" stroke-width=".6" d="${ctube([0, 0], [60, -40], crank, 32, 22)}"/>
+        <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${ctube([0, 0], [60, -40], crank, 32, 22)}"/>
         <path class="crank-hi" d="${edge([0, 0], [60, -40], crank, 18, 12, 1).map((p, i) => (i ? "L" : "M") + pt(...p)).join("")}"/>
-        <path fill="url(#${id}k)" stroke="#0B1240" stroke-width=".6" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 30, crank[1] - 4], 18, 14)}"/>
+        <path fill="url(#${id}k)" stroke="#0C0D10" stroke-width=".6" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 30, crank[1] - 4], 18, 14)}"/>
         <path class="metal" d="${tube([crank[0] - 12, crank[1] + 6], [crank[0] + 18, crank[1] + 6], 6)}"/>
-        ${circ(BB, 18, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"`)}${circ(BB, 7, "", 'fill="#4B5692"')}
+        ${circ(BB, 18, "", `fill="url(#${id}m)" stroke="#111215" stroke-width=".8"`)}${circ(BB, 7, "", 'fill="#4A4E57"')}
       </g>
     </g>
     <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
     ${pw && !bikeMode ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
     ${cadAvg && !bikeMode ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
-  </svg>`.replace("GRADS", grads);
+  </svg>`.replace("GRADS", grads).replace("FRAMECLIP", frame.replace(/<circle[^>]*class="ao"[^>]*\/>/g, ""));
 }
 function shoeSvg(r) {
   const g = r.garmin || r;
