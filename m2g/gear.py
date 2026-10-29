@@ -204,7 +204,9 @@ def _clean_look(lk):
             "wheel_front": lk.get("wheel_front") if lk.get("wheel_front") in WHEELS[1:] else "deep",
             "wheel_rear": lk.get("wheel_rear") if lk.get("wheel_rear") in WHEELS else "disc",
             "brakes": "disc" if lk.get("brakes") == "disc" else "rim",
-            "accent_parts": [x for x in (lk.get("accent_parts") or ["decal"]) if x in ACCENT_PARTS]}
+            "accent_parts": [x for x in (lk.get("accent_parts") or ["decal"]) if x in ACCENT_PARTS],
+            "frame_style": "beam" if lk.get("frame_style") == "beam" else "diamond",
+            "stays": lk.get("stays") if lk.get("stays") in ("high", "dropped", "none") else ""}
 
 
 # ---------- ritten en kilometers ----------

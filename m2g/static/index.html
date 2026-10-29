@@ -735,7 +735,7 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
 /* ---------- uitzicht van een fiets: altijd getekend, nooit een foto of logo ---------- */
-const LOOK_DEFAULT = { type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
+const LOOK_DEFAULT = { frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
 const GEO = {
   tt: { RA: [-399, 70], HT: [420, 532], HB: [456, 422], seatTop: [-100, 470], seatCtrl: [-48, 250], saddle: [-146, 700], stayJoin: [-66, 290], stayCtrl: [-240, 210], bar: "tt",
     w: { seat: [58, 44], top: [46, 34], down: [80, 58], chain: [34, 20], stay: [24, 14], fork: [52, 22], post: [40, 32], head: [64, 60] } },
@@ -773,14 +773,22 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const up = [HT[0] - HB[0], HT[1] - HB[1]], ul = Math.hypot(...up), u1 = [up[0] / ul, up[1] / ul];
   const spacer = add(HT, [u1[0] * 18, u1[1] * 18]);
   // frame: [p0, controle, p1, breedte begin, breedte eind]
-  const topA = [HT[0] + 4, HT[1] - 16], topB = [G.seatTop[0] + 6, G.seatTop[1] - 14];
+  // opbouw volgt je fiets: klassieke ruit of balkframe zonder zitbuis; achtervork hoog, verlaagd of geen
+  const beam = L.frame_style === "beam";
+  const stays = L.stays || (L.type === "road" ? "high" : beam ? "none" : "dropped");
+  const seatTop = beam ? [-112, 462] : G.seatTop;
+  const topA = beam ? [HT[0] - 6, HT[1] - 22] : [HT[0] + 4, HT[1] - 16], topB = beam ? seatTop : [seatTop[0] + 6, seatTop[1] - 14];
+  const onSeat = t => { const u = 1 - t; return [u * u * 0 + 2 * u * t * G.seatCtrl[0] + t * t * seatTop[0], u * u * 10 + 2 * u * t * G.seatCtrl[1] + t * t * seatTop[1]]; };
+  const join = beam ? add(seatTop, [14, -24]) : onSeat(stays === "high" ? .9 : .58);
   const F = {
-    stay: [G.stayJoin, G.stayCtrl, RA, ...G.w.stay],
-    chain: [BB, mid(BB, RA), RA, ...G.w.chain],
-    post: [G.seatTop, mid(G.seatTop, G.saddle), add(G.saddle, [0, -10]), ...G.w.post],
-    seat: [[0, 10], G.seatCtrl, G.seatTop, ...G.w.seat],
-    top: [topA, add(mid(topA, topB), [0, L.type === "road" ? 0 : -8]), topB, ...G.w.top],
-    down: [[14, 22], add(mid([14, 22], HB), [-14, 16]), add(HB, [-6, 12]), ...G.w.down],
+    ...(stays !== "none" ? { stay: [join, add(mid(join, RA), [-40, 14]), RA, ...G.w.stay] } : {}),
+    chain: [BB, mid(BB, RA), RA, ...(beam ? [46, 24] : G.w.chain)],
+    post: [seatTop, mid(seatTop, G.saddle), add(G.saddle, [0, -10]), ...G.w.post],
+    ...(beam ? {} : { seat: [[0, 10], G.seatCtrl, seatTop, ...G.w.seat] }),
+    top: beam ? [topA, add(mid(topA, topB), [0, 10]), topB, 74, 60]
+              : [topA, add(mid(topA, topB), [0, L.type === "road" ? 0 : -8]), topB, ...G.w.top],
+    down: beam ? [add(HB, [-4, 30]), [250, 150], [-6, 2], 96, 120]
+               : [[14, 22], add(mid([14, 22], HB), [-14, 16]), add(HB, [-6, 12]), ...G.w.down],
     fork: [HB, add(mid(HB, FA), [30, 0]), FA, ...G.w.fork],
   };
   // kleuren van het frame: licht boven, donker onder, afgeleid van de kleur die je kiest
@@ -798,14 +806,14 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
   const acc = new Set(L.accent_parts || []), ac = L.accent;
   const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1A2463", .3), mixC(ac, "#0B1240", .5)];
-  const frame = ["stay", "chain"].map(k => part(...F[k])).join("")
+  const frame = ["stay", "chain"].filter(k => F[k]).map(k => part(...F[k])).join("")
     + part(...F.post, acc.has("seatpost") ? accStops : stops)
-    + ["seat", "top", "down"].map(k => part(...F[k])).join("")
+    + ["seat", "top", "down"].filter(k => F[k]).map(k => part(...F[k])).join("")
     + part(...F.fork, acc.has("fork") ? accStops : stops)
     + part(HT, mid(HT, HB), HB, ...G.w.head) + part(HT, mid(HT, spacer), spacer, 34)
     + circ(BB, 32, "", `fill="${fc}"`) + circ(RA, 17, "", `fill="${fc}"`) + circ(FA, 16, "", `fill="${fc}"`)
     + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
-  const highlights = ["seat", "top", "down", "fork", "post", "chain"].map(k => hl(...F[k])).join("");
+  const highlights = ["seat", "top", "down", "fork", "post", "chain"].filter(k => F[k]).map(k => hl(...F[k])).join("");
   const hiColor = mixC(fc, "#FFFFFF", .75);
   // wielen
   const ring = (c, ro, ri) => { const a = ro * s, b = ri * s, x = X(c[0]), y = Y(c[1]);
@@ -826,7 +834,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const disc = L.brakes === "disc";
   const rotor = c => disc ? `${circ(c, 80, "", 'fill="none" stroke="#C9CFE6" stroke-width="3.2"')}${circ(c, 66, "", 'fill="none" stroke="#8F99C4" stroke-width="1.2" stroke-dasharray="2 3"')}` : "";
   // remmen
-  const stayPt = t => { const [p0, c, p1] = F.stay, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
+  const stayPt = t => { const [p0, c, p1] = F.stay || F.chain, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
   const rearRim = stayPt(.45), frontBrake = disc ? add(FA, [-62, 70]) : add(HB, [26, -38]);
   const brakes = disc
     ? `<path class="dark" d="${tube(add(FA, [-80, 52]), add(FA, [-46, 92]), 26, 20)}${tube(add(RA, [52, 58]), add(RA, [86, 34]), 24, 18)}"/>`
@@ -1673,6 +1681,8 @@ function lookEditor(b) {
   const WH = { deep: "Hoge velg", mid: "Middelhoge velg", shallow: "Lage velg" };
   return `<fieldset class="look"><legend>Uitzicht in de ritkaart</legend>
     <label class="field">Type <select data-l="type">${opt("type", { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" })}</select></label>
+    <label class="field">Frame-opbouw <select data-l="frame_style">${opt("frame_style", { diamond: "Klassiek (ruit)", beam: "Balk, zonder zitbuis" })}</select></label>
+    <label class="field">Achtervork <select data-l="stays">${opt("stays", { "": "Automatisch", high: "Hoog", dropped: "Verlaagd", none: "Geen" })}</select></label>
     <label class="field">Voorwiel <select data-l="wheel_front">${opt("wheel_front", WH)}</select></label>
     <label class="field">Achterwiel <select data-l="wheel_rear">${opt("wheel_rear", { disc: "Dichte schijf", ...WH })}</select></label>
     <label class="field">Remmen <select data-l="brakes">${opt("brakes", { rim: "Velgremmen", disc: "Schijfremmen" })}</select></label>
