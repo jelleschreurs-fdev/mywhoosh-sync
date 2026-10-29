@@ -168,6 +168,14 @@ button, input { font: inherit; color: inherit; }
 .art .metal { fill: #B8C0E0; }
 .art .metal-line { fill: none; stroke: #B8C0E0; stroke-width: 1.2; }
 .art .chain { fill: none; stroke: #5A6398; stroke-width: 1.6; stroke-dasharray: 1.6 1; }
+.art .chain-base { fill: none; stroke: #20285E; stroke-width: 2.6; }
+.art .chain-link { fill: none; stroke: #A9B2D8; stroke-width: 1.1; stroke-dasharray: 1.3 1.1; }
+.art .tire-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: 2.2; stroke-linecap: round; }
+.art .rim-glint { fill: none; stroke: rgba(255, 255, 255, .14); stroke-linecap: round; }
+.art .frame-gloss { fill: none; stroke-width: 3.4; opacity: .45; stroke-linecap: round; }
+.art .frame-rim { fill: none; stroke-width: 1; opacity: .55; stroke-linecap: round; }
+.art .saddle-hi { fill: none; stroke: rgba(255, 255, 255, .28); stroke-width: 1; }
+.art .crank-hi { fill: none; stroke: rgba(255, 255, 255, .3); stroke-width: .9; }
 .art .chainring { fill: none; stroke: #141C52; stroke-width: 5; }
 .art .teeth { fill: none; stroke: #9AA3CC; stroke-width: 2.2; stroke-dasharray: 1.2 1.6; }
 @media (prefers-reduced-motion: no-preference) {
@@ -837,6 +845,8 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
   const highlights = (beam ? ["fork", "chain"] : ["seat", "top", "down", "fork", "post", "chain"]).filter(k => F[k]).map(k => hl(...F[k])).join("") + (beam ? beamParts.hi : "");
   const hiColor = mixC(fc, "#FFFFFF", .75);
+  const lo = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .44, w1 * .44, -1).map(p => pt(...p)).join("L")}`;
+  const rimLight = (beam ? ["fork", "chain"] : ["top", "down", "fork", "chain"]).filter(k => F[k]).map(k => lo(...F[k])).join("");
   // wielen
   const ring = (c, ro, ri) => { const a = ro * s, b = ri * s, x = X(c[0]), y = Y(c[1]);
     return `M${x - a} ${y}a${a} ${a} 0 1 0 ${2 * a} 0a${a} ${a} 0 1 0 ${-2 * a} 0ZM${x - b} ${y}a${b} ${b} 0 1 1 ${2 * b} 0a${b} ${b} 0 1 1 ${-2 * b} 0Z`; };
@@ -846,15 +856,26 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     return `M${pt(c[0] + Math.cos(a) * 22, c[1] + Math.sin(a) * 22)}L${pt(c[0] + Math.cos(a + .12) * inner, c[1] + Math.sin(a + .12) * inner)}`;
   }).join("");
   const rimC = acc.has("rims") ? mixC(ac, "#121A4E", .35) : null;
+  const tire = c => `<path fill="url(#${id}t)" fill-rule="evenodd" d="${ring(c, 337, 309)}"/>
+      ${circ(c, 330, "", 'fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.6" stroke-dasharray="1 1.6"')}
+      ${circ(c, 318, "", 'fill="none" stroke="#8A93C2" stroke-opacity=".22" stroke-width="2.2"')}
+      <path class="tire-glint" d="${sheen(c, 334, 2.25, 1.35)}"/>${circ(c, 337, "tire-hi")}`;
+  const hub = (c, r0 = 24) => `${circ(c, r0 + 16, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"`)}${circ(c, r0 + 4, "", 'fill="none" stroke="#5A6398" stroke-width="1"')}${circ(c, r0 - 8, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".6"`)}`;
+  const valve = (c, inner) => `<path class="metal" d="${tube(add(c, [Math.cos(1.9) * (inner - 2), Math.sin(1.9) * (inner - 2)]), add(c, [Math.cos(1.9) * (inner - 34), Math.sin(1.9) * (inner - 34)]), 6)}"/>`;
   const wheel = (c, kind) => {
-    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 323, "tire")}${circ(c, 335, "tire-hi")}`;
+    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 298, "", 'fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"')}${tire(c)}`;
     const depth = RIM[kind] || 50, inner = 311 - depth;
-    return `<path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/><path class="spokes" d="${spokes(c, inner, kind === "shallow" ? 24 : 20)}"/>
+    return `<path class="spokes" d="${spokes(c, inner, kind === "shallow" ? 24 : 20)}"/>
+      <path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/>
+      <path class="rim-glint" d="${sheen(c, 311 - depth * .45, 2.4, 1.25)}" style="stroke-width:${(depth * .22 * s).toFixed(1)}"/>
       ${L.rim_decal ? circ(c, 311 - depth / 2, "", `fill="none" stroke="${L.rim_decal}" stroke-opacity=".5" stroke-width="${(depth * .16 * s).toFixed(1)}" stroke-dasharray="${(180 * s).toFixed(1)} ${(80 * s).toFixed(1)}"`) : ""}
-      ${circ(c, 305, "rim-hi")}${circ(c, 323, "tire")}${circ(c, 335, "tire-hi")}`;
+      ${circ(c, inner + 1, "", 'fill="none" stroke="#000" stroke-opacity=".3" stroke-width="1"')}${valve(c, inner)}${tire(c)}`;
   };
   const disc = L.brakes === "disc";
-  const rotor = c => disc ? `${circ(c, 80, "", 'fill="none" stroke="#C9CFE6" stroke-width="3.2"')}${circ(c, 66, "", 'fill="none" stroke="#8F99C4" stroke-width="1.2" stroke-dasharray="2 3"')}` : "";
+  // schijven zitten aan de andere kant van de fiets: iets doorzichtig, achter de cassette
+  const rotor = c => disc ? `<g opacity=".6">${circ(c, 76, "", `fill="none" stroke="url(#${id}m)" stroke-width="${(26 * s).toFixed(1)}"`)}
+      ${circ(c, 76, "", 'fill="none" stroke="#1A2463" stroke-opacity=".55" stroke-width="2.4" stroke-dasharray="1.4 2.2"')}
+      ${Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2 + .3; return `<path class="metal" d="${tube(add(c, [Math.cos(a) * 26, Math.sin(a) * 26]), add(c, [Math.cos(a + .35) * 64, Math.sin(a + .35) * 64]), 8, 6)}"/>`; }).join("")}</g>` : "";
   // remmen
   const stayPt = t => { const [p0, c, p1] = F.stay || F.chain, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
   const rearRim = stayPt(.45), frontBrake = disc ? add(FA, [-62, 70]) : add(HB, [26, -38]);
@@ -884,6 +905,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       ${part(P([-8, 0]), P([20, 2]), P([46, 2]), 24, 24, tapeStops)}
       ${part(P([44, 2]), P([118, 0]), P([96, -72]), 24, 24, tapeStops)}
       ${part(P([96, -72]), P([84, -116]), P([28, -118]), 24, 24, tapeStops)}
+      <path fill="url(#${id}wrap)" d="${ctube(P([10, 2]), P([30, 2]), P([46, 2]), 24)}${ctube(P([44, 2]), P([118, 0]), P([96, -72]), 24)}${ctube(P([96, -72]), P([84, -116]), P([28, -118]), 24)}"/>
       <path class="dark" d="M${[[40, 0], [52, 34], [74, 44], [88, 34], [80, 4]].map(d => pt(...P(d))).join("L")}Z"/>
       <path class="dark" d="${ctube(P([80, 14]), P([104, -24]), P([94, -64]), 9, 6)}"/>`;
     cockpitAnchor = P([4, 4]); padAnchor = P([104, -40]);
@@ -916,6 +938,11 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
       <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
+      <radialGradient id="${id}t" cx=".5" cy=".5" r=".5"><stop offset=".9" stop-color="#1A2148"/><stop offset=".95" stop-color="#0E1436"/><stop offset="1" stop-color="#070B24"/></radialGradient>
+      <linearGradient id="${id}k" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A4580"/><stop offset=".45" stop-color="#1A2463"/><stop offset="1" stop-color="#0B1240"/></linearGradient>
+      <linearGradient id="${id}sd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E3878"/><stop offset=".5" stop-color="#141C52"/><stop offset="1" stop-color="#0B1240"/></linearGradient>
+      <pattern id="${id}wrap" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(55)"><rect width="5" height="5" fill="none"/><rect width="1.1" height="5" fill="#000" fill-opacity=".22"/></pattern>
+      <filter id="${id}soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
@@ -930,26 +957,43 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     <g class="bike" id="${id}b">
       <g class="wheel">
         ${wheel(RA, L.wheel_rear)}${rotor(RA)}
-        ${circ(RA, 48, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width="1"`)}${circ(RA, 30, "", 'fill="#4B5692"')}
-        <path class="chain" d="M${pt(0, 106)}L${pt(RA[0], 118)}M${pt(0, -106)}L${pt(RA[0] + 7, -60)}"/>
-        <path class="dark" d="${tube(RA, add(RA, [23, -52]), 20, 14)}"/>${circ(add(RA, [21, -60]), 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}${circ(add(RA, [5, -116]), 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
+        ${[54, 47, 41, 35, 30, 25].map((r, i) => circ(RA, r, "", `fill="${i ? "none" : `url(#${id}m)`}" stroke="${i % 2 ? "#5A6398" : "#B8C0E0"}" stroke-width="${i ? 1.4 : 1}" ${i ? 'stroke-dasharray="1 1.1"' : ""}`)).join("")}
+        ${circ(RA, 14, "", 'fill="#4B5692"')}
+        ${(() => { const top = [[-6, 106], [RA[0] + 4, RA[1] + 52]], bot = [[-6, -106], add(RA, [12, -128])];
+          const run = ([a, b]) => `M${pt(...a)}L${pt(...b)}`;
+          return `<path class="chain-base" d="${run(top)}${run(bot)}"/><path class="chain-link" d="${run(top)}${run(bot)}"/>`; })()}
+        <g class="derailleur">
+          <path class="dark" d="${ctube(add(RA, [4, -8]), add(RA, [36, -30]), add(RA, [24, -66]), 22, 16)}"/>
+          <path d="M${[[14, -56], [34, -62], [26, -134], [4, -128]].map(d => pt(...add(RA, d))).join("L")}Z" fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"/>
+          ${[[22, -64], [10, -122]].map(d => circ(add(RA, d), 12, "", 'fill="#1A2463" stroke="#B8C0E0" stroke-width="1.2" stroke-dasharray="1 1.2"') + circ(add(RA, d), 4, "", `fill="url(#${id}m)"`)).join("")}
+        </g>
       </g>
-      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}</g>
+      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${hub(FA)}</g>
       <g class="frame" stroke-width="3" stroke-linejoin="round">${frame}</g>
       <path class="frame-hi" style="stroke:${hiColor}" d="${highlights}"/>
+      <path class="frame-gloss" style="stroke:${hiColor}" filter="url(#${id}soft)" d="${highlights}"/>
+      <path class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .55)}" d="${rimLight}"/>
+      ${[add(HT, [-30, -20]), beam ? [-90, 470] : add(seatTop, [0, -16]), [0, 0]].map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${(40 * s).toFixed(1)}" class="ao" filter="url(#${id}soft)"/>`).join("")}
       ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([150, 96], [190, 150], [232, 206], 26)}"/><path style="fill:${ac}" d="${ctube([250, 228], [262, 246], [276, 266], 26)}"/>`
         : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}
       ${brakes}
       <path class="cable" d="M${pt(...add(S, [30, -10]))}C${pt(...add(S, [60, -90]))} ${pt(...add(HT, [40, -40]))} ${pt(...add(HT, [-20, -40]))}"/>
       <g class="cockpit">${cockpit}</g>
-      <path class="dark" d="${saddle}"/><path class="metal-line" d="M${pt(...add(sad, [-54, -14]))}L${pt(...add(sad, [0, -24]))}L${pt(...add(sad, [66, -14]))}"/>
+      <path class="metal-line" d="M${pt(...add(sad, [-70, -14]))}L${pt(...add(sad, [-10, -28]))}L${pt(...add(sad, [80, -12]))}"/>
+      <path d="${saddle}" fill="url(#${id}sd)" stroke="#0B1240" stroke-width=".6"/>
+      <path class="saddle-hi" d="M${pt(...add(sad, [-120, 18]))}C${pt(...add(sad, [-60, 24]))} ${pt(...add(sad, [20, 22]))} ${pt(...add(sad, [90, 6]))}"/>
       <g class="drive">
-        <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>
+        <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(102 * s).toFixed(1)}"/>
         <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(108 * s).toFixed(1)}"/>
-        <path class="dark" d="${spider}"/>
-        <path class="dark" d="${ctube([0, 0], [60, -40], crank, 30, 22)}"/>
-        <path class="dark" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 28, crank[1] - 4], 16)}"/>
-        ${circ(BB, 16, "", `fill="url(#${id}m)"`)}
+        ${circ(BB, 92, "", 'fill="none" stroke="#3A4580" stroke-width="1"')}
+        <path class="chain-base" d="${sheen(BB, 106, 2.0, 1.0)}"/><path class="chain-link" d="${sheen(BB, 106, 2.0, 1.0)}"/>
+        <path fill="url(#${id}k)" d="${spider}"/>
+        ${Array.from({ length: 4 }, (_, i) => { const a = i * Math.PI / 2 + .5; return circ([Math.cos(a) * 80, Math.sin(a) * 80], 5, "", `fill="url(#${id}m)"`); }).join("")}
+        <path fill="url(#${id}k)" stroke="#0B1240" stroke-width=".6" d="${ctube([0, 0], [60, -40], crank, 32, 22)}"/>
+        <path class="crank-hi" d="${edge([0, 0], [60, -40], crank, 18, 12, 1).map((p, i) => (i ? "L" : "M") + pt(...p)).join("")}"/>
+        <path fill="url(#${id}k)" stroke="#0B1240" stroke-width=".6" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 30, crank[1] - 4], 18, 14)}"/>
+        <path class="metal" d="${tube([crank[0] - 12, crank[1] + 6], [crank[0] + 18, crank[1] + 6], 6)}"/>
+        ${circ(BB, 18, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width=".8"`)}${circ(BB, 7, "", 'fill="#4B5692"')}
       </g>
     </g>
     <g class="hotspots">${hotspots}</g>
