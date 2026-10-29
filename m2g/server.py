@@ -202,6 +202,13 @@ class Handler(BaseHTTPRequestHandler):
                     gear.save(self._json())
                     _GEAR_CACHE.clear()
                     return self._send(200, _gear_summary())
+            if u.path == "/api/gear/assign":
+                b = self._json()
+                keys = [str(k) for k in (b.get("rides") or [])][:4]
+                with STATE.lock:
+                    gear.assign_ride(keys, b.get("bike") or None)
+                    _GEAR_CACHE.clear()
+                    return self._send(200, _gear_summary())
             if u.path == "/api/gear/replace":
                 b = self._json()
                 with STATE.lock:

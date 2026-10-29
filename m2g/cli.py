@@ -144,7 +144,7 @@ def cmd_bike_photo(a):
         return
     xy = lambda v: [float(x) for x in v.split(",")]
     anchors = {k: xy(v) for k, v in (x.split("=", 1) for x in a.anchor or [])}
-    b = gear.set_photo(a.bike, a.png, xy(a.rear), xy(a.front), anchors)
+    b = gear.set_photo(a.bike, a.png, xy(a.rear), xy(a.front), anchors, a.ground, a.wheel)
     print(f"Foto ingesteld voor {b['name']}. Herlaad de app.")
 
 
@@ -221,6 +221,8 @@ def main(argv=None):
     bp.add_argument("--rear", help="achteras in beeldpixels, bv. 412,980")
     bp.add_argument("--front", help="vooras in beeldpixels")
     bp.add_argument("--anchor", action="append", help="extra punt, bv. crankset=1200,1010")
+    bp.add_argument("--ground", type=float, help="y van het laagste punt van de wielen, in beeldpixels")
+    bp.add_argument("--wheel", type=float, help="gemiddelde hoogte van een wiel in beeldpixels (voor schuine foto's)")
     bp.add_argument("--remove", action="store_true")
     w = sub.add_parser("watch", help="automatisch uploaden na elke MyWhoosh-rit")
     w.add_argument("--interval", type=int, default=60)

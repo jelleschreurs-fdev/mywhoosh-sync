@@ -124,15 +124,16 @@ Not affiliated with MyWhoosh, Garmin or Strava.
 
 Hover over the bike to see what's on it; click a point to zoom in. For every component you get the km since it was fitted (split indoor and outdoor), its age, wear against a limit, and an estimated replacement date based on your last 8 weeks.
 
-- Indoor rides count for the bike you mark as used indoors, outdoor rides for the bike used outdoors.
+- Each ride gets a bike: the one you pick on the ride card, otherwise the bike linked to the activity in Garmin Connect (Gear), otherwise your indoor or outdoor bike.
+- Wet outdoor rides (Garmin's activity weather) count heavier for chain, cassette, chainrings and brake pads. Factors are rules of thumb and can be changed under `wet_factors` in `gear.json`.
 - Per component you choose where it counts: tyres only outdoors, the trainer's cassette only indoors, chain and crankset both.
 - Default limits are rules of thumb (chain 4000 km, tyres 3000–4000 km or 3 years, cassette 12 000 km). Measure your chain anyway.
 - *Replace with new* closes the old component and starts a new one today, so history is kept.
 
-Your own photo instead of the drawing: a PNG with transparent background, plus where the axles are in pixels:
+Your own photo instead of the drawing: a PNG with transparent background, plus where the axles are, where the wheels touch the ground and how tall a wheel is, all in pixels. The bike may face left or stand at an angle; a straight side view against a plain wall gives the cleanest cut-out.
 
 ```
-mywhoosh-sync bike-photo "Tijdritfiets" bike.png --rear 412,980 --front 1630,980 --anchor crankset=1010,1035
+mywhoosh-sync bike-photo "Tijdritfiets" bike.png --rear 412,980 --front 1630,980 --ground 1320 --wheel 670 --anchor crankset=1010,1035
 ```
 
 Everything lives in `~/.mywhoosh-sync/gear.json` and `bikes/`.

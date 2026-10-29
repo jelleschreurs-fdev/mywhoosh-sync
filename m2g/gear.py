@@ -22,6 +22,10 @@ PHOTOS = paths.HOME / "bikes"
 LEGACY = paths.HOME / "bike.json"
 
 COUNTS = ("outdoor", "indoor", "all")
+# Natte ritten slijten aandrijving en remmen sneller: zoveel keer telt een natte km.
+# Vuistregels, geen meting; aanpasbaar in gear.json onder "wet_factors".
+WET = {"chain": 2.0, "cassette": 1.5, "chainrings": 1.5, "trainer_cassette": 1.0, "brake_pads": 2.5,
+       "tire_front": 1.2, "tire_rear": 1.2, "pedals": 1.2, "cleats": 1.2}
 # type, label, ankerpunt in mm (trapas = oorsprong, y omhoog), telt mee, km-grens, maanden-grens
 PART_TYPES = [
     ("frame", "Frame", [190, 470], "all", None, None),
@@ -73,6 +77,7 @@ def load():
                 comps = [new_component(rename.get(k, k), v) for k, v in old.items() if rename.get(k, k) in TYPES]
                 cfg["bikes"].append(new_bike("Mijn fiets", comps))
     cfg.setdefault("bikes", [])
+    cfg.setdefault("assign", {})
     return cfg
 
 
@@ -103,16 +108,33 @@ def _clean(cfg):
                           "limit_km": num(c.get("limit_km")), "limit_months": num(c.get("limit_months")),
                           "start_km": num(c.get("start_km")) or 0})
         nb = {"id": str(b.get("id") or _id())[:16], "name": str(b.get("name") or "Fiets").strip()[:60],
-              "indoor": bool(b.get("indoor")), "outdoor": bool(b.get("outdoor")), "components": comps}
+              "indoor": bool(b.get("indoor")), "outdoor": bool(b.get("outdoor")), "components": comps,
+              "garmin_uuid": str(b.get("garmin_uuid") or "")[:64] or None}
         if isinstance(b.get("photo"), dict):
             nb["photo"] = b["photo"]
         bikes.append(nb)
-    return {"bikes": bikes}
+    ids = {b["id"] for b in bikes}
+    assign = {str(k)[:40]: v for k, v in (cfg.get("assign") or {}).items() if v in ids}
+    wet = {k: max(1.0, min(5.0, float(v))) for k, v in (cfg.get("wet_factors") or {}).items() if k in TYPES}
+    return {"bikes": bikes, "assign": assign, **({"wet_factors": wet} if wet else {})}
+
+
+def assign_ride(ride_keys, bike_id):
+    """Rit zelf aan een fiets koppelen (of de koppeling wissen met bike_id=None)."""
+    cfg = load()
+    for k in ride_keys:
+        cfg.setdefault("assign", {}).pop(k, None)
+        if bike_id:
+            cfg["assign"][k] = bike_id
+    return save(cfg)
 
 
 def save(cfg):
     old = {b["id"]: b for b in load()["bikes"]}
+    keep_assign = "assign" not in cfg
     cfg = _clean(cfg)
+    if keep_assign:
+        cfg["assign"] = _clean({"bikes": cfg["bikes"], "assign": load().get("assign")})["assign"]
     for b in cfg["bikes"]:                     # foto-gegevens komen nooit uit de UI
         b.pop("photo", None)
         if old.get(b["id"], {}).get("photo"):
@@ -151,15 +173,17 @@ def photo_path(bike_id):
     return PHOTOS / f"{bike_id}.png"
 
 
-def set_photo(bike_id, src, rear, front, anchors=None):
+def set_photo(bike_id, src, rear, front, anchors=None, ground_y=None, wheel_h=None):
     cfg = load()
     b = next((x for x in cfg["bikes"] if x["id"] == bike_id or x["name"].lower() == str(bike_id).lower()), None)
     if not b:
-        raise KeyError("Fiets niet gevonden.")
+        b = new_bike(str(bike_id), indoor=False, outdoor=False)
+        cfg["bikes"].append(b)
     w, h = _png_size(src)
     PHOTOS.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(src, photo_path(b["id"]))
-    b["photo"] = {"width": w, "height": h, "rear_axle": list(rear), "front_axle": list(front), "anchors": anchors or {}}
+    b["photo"] = {"width": w, "height": h, "rear_axle": list(rear), "front_axle": list(front), "anchors": anchors or {},
+                  **({"ground_y": float(ground_y)} if ground_y else {}), **({"wheel_h": float(wheel_h)} if wheel_h else {})}
     FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
     return b
 
@@ -182,25 +206,115 @@ def is_indoor_type(t):
     return "indoor" in t or "virtual" in t or "trainer" in t
 
 
-def rides(backend, d_from, d_to):
-    """Fietsritten in het bereik, elk één keer: Garmin plus lokale ritten die niet in Garmin staan."""
+WEATHER = paths.HOME / "weather_cache.json"
+GEAR_LINKS = paths.HOME / "gear_links.json"
+
+
+def _read_json(p, default):
+    try:
+        return json.loads(p.read_text())
+    except (OSError, ValueError):
+        return default
+
+
+def _garmin_api(backend):
+    r = getattr(backend, "reader", None)
+    return r if r is not None and hasattr(r, "bike_gear") else None
+
+
+def garmin_bikes(backend):
+    api = _garmin_api(backend)
+    if not api:
+        return []
+    try:
+        return api.bike_gear()
+    except Exception as e:
+        log.info("Fietsen uit Garmin niet leesbaar: %s", e)
+        return []
+
+
+def _gear_links(api, cfg):
+    """Activiteit-id -> onze fiets, via de fiets die in Garmin aan de activiteit hangt. Eén aanroep per fiets."""
+    links = _read_json(GEAR_LINKS, {})
+    for b in cfg["bikes"]:
+        if not b.get("garmin_uuid") or not api:
+            continue
+        try:
+            for aid in api.gear_activity_ids(b["garmin_uuid"]):
+                links[aid] = b["id"]
+        except Exception as e:
+            log.info("Activiteiten van fiets %s niet leesbaar: %s", b["name"], e)
+    valid = {b["id"] for b in cfg["bikes"]}
+    links = {k: v for k, v in links.items() if v in valid}
+    paths.ensure_dirs()
+    GEAR_LINKS.write_text(json.dumps(links))
+    return links
+
+
+def _weather(api, acts, budget=30):
+    """Weer per buitenrit, één keer opgehaald en daarna bewaard."""
+    cache = _read_json(WEATHER, {})
+    todo = [a["id"] for a in acts if a["id"] not in cache]
+    for aid in todo[:budget] if api else []:
+        try:
+            cache[aid] = api.activity_weather(aid)
+        except Exception as e:
+            log.info("Weer voor %s niet leesbaar: %s", aid, e)
+            cache[aid] = None
+    if todo and api:
+        WEATHER.write_text(json.dumps(cache))
+    return cache
+
+
+def rides(backend, d_from, d_to, cfg=None):
+    """Fietsritten in het bereik, elk één keer: Garmin plus lokale ritten die niet in Garmin staan.
+
+    Per rit: de fiets (zelf gekozen > fiets in Garmin > binnen/buiten-regel) en het weer.
+    """
+    cfg = cfg or load()
     out, acts = [], []
     if backend is not None and backend.connected():
         try:
             acts = [a for a in backend.list_activities(d_from, d_to) if any(k in (a.get("type") or "").lower() for k in CYCLING)]
         except Exception as e:
             log.warning("Garmin-activiteiten voor slijtage: %s", e)
-    for a in acts:
-        out.append({"start": a["start"], "km": (a.get("distance_m") or 0) / 1000, "indoor": is_indoor_type(a.get("type")), "src": "garmin"})
+    api = _garmin_api(backend) if acts else None
+    links = _gear_links(api, cfg) if api else _read_json(GEAR_LINKS, {})
+    outdoor = [a for a in acts if not is_indoor_type(a.get("type"))]
+    weather = _weather(api, outdoor) if outdoor else {}
     lo = datetime.combine(d_from, datetime.min.time(), timezone.utc)
     local = [r for r in plan.scan().values() if r["start"] >= lo and r.get("distance_m")]
     matched = plan.match(local, acts) if acts else {}
+    by_gid = {gid: lk for lk, (gid, _) in matched.items()}
+    for a in acts:
+        keys = [f"g:{a['id']}"] + ([by_gid[a["id"]]] if a["id"] in by_gid else [])
+        out.append({"keys": keys, "start": a["start"], "km": (a.get("distance_m") or 0) / 1000,
+                    "indoor": is_indoor_type(a.get("type")), "src": "garmin",
+                    "garmin_bike": links.get(a["id"]), "weather": weather.get(a["id"])})
     for r in local:
         if r["key"] in matched or r.get("manufacturer") == "garmin":
             continue
         indoor = bool(r.get("virtual")) or r["source"] in ("mywhoosh", "cloud")
-        out.append({"start": r["start"], "km": r["distance_m"] / 1000, "indoor": indoor, "src": r["source"]})
+        out.append({"keys": [r["key"]], "start": r["start"], "km": r["distance_m"] / 1000, "indoor": indoor,
+                    "src": r["source"], "garmin_bike": None, "weather": None})
     return out
+
+
+def assign(cfg, ride_list):
+    """Fiets per rit: zelf gekozen, anders de fiets in Garmin, anders binnen/buiten-regel."""
+    indoor_bike = next((b["id"] for b in cfg["bikes"] if b["indoor"]), None)
+    outdoor_bike = next((b["id"] for b in cfg["bikes"] if b["outdoor"]), None)
+    manual = cfg.get("assign") or {}
+    for r in ride_list:
+        own = next((manual[k] for k in r.get("keys", []) if k in manual), None)
+        if own:
+            r["bike"], r["by"] = own, "zelf"
+        elif r.get("garmin_bike"):
+            r["bike"], r["by"] = r["garmin_bike"], "garmin"
+        else:
+            r["bike"], r["by"] = (indoor_bike if r["indoor"] else outdoor_bike), "regel"
+        r["day"] = r["start"].astimezone().date()
+    return ride_list
 
 
 def _add_months(d, m):
@@ -211,11 +325,8 @@ def _add_months(d, m):
 def compute(cfg, ride_list, today=None):
     """Per onderdeel: km (binnen/buiten), leeftijd, slijtage en geschatte vervangdatum."""
     today = today or date.today()
-    indoor_bike = next((b["id"] for b in cfg["bikes"] if b["indoor"]), None)
-    outdoor_bike = next((b["id"] for b in cfg["bikes"] if b["outdoor"]), None)
-    for r in ride_list:
-        r["bike"] = indoor_bike if r["indoor"] else outdoor_bike
-        r["day"] = r["start"].astimezone().date()
+    assign(cfg, ride_list)
+    wet_f = {**WET, **(cfg.get("wet_factors") or {})}
     stats = {}
     for b in cfg["bikes"]:
         bike_rides = [r for r in ride_list if r["bike"] == b["id"]]
@@ -226,12 +337,15 @@ def compute(cfg, ride_list, today=None):
             km_in = sum(r["km"] for r in mine if r["indoor"])
             km_out = sum(r["km"] for r in mine if not r["indoor"])
             km = (c.get("start_km") or 0) + km_in + km_out
-            recent = sum(r["km"] for r in mine if r["day"] > today - timedelta(days=56))
+            f = wet_f.get(c["part"], 1.0)
+            km_wet = sum(r["km"] for r in mine if (r.get("weather") or {}).get("wet"))
+            wear = km + km_wet * (f - 1)                     # slijtage-km: natte km tellen zwaarder
+            recent = sum(r["km"] * (f if (r.get("weather") or {}).get("wet") else 1) for r in mine if r["day"] > today - timedelta(days=56))
             per_day = recent / 56
             eta, eta_by = None, None
-            pct = km / c["limit_km"] if c.get("limit_km") else None
+            pct = wear / c["limit_km"] if c.get("limit_km") else None
             if c.get("limit_km") and not c["retired"]:
-                left = c["limit_km"] - km
+                left = c["limit_km"] - wear
                 if left <= 0:
                     eta = today
                 elif per_day > 0:
@@ -250,6 +364,7 @@ def compute(cfg, ride_list, today=None):
                 elif (pct and pct >= .8) or (eta and eta <= today + timedelta(days=30)):
                     status = "soon"
             stats[c["id"]] = {"km": round(km), "km_indoor": round(km_in), "km_outdoor": round(km_out),
+                              "km_wet": round(km_wet), "wear_km": round(wear), "wet_factor": f,
                               "rides": len(mine), "age_days": (end - start).days, "per_week": round(per_day * 7),
                               "pct": round(pct, 3) if pct is not None else None,
                               "eta": eta.isoformat() if eta else None, "eta_by": eta_by, "status": status,
@@ -257,14 +372,25 @@ def compute(cfg, ride_list, today=None):
     return stats
 
 
+def _weather_brief(w):
+    return {k: w.get(k) for k in ("wet", "temp_c", "desc", "wind_kmh")} if w else None
+
+
 def summary(backend, today=None):
     cfg = load()
     today = today or date.today()
     starts = [_d(c["installed"]) for b in cfg["bikes"] for c in b["components"]]
-    d_from = max(min(starts, default=today), today - timedelta(days=3 * 365))
-    rl = rides(backend, d_from, today) if starts else []
+    d_from = max(min(starts + [today - timedelta(days=62)]), today - timedelta(days=3 * 365))
+    rl = rides(backend, d_from, today, cfg) if cfg["bikes"] else []
+    stats = compute(cfg, rl, today)
     for b in cfg["bikes"]:
         b["photo_v"] = int(photo_path(b["id"]).stat().st_mtime) if b.get("photo") and photo_path(b["id"]).exists() else 0
-    return {"bikes": cfg["bikes"], "stats": compute(cfg, rl, today), "types": list(TYPES.values()),
+    per_ride = {}
+    for r in rl:
+        if r["day"] >= today - timedelta(days=62):
+            for k in r["keys"]:
+                per_ride[k] = {"bike": r["bike"], "by": r["by"], "weather": _weather_brief(r.get("weather"))}
+    return {"bikes": cfg["bikes"], "stats": stats, "types": list(TYPES.values()), "rides": per_ride,
+            "garmin_bikes": garmin_bikes(backend) if cfg["bikes"] else [],
             "counted_rides": len(rl), "since": d_from.isoformat(),
             "garmin": bool(backend is not None and backend.connected())}

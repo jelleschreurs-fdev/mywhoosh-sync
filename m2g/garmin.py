@@ -92,11 +92,56 @@ def save_personal_key(key: str):
     PERSONAL_TOKEN.unlink(missing_ok=True)
 
 
+def weather_from_json(w):
+    """Garmin-weer bij een activiteit. Temperatuur komt in Fahrenheit."""
+    if not isinstance(w, dict) or not w:
+        return None
+    desc = ((w.get("weatherTypeDTO") or {}).get("desc") or "").strip()
+    f = w.get("temp")
+    temp = round((f - 32) * 5 / 9, 1) if isinstance(f, (int, float)) else None
+    wind = w.get("windSpeed")
+    wet = any(x in desc.lower() for x in ("rain", "drizzle", "shower", "snow", "sleet", "thunder", "storm", "regen"))
+    return {"wet": wet, "temp_c": temp, "desc": desc or None, "humidity": w.get("relativeHumidity"),
+            "wind_kmh": round(wind * 1.609) if isinstance(wind, (int, float)) else None}
+
+
+class GearApi:
+    """Fietsen in Garmin, welke activiteiten aan welke fiets hangen, en het weer per activiteit."""
+
+    def _raw(self, path, params=None):
+        raise NotImplementedError
+
+    def bike_gear(self):
+        data = self._raw("/gear-service/gear/v2/list", {"start": 0, "limit": 50}) or []
+        items = data if isinstance(data, list) else (data.get("gearList") or data.get("items") or data.get("gear") or [])
+        out = []
+        for g in items:
+            kind = str(g.get("gearTypeName") or g.get("gearType") or g.get("gearTypeKey") or "").lower()
+            if kind and "bike" not in kind:
+                continue
+            out.append({"uuid": g.get("uuid") or g.get("gearUuid"), "status": g.get("gearStatusName") or g.get("status"),
+                        "name": g.get("displayName") or g.get("customMakeModel") or g.get("gearModelName") or "Fiets"})
+        return [g for g in out if g["uuid"]]
+
+    def gear_activity_ids(self, uuid):
+        last = None
+        for u in dict.fromkeys([uuid, uuid.replace("-", "")]):
+            try:
+                acts = self._raw(f"/activitylist-service/activities/{u}/gear", {"start": 0, "limit": 1000}) or []
+                return [str(a.get("activityId")) for a in acts if a.get("activityId")]
+            except Exception as e:
+                last = e
+        raise last
+
+    def activity_weather(self, activity_id):
+        return weather_from_json(self._raw(f"/activity-service/activity/{activity_id}/weather"))
+
+
 class PersonalApiError(Exception):
     pass
 
 
-class PersonalApiReader:
+class PersonalApiReader(GearApi):
     """Officiële, alleen-lezen Garmin Personal API."""
     name = "personal_api"
     label = "Garmin Personal API"
@@ -152,6 +197,9 @@ class PersonalApiReader:
                     continue
                 raise PersonalApiError(f"Garmin Personal API gaf fout {e.code}.") from e
         raise PersonalApiError("Garmin Personal API bleef te druk (429/5xx).")
+
+    def _raw(self, path, params=None):
+        return self._get(path, params or {})
 
     def list_activities(self, d_from, d_to):
         """Nieuwste eerst, per 20 (groter geeft fout 500), tot vóór het bereik."""
@@ -339,7 +387,7 @@ class GarminUploader:
         return "failed", None, json.dumps(res)[:500]
 
 
-class LoginReader:
+class LoginReader(GearApi):
     """Lezen via de Garmin-login, als er geen Personal API-key is."""
     name = "garmin_login"
     label = "Garmin-login"
@@ -354,6 +402,11 @@ class LoginReader:
 
     def list_activities(self, d_from, d_to):
         return self.up.list_activities(d_from, d_to)
+
+    def _raw(self, path, params=None):
+        if not self.up.connected():
+            raise RuntimeError("Garmin niet gekoppeld.")
+        return self.up.api.connectapi(path, params=params)
 
 
 # ---------- CSV / handmatig ----------

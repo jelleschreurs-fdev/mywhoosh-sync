@@ -134,7 +134,7 @@ button, input { font: inherit; color: inherit; }
 }
 .hero-nav button:hover { background: rgba(255, 255, 255, .18); }
 .hero-nav button:disabled { opacity: .3; cursor: default; }
-.hero-figure { position: relative; flex: 1; min-height: 260px; margin: 4px -8px 0; }
+.hero-figure { position: relative; flex: 1; min-height: 500px; margin: 4px -8px 0; }
 /* de fiets breekt links en boven uit de kaart; het cijfer staat erachter, de callouts ervoor */
 .hero-figure svg.art { position: relative; z-index: 1; display: block; overflow: visible; pointer-events: none;
   width: calc(100% + 40px); height: auto; margin: -34px 0 -6px -140px; }
@@ -177,9 +177,10 @@ button, input { font: inherit; color: inherit; }
   @keyframes draw { to { stroke-dashoffset: 0; } }
 }
 .hero-num { position: absolute; right: 4px; top: -18px; text-align: right; z-index: 0; }
-.hero-meta { position: absolute; right: 8px; top: 140px; z-index: 2; text-align: right; display: grid; gap: 14px; justify-items: end; }
+.hero-meta { position: absolute; right: 8px; top: 140px; z-index: 2; text-align: right; display: grid; gap: 10px; justify-items: end; }
+.hero-meta { pointer-events: none; } .hero-meta > * { pointer-events: auto; }
 .hero-meta .l { font-size: 13px; opacity: .75; max-width: 20ch; }
-.hero-meta .spec { display: grid; gap: 10px; justify-items: end; }
+.hero-meta .spec { display: grid; gap: 8px; justify-items: end; }
 .hero-meta .spec-i { display: grid; justify-items: end; padding: 8px 12px; border-radius: 12px; background: rgba(12, 22, 90, .35); backdrop-filter: blur(6px); }
 .hero-meta .spec-i b { font: 500 14px var(--mono); }
 .hero-meta .spec-i span { font: 400 11px var(--mono); opacity: .65; }
@@ -251,7 +252,13 @@ button, input { font: inherit; color: inherit; }
 .gtab { border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; cursor: pointer; }
 .gtab[aria-selected="true"] { background: var(--cobalt); border-color: var(--cobalt); color: #fff; }
 .gtab.add { border-style: dashed; color: var(--muted); }
-.gbike { display: grid; grid-template-columns: minmax(180px, 1fr) auto auto auto; gap: 12px 18px; align-items: end; }
+.gbike { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto auto auto; gap: 12px 18px; align-items: end; }
+.gbike select { height: 40px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 14px; }
+.ride-bike { display: grid; justify-items: end; gap: 3px; font-size: 11px; margin-top: 4px; }
+.ride-bike span { opacity: .65; font-family: var(--mono); }
+.ride-bike select { background: rgba(12, 22, 90, .45); color: #fff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 999px; height: 32px; padding: 0 12px; font: 600 13px var(--sans, inherit); }
+.ride-bike em { font-style: normal; opacity: .6; }
+@media (max-width: 760px) { .ride-bike { justify-items: start; } }
 .chk { display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; height: 40px; }
 .btn.ghost-sm { height: 34px; font-size: 13px; }
 .gtable { display: grid; gap: 6px; max-height: 46vh; overflow: auto; }
@@ -765,9 +772,13 @@ function bikeSvg(r, st) {
   // de fiets van deze rit (binnen of buiten), met eigen foto als die er is
   const bk = rideBike(r);
   const ph = bk?.photo && bk.photo_v ? bk.photo : null;
+  // foto: wielbasis op die van de tekening, wielen op de grondlijn; werkt ook als de fiets naar links kijkt of schuin staat
   const photo = ph && (() => {
-    const k = (X(FA[0]) - X(RA[0])) / Math.hypot(ph.front_axle[0] - ph.rear_axle[0], ph.front_axle[1] - ph.rear_axle[1]);
-    return { k, x: +(X(RA[0]) - ph.rear_axle[0] * k).toFixed(1), y: +(Y(RA[1]) - ph.rear_axle[1] * k).toFixed(1), w: +(ph.width * k).toFixed(1), h: +(ph.height * k).toFixed(1) };
+    // schaal op de wielhoogte als die gekend is: klopt ook bij een schuine foto, waar de wielbasis korter lijkt
+    const k = ph.wheel_h ? (2 * 336 * s) / ph.wheel_h : (X(FA[0]) - X(RA[0])) / Math.abs(ph.front_axle[0] - ph.rear_axle[0]);
+    const midI = (ph.front_axle[0] + ph.rear_axle[0]) / 2, midD = (X(FA[0]) + X(RA[0])) / 2;
+    const y = ph.ground_y ? Y(70 - 336) - ph.ground_y * k : Y(RA[1]) - ph.rear_axle[1] * k;
+    return { k, x: +(midD - midI * k).toFixed(1), y: +y.toFixed(1), w: +(ph.width * k).toFixed(1), h: +(ph.height * k).toFixed(1) };
   })();
   const anchor = (part, at) => {
     const a = photo && ph.anchors?.[part];
@@ -782,7 +793,8 @@ function bikeSvg(r, st) {
     return `<g class="hs ${st.status || "ok"}" data-comp="${c.id}" tabindex="0" role="button" aria-label="${esc(t.label)}: ${esc(c.name || "")} ${st.km ?? 0} km" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><circle class="hs-hit" r="14"/><circle class="hs-ring" r="8"/><circle class="hs-dot" r="3"/></g>`;
   }).join("");
   const SX = 142;   // tekst binnen de kaart; de fiets mag erbuiten
-  const pedal = [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
+  const pedal = photo && ph.anchors?.pedals ? anchor("pedals", [0, 0]) : [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
+  const bbP = photo && ph.anchors?.crankset ? anchor("crankset", [0, 0]) : [X(-80), Y(-80)];
   return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
     <defs>
       ${grads}
@@ -842,7 +854,7 @@ function bikeSvg(r, st) {
     <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
     ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
-    ${cadAvg ? `<path class="call" d="M${X(-80)} ${Y(-80)} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
+    ${cadAvg ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${Math.min(bbP[0], X(-150))} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
   </svg>`;
 }
 function shoeSvg(r) {
@@ -862,7 +874,9 @@ function shoeSvg(r) {
 function heroSpec(r) {
   const g = r.garmin || {}, dur = fmtDur(r.duration_s || g.duration_s), km = fmtKm(r.distance_m || g.distance_m), hr = fmtHr(r.avg_hr || g.avg_hr);
   const item = (v, l) => v ? `<div class="spec-i"><b>${v}</b><span>${l}</span></div>` : "";
-  return `<div class="spec">${item([dur, km].filter(Boolean).join(" · "), "duur · afstand")}${item(hr, "gem. hartslag")}</div>`;
+  const w = typeof rideGear === "function" ? rideGear(r)?.weather : null;
+  const wx = w && (w.temp_c != null || w.desc) ? item([w.temp_c != null ? `${Math.round(w.temp_c)} °C` : null, w.wet ? "nat" : null].filter(Boolean).join(" · ") || "–", w.wet ? "natte rit, telt zwaarder" : (w.desc || "weer")) : "";
+  return `<div class="spec">${item([dur, km].filter(Boolean).join(" · "), "duur · afstand")}${item(hr, "gem. hartslag")}${wx}</div>`;
 }
 function zonesHtml(r, st) {
   const z = body?.zones?.floors;
@@ -1439,17 +1453,23 @@ function rideIndoor(r) {
   if (r.kind === "local") return !!r.virtual || ["mywhoosh", "cloud"].includes(r.source);
   return /indoor|virtual|trainer/.test(r.garmin?.type || "");
 }
+const rideKeys = r => [r.key, r.garmin?.id ? `g:${r.garmin.id}` : null].filter(Boolean);
+const rideGear = r => rideKeys(r).map(k => gearData?.rides?.[k]).find(Boolean) || null;
 function rideBike(r) {
-  const bikes = gearData?.bikes || [];
-  return bikes.find(b => rideIndoor(r) ? b.indoor : b.outdoor) || null;
+  const bikes = gearData?.bikes || [], g = rideGear(r);
+  return (g && bikes.find(b => b.id === g.bike)) || bikes.find(b => rideIndoor(r) ? b.indoor : b.outdoor) || null;
 }
 function gearChip(r) {
   const bk = rideBike(r);
   if (!bk) return `<button type="button" class="spec-edit" data-gear>Fiets en onderdelen toevoegen</button>`;
+  const g = rideGear(r), by = g?.by === "garmin" ? "uit Garmin" : g?.by === "zelf" ? "zelf gekozen" : rideIndoor(r) ? "binnenfiets" : "buitenfiets";
+  const pick = gearData.bikes.length > 1 ? `<label class="ride-bike"><span>Fiets van deze rit</span>
+    <select data-ride-bike="${esc(rideKeys(r).join(","))}">${gearData.bikes.map(b => `<option value="${b.id}" ${b.id === bk.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}${g?.by === "zelf" ? `<option value="">Automatisch</option>` : ""}</select>
+    <em>${by}</em></label>` : "";
   const live = bk.components.filter(c => !c.retired), st = gearData.stats || {};
   const due = live.filter(c => st[c.id]?.status === "due").length, soon = live.filter(c => st[c.id]?.status === "soon").length;
   const warn = due ? `<span class="gear-warn due">${due} te vervangen</span>` : soon ? `<span class="gear-warn">${soon} bijna op</span>` : "";
-  return `<button type="button" class="spec-edit" data-gear="${bk.id}">${esc(bk.name)} · ${live.length} onderdelen ${warn}</button>`;
+  return `${pick}<button type="button" class="spec-edit" data-gear="${bk.id}">${esc(bk.name)} · ${live.length} onderdelen ${warn}</button>`;
 }
 function compInfo(id) {
   for (const b of gearData?.bikes || []) { const c = b.components.find(x => x.id === id); if (c) return { b, c, t: gearType(c.part), st: gearData.stats?.[id] || {} }; }
@@ -1588,11 +1608,13 @@ function renderGear() {
   $("#gear-bike").innerHTML = `
     <div class="gbike">
       <label class="field">Naam <input data-b="name" value="${esc(b.name)}" maxlength="60"></label>
+      <label class="field">Fiets in Garmin <select data-b="garmin_uuid"><option value="">Niet gekoppeld</option>${(gearData.garmin_bikes || []).map(g => `<option value="${esc(g.uuid)}" ${g.uuid === b.garmin_uuid ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select></label>
       <label class="chk"><input type="checkbox" data-b="indoor" ${b.indoor ? "checked" : ""}> Gebruik ik binnen</label>
       <label class="chk"><input type="checkbox" data-b="outdoor" ${b.outdoor ? "checked" : ""}> Gebruik ik buiten</label>
       ${draft.length > 1 ? `<button type="button" class="btn ghost-sm" data-gdel>Fiets verwijderen</button>` : ""}
     </div>
-    ${!gearData.garmin ? `<p class="hint">Garmin is niet gekoppeld: alleen ritten op deze computer tellen nu mee.</p>` : ""}
+    <p class="hint">Welke fiets bij een rit hoort: zelf gekozen in de ritkaart, anders de fiets die je in Garmin aan de activiteit hangt, anders je binnen- of buitenfiets. Natte buitenritten tellen zwaarder voor ketting, cassette en remblokken.</p>
+    ${!gearData.garmin ? `<p class="hint">Garmin is niet gekoppeld: alleen ritten op deze computer tellen nu mee.</p>` : !(gearData.garmin_bikes || []).length ? `<p class="hint">Geen fietsen gevonden in Garmin. Voeg ze toe in Garmin Connect bij Uitrusting, dan kun je ze hier koppelen.</p>` : ""}
     <div class="gtable" role="table">
       <div class="grow head" role="row"><span>Onderdeel</span><span>Naam of model</span><span>Sinds</span><span>Telt mee</span><span>Grens km</span><span>Km bij montage</span><span></span></div>
       ${rows.map(c => `<div class="grow${c.retired ? " retired" : ""}" role="row" data-row="${c.id}">
@@ -1623,7 +1645,16 @@ document.addEventListener("input", e => {
     const t = gearType(v); c.counts = t.counts; c.limit_km = t.limit_km; c.limit_months = t.limit_months; renderGear();
   }
 });
-document.addEventListener("change", e => { if (e.target.matches("[data-gretired]")) { showRetired = e.target.checked; renderGear(); } });
+document.addEventListener("change", async e => {
+  if (e.target.matches("[data-gretired]")) { showRetired = e.target.checked; renderGear(); return; }
+  const sel = e.target.closest("[data-ride-bike]");
+  if (sel) {
+    try {
+      gearData = await api("/api/gear/assign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rides: sel.dataset.rideBike.split(","), bike: sel.value || null }) });
+      drawn = true; renderHero(); toast(sel.value ? "Rit gekoppeld. Kilometers zijn herrekend." : "Rit volgt weer Garmin of de regel.");
+    } catch (err) { toast(err.message); }
+  }
+});
 document.addEventListener("click", e => {
   if (!e.target.closest("#gear-dlg")) return;
   const t = e.target.closest("[data-gtab]"); if (t) { draftBike = +t.dataset.gtab; return renderGear(); }

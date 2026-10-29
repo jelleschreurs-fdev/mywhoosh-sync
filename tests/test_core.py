@@ -304,9 +304,9 @@ def test_gear_km_indoor_outdoor_and_replace(env, tmp_path):
     ], indoor=True, outdoor=True)
     cfg = gear.save({"bikes": [tt]})
     utc = timezone.utc
-    rl = [{"start": datetime(2026, 10, d, 17, tzinfo=utc), "km": 30, "indoor": True, "src": "x"} for d in range(1, 21)] \
-       + [{"start": datetime(2026, 10, 25, 9, tzinfo=utc), "km": 100, "indoor": False, "src": "x"},
-          {"start": datetime(2026, 8, 1, 9, tzinfo=utc), "km": 500, "indoor": False, "src": "x"}]   # vóór montage
+    rl = [{"keys": [], "start": datetime(2026, 10, d, 17, tzinfo=utc), "km": 30, "indoor": True, "src": "x"} for d in range(1, 21)] \
+       + [{"keys": [], "start": datetime(2026, 10, 25, 9, tzinfo=utc), "km": 100, "indoor": False, "src": "x"},
+          {"keys": [], "start": datetime(2026, 8, 1, 9, tzinfo=utc), "km": 500, "indoor": False, "src": "x"}]   # vóór montage
     st = gear.compute(cfg, rl, today)
     tire, chain, tc = (st[c["id"]] for c in cfg["bikes"][0]["components"])
     assert tire["km"] == 100 and tire["km_indoor"] == 0
@@ -338,3 +338,30 @@ def test_gear_clean_and_photo(env, tmp_path):
     assert gear.load()["bikes"][0]["photo"]
     gear.save({"bikes": []})               # fiets weg, foto weg
     assert not gear.photo_path(b["id"]).exists()
+
+
+def test_gear_bike_per_ride_and_wet_weather(env):
+    import importlib
+    from m2g import gear, garmin
+    importlib.reload(gear)
+    today = date(2026, 10, 28)
+    tt = gear.new_bike("Tijdrit", [gear.new_component("chain", "tt", date(2026, 10, 1), limit_km=1000)], indoor=True, outdoor=True)
+    road = gear.new_bike("Race", [gear.new_component("chain", "race", date(2026, 10, 1), limit_km=1000),
+                                  gear.new_component("tire_rear", "gp", date(2026, 10, 1))], indoor=False, outdoor=False)
+    cfg = gear.save({"bikes": [tt, road]})
+    utc = timezone.utc
+    wet = garmin.weather_from_json({"temp": 50, "weatherTypeDTO": {"desc": "Light Rain"}, "windSpeed": 10})
+    assert wet["wet"] and wet["temp_c"] == 10.0 and wet["wind_kmh"] == 16
+    rl = [
+        {"keys": ["g:1"], "start": datetime(2026, 10, 5, 9, tzinfo=utc), "km": 100, "indoor": False, "garmin_bike": road["id"], "weather": wet},
+        {"keys": ["g:2"], "start": datetime(2026, 10, 6, 9, tzinfo=utc), "km": 50, "indoor": False, "garmin_bike": None, "weather": None},
+        {"keys": ["g:3", "2026-10-07T17:00:00Z"], "start": datetime(2026, 10, 7, 17, tzinfo=utc), "km": 40, "indoor": True, "garmin_bike": None, "weather": None},
+    ]
+    cfg["assign"] = {"2026-10-07T17:00:00Z": road["id"]}       # zelf gekozen wint, ook via de lokale sleutel
+    st = gear.compute(cfg, rl, today)
+    tt_chain, race_chain, race_tire = cfg["bikes"][0]["components"][0], *cfg["bikes"][1]["components"]
+    assert st[tt_chain["id"]]["km"] == 50                       # regel: buiten -> tijdritfiets
+    assert st[race_chain["id"]]["km"] == 140                    # Garmin-fiets + zelf gekozen binnenrit
+    assert st[race_chain["id"]]["km_wet"] == 100 and st[race_chain["id"]]["wear_km"] == 240   # natte km tellen dubbel
+    assert st[race_tire["id"]]["km"] == 100                     # band telt de binnenrit niet
+    assert [r["by"] for r in rl] == ["garmin", "regel", "zelf"]

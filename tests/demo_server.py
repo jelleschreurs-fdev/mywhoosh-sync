@@ -76,6 +76,11 @@ class Reader:
     def list_activities(self, a_, b_): return ACTS
     def health(self, d0, d1): return demo_health(d0, d1)
     def hr_zones(self): return {"floors": [100, 120, 138, 155, 170], "max": 186}
+    def bike_gear(self): return [{"uuid": "g-focus", "name": "Focus Izalco", "status": "active"}, {"uuid": "g-tt", "name": "Tijdritfiets", "status": "active"}]
+    def gear_activity_ids(self, uuid): return ["7", "8", "11", "12"] if uuid == "g-focus" else []
+    def activity_weather(self, aid):
+        from m2g.garmin import weather_from_json
+        return weather_from_json({"temp": 46, "weatherTypeDTO": {"desc": "Light Rain" if aid in ("8", "12") else "Cloudy"}, "windSpeed": 12})
 
 
 class DemoGarmin:
