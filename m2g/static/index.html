@@ -227,6 +227,13 @@ button, input { font: inherit; color: inherit; }
 .prow .pb i { display: block; height: 100%; background: #6BE29E; } .prow.soon .pb i { background: var(--warn); } .prow.due .pb i { background: #FF5A4E; }
 .prow .pk em { font: 600 11.5px var(--sans, inherit); font-style: normal; color: #FFC9A6; } .prow.due .pk em { color: #FFB3AD; }
 @media (max-width: 760px) { .hero-meta .parts { width: 100%; } }
+fieldset.look { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px 14px; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 14px; }
+fieldset.look legend { font-size: 13px; font-weight: 600; padding: 0 6px; }
+fieldset.look select { height: 38px; padding: 0 10px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); color: var(--ink); font-size: 13.5px; }
+fieldset.look input[type=color] { height: 38px; width: 100%; padding: 2px; border-radius: var(--r-s); border: 1px solid var(--line-strong); background: var(--glass-strong); }
+fieldset.look .field:last-child { grid-column: 1 / -1; } fieldset.look .chips { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+fieldset.look .chk { height: 30px; }
+@media (max-width: 760px) { fieldset.look { grid-template-columns: 1fr 1fr; } }
 .style-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); }
 .style-seg button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
 .style-seg button[aria-pressed="true"] { background: var(--cobalt); color: #fff; }
@@ -607,8 +614,7 @@ ol.steps li + li { margin-top: 4px; }
   <form method="dialog" class="dlg">
     <h2>Fietsen en onderdelen</h2>
     <p>Kilometers komen uit je fietsritten in Garmin en uit MyWhoosh-ritten die nog niet in Garmin staan. Een rit binnen telt voor de fiets die je binnen gebruikt, een rit buiten voor de fiets die je buiten gebruikt. Per onderdeel kies je waar het meetelt.</p>
-    <div class="gfoot"><div class="gear-tabs" id="gear-tabs"></div>
-      <div class="style-seg" role="group" aria-label="Weergave van je fiets"><button type="button" data-style="duotone">Duotoon</button><button type="button" data-style="photo">Foto</button><button type="button" data-style="drawing">Tekening</button></div></div>
+    <div class="gear-tabs" id="gear-tabs"></div>
     <div id="gear-bike"></div>
     <div class="row-btns">
       <button class="btn" value="cancel">Sluiten</button>
@@ -728,16 +734,30 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
+/* ---------- uitzicht van een fiets: altijd getekend, nooit een foto of logo ---------- */
+const LOOK_DEFAULT = { type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
+const GEO = {
+  tt: { RA: [-399, 70], HT: [420, 532], HB: [456, 422], seatTop: [-100, 470], seatCtrl: [-48, 250], saddle: [-146, 700], stayJoin: [-66, 290], stayCtrl: [-240, 210], bar: "tt",
+    w: { seat: [58, 44], top: [46, 34], down: [80, 58], chain: [34, 20], stay: [24, 14], fork: [52, 22], post: [40, 32], head: [64, 60] } },
+  aero: { RA: [-402, 70], HT: [394, 548], HB: [432, 412], seatTop: [-138, 500], seatCtrl: [-58, 240], saddle: [-196, 694], stayJoin: [-104, 372], stayCtrl: [-260, 230], bar: "drop",
+    w: { seat: [50, 38], top: [38, 30], down: [62, 50], chain: [28, 18], stay: [20, 13], fork: [44, 22], post: [34, 28], head: [56, 52] } },
+  road: { RA: [-404, 70], HT: [385, 562], HB: [429, 418], seatTop: [-146, 495], seatCtrl: [-73, 248], saddle: [-204, 692], stayJoin: [-128, 440], stayCtrl: [-266, 255], bar: "drop",
+    w: { seat: [34, 30], top: [30, 26], down: [46, 40], chain: [24, 16], stay: [16, 12], fork: [36, 20], post: [27, 27], head: [50, 46] } },
+};
+const RIM = { deep: 80, mid: 50, shallow: 26 };
+const hexRgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); const n = m ? parseInt(m[1], 16) : 0xF2F4FB; return [n >> 16, n >> 8 & 255, n & 255]; };
+const mixC = (a, b, t) => { const x = hexRgb(a), y = hexRgb(b); return "#" + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const lookOf = bk => ({ ...LOOK_DEFAULT, ...(bk?.look || {}) });
+
 function bikeSvg(r, st, forceBike = null, bikeMode = false) {
-  const pw = fmtW(r.avg_power || r.garmin?.avg_power), hr = fmtHr(r.avg_hr || r.garmin?.avg_hr);
-  const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
+  const pw = fmtW(r.avg_power || r.garmin?.avg_power);
   const cad = st?.cadence?.filter(Boolean);
   const cadAvg = cad?.length ? Math.round(cad.reduce((a, b) => a + b, 0) / cad.length) + " rpm" : null;
-  // eigen tijdritontwerp, maten in mm, trapas = oorsprong, y omhoog
+  const bk = forceBike || rideBike(r), L = lookOf(bk), G = GEO[L.type] || GEO.tt;
   const s = 0.32, ox = 262, oy = 256, W = 640, H = 392, id = `bk${++artSeq}`;
   const X = x => +(ox + x * s).toFixed(1), Y = y => +(oy - y * s).toFixed(1);
   const pt = (x, y) => `${X(x)} ${Y(y)}`;
-  // buis langs een kwadratische curve met verlopende breedte
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1]], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   const edge = (p0, c, p1, w0, w1, side, n = 14) => Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n, u = 1 - t;
     const x = u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], y = u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1];
@@ -745,142 +765,146 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     const l = Math.hypot(dx, dy) || 1, w = (w0 + (w1 - w0) * t) / 2 * side;
     return [x - dy / l * w, y + dx / l * w];
   });
-  const ctube = (p0, c, p1, w0, w1 = w0) => {
-    const a = edge(p0, c, p1, w0, w1, 1), b = edge(p0, c, p1, w0, w1, -1).reverse();
-    return `M${[...a, ...b].map(p => pt(...p)).join("L")}Z`;
-  };
-  const tube = (p0, p1, w0, w1 = w0) => ctube(p0, [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2], p1, w0, w1);
+  const ctube = (p0, c, p1, w0, w1 = w0) => `M${[...edge(p0, c, p1, w0, w1, 1), ...edge(p0, c, p1, w0, w1, -1).reverse()].map(p => pt(...p)).join("L")}Z`;
+  const tube = (p0, p1, w0, w1 = w0) => ctube(p0, mid(p0, p1), p1, w0, w1);
   const hl = (p0, c, p1, w0, w1 = w0) => `M${edge(p0, c, p1, w0 * .55, w1 * .55, 1).map(p => pt(...p)).join("L")}`;
   const circ = (c, rr, cls, extra = "") => `<circle class="${cls}" cx="${X(c[0])}" cy="${Y(c[1])}" r="${(rr * s).toFixed(1)}" ${extra}/>`;
-  const BB = [0, 0], RA = [-399, 70], FA = [586, 70], HT = [420, 532], HB = [456, 422];
-  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-  // frame-onderdelen: [p0, controle, p1, breedte begin, breedte eind]
+  const BB = [0, 0], FA = [586, 70], { RA, HT, HB } = G;
+  const up = [HT[0] - HB[0], HT[1] - HB[1]], ul = Math.hypot(...up), u1 = [up[0] / ul, up[1] / ul];
+  const spacer = add(HT, [u1[0] * 18, u1[1] * 18]);
+  // frame: [p0, controle, p1, breedte begin, breedte eind]
+  const topA = [HT[0] + 4, HT[1] - 16], topB = [G.seatTop[0] + 6, G.seatTop[1] - 14];
   const F = {
-    seat: [[0, 10], [-48, 250], [-100, 470], 58, 44],
-    top: [[424, 515], [170, 506], [-96, 456], 46, 34],
-    down: [[14, 22], [205, 262], [452, 438], 80, 58],
-    chain: [BB, mid(BB, RA), RA, 34, 20],
-    stay: [[-66, 290], [-240, 210], RA, 24, 14],
-    fork: [HB, [512, 252], FA, 52, 22],
-    post: [[-98, 450], mid([-98, 450], [-146, 690]), [-146, 690], 40, 32],
+    stay: [G.stayJoin, G.stayCtrl, RA, ...G.w.stay],
+    chain: [BB, mid(BB, RA), RA, ...G.w.chain],
+    post: [G.seatTop, mid(G.seatTop, G.saddle), add(G.saddle, [0, -10]), ...G.w.post],
+    seat: [[0, 10], G.seatCtrl, G.seatTop, ...G.w.seat],
+    top: [topA, add(mid(topA, topB), [0, L.type === "road" ? 0 : -8]), topB, ...G.w.top],
+    down: [[14, 22], add(mid([14, 22], HB), [-14, 16]), add(HB, [-6, 12]), ...G.w.down],
+    fork: [HB, add(mid(HB, FA), [30, 0]), FA, ...G.w.fork],
   };
+  // kleuren van het frame: licht boven, donker onder, afgeleid van de kleur die je kiest
+  const fc = L.frame, stops = [mixC(fc, "#DCE2F6", .55), mixC(fc, "#FFFFFF", .45), fc, mixC(fc, "#1A2463", .3), mixC(fc, "#0B1240", .55)];
   let gi = 0, grads = "";
-  const shade = (p0, c, p1, w) => {   // verloop dwars op de buis: licht boven, donker onder
-    const t = .5, u = .5, m = [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]];
+  const shade = (p0, c, p1, w, colors = stops) => {
+    const m = [.25 * p0[0] + .5 * c[0] + .25 * p1[0], .25 * p0[1] + .5 * c[1] + .25 * p1[1]];
     const dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy); let nx = -dy / l, ny = dx / l;
     if (ny < 0) { nx = -nx; ny = -ny; }
     const g = `${id}g${gi++}`;
     grads += `<linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${X(m[0] + nx * w / 2)}" y1="${Y(m[1] + ny * w / 2)}" x2="${X(m[0] - nx * w / 2)}" y2="${Y(m[1] - ny * w / 2)}">
-      <stop offset="0" stop-color="#DCE2F6"/><stop offset=".18" stop-color="#FFFFFF"/><stop offset=".42" stop-color="#F3F5FD"/><stop offset=".8" stop-color="#BCC5EA"/><stop offset="1" stop-color="#8D98CD"/></linearGradient>`;
+      ${[0, .18, .42, .8, 1].map((o, i) => `<stop offset="${o}" stop-color="${colors[i]}"/>`).join("")}</linearGradient>`;
     return `url(#${g})`;
   };
-  const part = (p0, c, p1, w0, w1 = w0) => `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${shade(p0, c, p1, Math.max(w0, w1))}" stroke="${shade(p0, c, p1, Math.max(w0, w1))}"/>`;
-  const order = ["stay", "chain", "post", "seat", "top", "down", "fork"];
-  const frame = order.map(k => part(...F[k])).join("")
-    + part(HT, mid(HT, HB), HB, 64, 60) + part(HT, mid(HT, [416, 546]), [416, 546], 36) + part([416, 546], [457, 552], [498, 558], 36, 32)
-    + circ(BB, 32, "", `fill="url(#${id}f)"`) + circ(RA, 17, "", `fill="url(#${id}f)"`) + circ(FA, 16, "", `fill="url(#${id}f)"`)
+  const part = (p0, c, p1, w0, w1 = w0, colors) => { const f = shade(p0, c, p1, Math.max(w0, w1), colors); return `<path d="${ctube(p0, c, p1, w0, w1)}" fill="${f}" stroke="${f}"/>`; };
+  const acc = new Set(L.accent_parts || []), ac = L.accent;
+  const accStops = [mixC(ac, "#FFFFFF", .5), mixC(ac, "#FFFFFF", .3), ac, mixC(ac, "#1A2463", .3), mixC(ac, "#0B1240", .5)];
+  const frame = ["stay", "chain"].map(k => part(...F[k])).join("")
+    + part(...F.post, acc.has("seatpost") ? accStops : stops)
+    + ["seat", "top", "down"].map(k => part(...F[k])).join("")
+    + part(...F.fork, acc.has("fork") ? accStops : stops)
+    + part(HT, mid(HT, HB), HB, ...G.w.head) + part(HT, mid(HT, spacer), spacer, 34)
+    + circ(BB, 32, "", `fill="${fc}"`) + circ(RA, 17, "", `fill="${fc}"`) + circ(FA, 16, "", `fill="${fc}"`)
     + `<circle cx="${X(0)}" cy="${Y(0)}" r="${(46 * s).toFixed(1)}" class="ao"/>`;
   const highlights = ["seat", "top", "down", "fork", "post", "chain"].map(k => hl(...F[k])).join("");
-  const spokes = Array.from({ length: 20 }, (_, i) => {
-    const a = i / 20 * Math.PI * 2;
-    return `M${pt(FA[0] + Math.cos(a) * 22, FA[1] + Math.sin(a) * 22)}L${pt(FA[0] + Math.cos(a + .12) * 250, FA[1] + Math.sin(a + .12) * 250)}`;
-  }).join("");
+  const hiColor = mixC(fc, "#FFFFFF", .75);
+  // wielen
   const ring = (c, ro, ri) => { const a = ro * s, b = ri * s, x = X(c[0]), y = Y(c[1]);
     return `M${x - a} ${y}a${a} ${a} 0 1 0 ${2 * a} 0a${a} ${a} 0 1 0 ${-2 * a} 0ZM${x - b} ${y}a${b} ${b} 0 1 1 ${2 * b} 0a${b} ${b} 0 1 1 ${-2 * b} 0Z`; };
   const sheen = (c, rr, a0, a1) => `M${pt(c[0] + Math.cos(a0) * rr, c[1] + Math.sin(a0) * rr)}A${rr * s} ${rr * s} 0 0 1 ${pt(c[0] + Math.cos(a1) * rr, c[1] + Math.sin(a1) * rr)}`;
+  const spokes = (c, inner, n) => Array.from({ length: n }, (_, i) => {
+    const a = i / n * Math.PI * 2;
+    return `M${pt(c[0] + Math.cos(a) * 22, c[1] + Math.sin(a) * 22)}L${pt(c[0] + Math.cos(a + .12) * inner, c[1] + Math.sin(a + .12) * inner)}`;
+  }).join("");
+  const rimC = acc.has("rims") ? mixC(ac, "#121A4E", .35) : null;
+  const wheel = (c, kind) => {
+    if (kind === "disc") return `${circ(c, 311, "", `fill="url(#${id}d)"`)}<path class="sheen" d="${sheen(c, 250, 2.3, 1.2)}"/><path class="sheen soft" d="${sheen(c, 170, 2.6, 1.6)}"/>${circ(c, 323, "tire")}${circ(c, 335, "tire-hi")}`;
+    const depth = RIM[kind] || 50, inner = 311 - depth;
+    return `<path fill="${rimC || `url(#${id}r)`}" fill-rule="evenodd" d="${ring(c, 311, inner)}"/><path class="spokes" d="${spokes(c, inner, kind === "shallow" ? 24 : 20)}"/>
+      ${L.rim_decal ? circ(c, 311 - depth / 2, "", `fill="none" stroke="${L.rim_decal}" stroke-opacity=".5" stroke-width="${(depth * .16 * s).toFixed(1)}" stroke-dasharray="${(180 * s).toFixed(1)} ${(80 * s).toFixed(1)}"`) : ""}
+      ${circ(c, 305, "rim-hi")}${circ(c, 323, "tire")}${circ(c, 335, "tire-hi")}`;
+  };
+  const disc = L.brakes === "disc";
+  const rotor = c => disc ? `${circ(c, 80, "", 'fill="none" stroke="#C9CFE6" stroke-width="3.2"')}${circ(c, 66, "", 'fill="none" stroke="#8F99C4" stroke-width="1.2" stroke-dasharray="2 3"')}` : "";
+  // remmen
+  const stayPt = t => { const [p0, c, p1] = F.stay, u = 1 - t; return [u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]; };
+  const rearRim = stayPt(.45), frontBrake = disc ? add(FA, [-62, 70]) : add(HB, [26, -38]);
+  const brakes = disc
+    ? `<path class="dark" d="${tube(add(FA, [-80, 52]), add(FA, [-46, 92]), 26, 20)}${tube(add(RA, [52, 58]), add(RA, [86, 34]), 24, 18)}"/>`
+    : `<path class="metal" d="${tube(add(HB, [6, -20]), add(HB, [44, -60]), 14, 9)}${tube(add(rearRim, [-10, 18]), add(rearRim, [-30, -22]), 13, 9)}"/>`;
+  // stuur
+  const S = add(spacer, [92, 6]);
+  let cockpit, cockpitAnchor, padAnchor;
+  if (G.bar === "tt") {
+    cockpit = `<path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
+      <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
+      <path class="dark" d="${ctube([502, 594], [600, 596], [692, 604], 22, 18)}${tube([692, 604], [716, 634], 18, 14)}${tube([716, 634], [720, 660], 12, 10)}"/>
+      <path class="pad" style="fill:${L.tape}" d="${tube([460, 610], [572, 610], 22)}"/>`;
+    cockpitAnchor = [640, 600]; padAnchor = [515, 612];
+  } else {
+    const tape = L.tape, tapeStops = [mixC(tape, "#FFFFFF", .45), mixC(tape, "#FFFFFF", .25), tape, mixC(tape, "#0B1240", .3), mixC(tape, "#0B1240", .5)];
+    const P = d => add(S, d);
+    cockpit = `<path class="dark" d="${tube(spacer, S, 30, 26)}"/>
+      ${part(P([-8, 0]), P([20, 2]), P([46, 2]), 24, 24, tapeStops)}
+      ${part(P([44, 2]), P([118, 0]), P([96, -72]), 24, 24, tapeStops)}
+      ${part(P([96, -72]), P([84, -116]), P([28, -118]), 24, 24, tapeStops)}
+      <path class="dark" d="M${[[40, 0], [52, 34], [74, 44], [88, 34], [80, 4]].map(d => pt(...P(d))).join("L")}Z"/>
+      <path class="dark" d="${ctube(P([80, 14]), P([104, -24]), P([94, -64]), 9, 6)}"/>`;
+    cockpitAnchor = P([4, 4]); padAnchor = P([104, -40]);
+  }
+  const sad = G.saddle, saddle = `M${[[-146, 2], [-114, 24], [-4, 22], [76, 4], [120, -4], [128, -10], [116, -16], [102, -16], [-14, -14], [-84, -16], [-134, -18]].map(d => pt(...add(sad, d))).join("L")}Z`;
   const crank = [128, -112];
   const spider = Array.from({ length: 4 }, (_, i) => tube([0, 0], [Math.cos(i * Math.PI / 2 + .5) * 86, Math.sin(i * Math.PI / 2 + .5) * 86], 26, 16)).join("");
-  const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
-  // de fiets van deze rit (binnen of buiten), met eigen foto als die er is
-  const bk = forceBike || rideBike(r);
-  const style = gearData?.photo_style || "duotone";
-  const ph = bk?.photo && bk.photo_v && style !== "drawing" ? bk.photo : null;
-  // foto: wielbasis op die van de tekening, wielen op de grondlijn; werkt ook als de fiets naar links kijkt of schuin staat
-  const photo = ph && (() => {
-    // schaal op de wielhoogte als die gekend is: klopt ook bij een schuine foto, waar de wielbasis korter lijkt
-    const k = ph.wheel_h ? (2 * 336 * s) / ph.wheel_h : (X(FA[0]) - X(RA[0])) / Math.abs(ph.front_axle[0] - ph.rear_axle[0]);
-    const midI = (ph.front_axle[0] + ph.rear_axle[0]) / 2, midD = (X(FA[0]) + X(RA[0])) / 2;
-    const y = ph.ground_y ? Y(70 - 336) - ph.ground_y * k : Y(RA[1]) - ph.rear_axle[1] * k;
-    return { k, x: +(midD - midI * k).toFixed(1), y: +y.toFixed(1), w: +(ph.width * k).toFixed(1), h: +(ph.height * k).toFixed(1) };
-  })();
-  const anchor = (part, at) => {
-    const a = photo && ph.anchors?.[part];
-    return a ? [photo.x + a[0] * photo.k, photo.y + a[1] * photo.k] : [X(at[0]), Y(at[1])];
+  // hotspots op de juiste plek voor dit type fiets
+  const AT = {
+    frame: [.25 * topA[0] + .5 * mid(topA, topB)[0] + .25 * topB[0], (topA[1] + topB[1]) / 2 - 4], cockpit: cockpitAnchor, armpads: padAnchor,
+    saddle: add(sad, [20, 18]), wheel_front: add(FA, [-146, 90]), wheel_rear: add(RA, [-150, 180]),
+    tire_front: add(FA, [-228, 228]), tire_rear: add(RA, [-161, 280]), brake_pads: frontBrake,
+    crankset: [0, 0], chainrings: [-70, 80], pedals: add(crank, [24, 0]), cleats: add(crank, [52, -18]), chain: [-200, 113],
+    cassette: RA, shifting: add(RA, [14, -88]), trainer_cassette: add(RA, [-80, 92]), trainer: [RA[0], -266],
   };
   const used = {};
   const hotspots = (bk?.components || []).filter(c => !c.retired).map(c => {
     const t = gearType(c.part); if (!t) return "";
     const n = used[c.part] = (used[c.part] || 0) + 1;
-    let [hx, hy] = anchor(c.part, t.at); hx += (n - 1) * 18;
-    const st = gearData.stats?.[c.id] || {};
-    return `<g class="hs ${st.status || "ok"}" data-comp="${c.id}" tabindex="0" role="button" aria-label="${esc(t.label)}: ${esc(c.name || "")} ${st.km ?? 0} km" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><circle class="hs-hit" r="14"/><circle class="hs-ring" r="8"/><circle class="hs-dot" r="3"/></g>`;
+    const a = AT[c.part] || t.at, hx = X(a[0]) + (n - 1) * 18, hy = Y(a[1]);
+    const cs = gearData.stats?.[c.id] || {};
+    return `<g class="hs ${cs.status || "ok"}" data-comp="${c.id}" tabindex="0" role="button" aria-label="${esc(t.label)}: ${esc(c.name || "")} ${cs.km ?? 0} km" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><circle class="hs-hit" r="14"/><circle class="hs-ring" r="8"/><circle class="hs-dot" r="3"/></g>`;
   }).join("");
-  const SX = 142;   // tekst binnen de kaart; de fiets mag erbuiten
-  const pedal = photo && ph.anchors?.pedals ? anchor("pedals", [0, 0]) : [X(crank[0] + 24), Y(crank[1])], pad = [X(560), Y(616)];
-  const bbP = photo && ph.anchors?.crankset ? anchor("crankset", [0, 0]) : [X(-80), Y(-80)];
-  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tijdritfiets met de kerncijfers van de rit">
+  const SX = 142;
+  const pedal = [X(crank[0] + 24), Y(crank[1])], bbP = [X(-80), Y(-80)];
+  const label = { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" }[L.type] || "Fiets";
+  return `<svg class="art${drawn ? "" : " draw"}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}${bk ? ` ${esc(bk.name)}` : ""} met de kerncijfers van de rit">
     <defs>
-      ${grads}
-      <linearGradient id="${id}f" gradientUnits="userSpaceOnUse" x1="0" y1="${Y(720)}" x2="0" y2="${Y(-40)}">
-        <stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#E9EDFA"/><stop offset="1" stop-color="#B9C3EA"/></linearGradient>
       <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
       <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
-      <filter id="${id}duo" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
-        <feColorMatrix type="saturate" values="0" result="g"/>
-        <feComponentTransfer in="g" result="duo">
-          <feFuncR type="table" tableValues="0.03 0.07 0.22 0.62 0.93 1"/>
-          <feFuncG type="table" tableValues="0.05 0.12 0.32 0.70 0.95 1"/>
-          <feFuncB type="table" tableValues="0.20 0.42 0.78 0.94 0.99 1"/>
-        </feComponentTransfer>
-        <feMorphology in="SourceAlpha" operator="erode" radius="0.6" result="core"/>
-        <feComposite in="duo" in2="core" operator="in" result="clean"/>
-        <feMorphology in="core" operator="dilate" radius="1.1" result="grow"/>
-        <feComposite in="grow" in2="core" operator="out" result="edge"/>
-        <feFlood flood-color="#DDE5FF" flood-opacity=".55"/>
-        <feComposite in2="edge" operator="in" result="rim"/>
-        <feMerge><feMergeNode in="clean"/><feMergeNode in="rim"/></feMerge>
-      </filter>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
       <linearGradient id="${id}fl" gradientUnits="userSpaceOnUse" x1="90" x2="620" y1="0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".2" stop-color="#fff" stop-opacity=".4"/><stop offset=".8" stop-color="#fff" stop-opacity=".4"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-      <linearGradient id="${id}sl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+      GRADS
     </defs>
     <ellipse cx="${X(120)}" cy="${Y(260)}" rx="300" ry="190" fill="url(#${id}s)"/>
     <g mask="url(#${id}rm)"><use href="#${id}b" transform="matrix(1 0 0 -1 0 ${2 * ground})"/></g>
     <path class="floor" stroke="url(#${id}fl)" d="M90 ${ground}H620"/>
     <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
     <ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
-    <g class="bike" id="${id}b">${photo ? `<image ${style === "duotone" ? `filter="url(#${id}duo)"` : ""} href="/bike/${bk.id}.png?v=${bk.photo_v}" x="${photo.x}" y="${photo.y}" width="${photo.w}" height="${photo.h}" preserveAspectRatio="none"/>` : `
+    <g class="bike" id="${id}b">
       <g class="wheel">
-        ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
-        <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/>${circ([RA[0] + 150, RA[1] - 210], 5, "", 'fill="#0B1240"')}<path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
-        ${circ(RA, 323, "tire")}${circ(RA, 335, "tire-hi")}
+        ${wheel(RA, L.wheel_rear)}${rotor(RA)}
         ${circ(RA, 48, "", `fill="url(#${id}m)" stroke="#121A4E" stroke-width="1"`)}${circ(RA, 30, "", 'fill="#4B5692"')}
-        <path class="chain" d="M${pt(0, 106)}L${pt(-399, 118)}M${pt(0, -106)}L${pt(-392, -60)}"/>
-        <path class="dark" d="${tube(RA, [-376, 18], 20, 14)}"/>${circ([-378, 10], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}${circ([-394, -46], 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
+        <path class="chain" d="M${pt(0, 106)}L${pt(RA[0], 118)}M${pt(0, -106)}L${pt(RA[0] + 7, -60)}"/>
+        <path class="dark" d="${tube(RA, add(RA, [23, -52]), 20, 14)}"/>${circ(add(RA, [21, -60]), 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}${circ(add(RA, [5, -116]), 13, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
       </g>
-      <g class="wheel">
-        <path fill="url(#${id}r)" fill-rule="evenodd" d="${ring(FA, 311, 246)}"/>
-        <path class="spokes" d="${spokes}"/>
-        ${circ(FA, 279, "rim-decal")}${circ(FA, 305, "rim-hi")}${circ(FA, 323, "tire")}${circ(FA, 335, "tire-hi")}
-        ${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}
-      </g>
+      <g class="wheel">${wheel(FA, L.wheel_front)}${rotor(FA)}${circ(FA, 24, "", `fill="url(#${id}m)" stroke="#121A4E"`)}</g>
       <g class="frame" stroke-width="3" stroke-linejoin="round">${frame}</g>
-      <path class="frame-hi" d="${highlights}"/>
-      <path class="accent" d="${ctube([150, 136], [185, 172], [222, 206], 30)}"/>
-      <path class="accent thin2" d="${ctube([238, 222], [252, 236], [268, 250], 30)}"/>
-      <path class="dark" d="M${pt(304, 524)}C${pt(300, 560)} ${pt(330, 574)} ${pt(392, 574)}L${pt(398, 532)}Z"/>
-      <path class="cable" d="M${pt(600, 546)}C${pt(640, 470)} ${pt(520, 470)} ${pt(440, 500)}"/>
-      <g class="cockpit">
-        <path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
-        <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
-        <path class="dark" d="${ctube([502, 594], [600, 596], [692, 604], 22, 18)}${tube([692, 604], [716, 634], 18, 14)}${tube([716, 634], [720, 660], 12, 10)}"/>
-        <path class="pad" d="${tube([460, 610], [572, 610], 22)}"/>
-      </g>
-      <path class="dark" d="${saddle}"/><path class="metal-line" d="M${pt(-200, 686)}L${pt(-146, 676)}L${pt(-80, 686)}"/>
+      <path class="frame-hi" style="stroke:${hiColor}" d="${highlights}"/>
+      ${acc.has("decal") ? `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>` : ""}
+      ${brakes}
+      <path class="cable" d="M${pt(...add(S, [30, -10]))}C${pt(...add(S, [60, -90]))} ${pt(...add(HT, [40, -40]))} ${pt(...add(HT, [-20, -40]))}"/>
+      <g class="cockpit">${cockpit}</g>
+      <path class="dark" d="${saddle}"/><path class="metal-line" d="M${pt(...add(sad, [-54, -14]))}L${pt(...add(sad, [0, -24]))}L${pt(...add(sad, [66, -14]))}"/>
       <g class="drive">
         <circle class="chainring" cx="${X(0)}" cy="${Y(0)}" r="${(104 * s).toFixed(1)}"/>
         <circle class="teeth" cx="${X(0)}" cy="${Y(0)}" r="${(108 * s).toFixed(1)}"/>
@@ -888,13 +912,13 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
         <path class="dark" d="${ctube([0, 0], [60, -40], crank, 30, 22)}"/>
         <path class="dark" d="${tube([crank[0] - 26, crank[1] - 4], [crank[0] + 28, crank[1] - 4], 16)}"/>
         ${circ(BB, 16, "", `fill="url(#${id}m)"`)}
-      </g>`}
+      </g>
     </g>
     <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
     ${pw && !bikeMode ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
-    ${cadAvg && !bikeMode ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${Math.min(bbP[0], X(-150))} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
-  </svg>`;
+    ${cadAvg && !bikeMode ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${X(-150)} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
+  </svg>`.replace("GRADS", grads);
 }
 function shoeSvg(r) {
   const g = r.garmin || r;
@@ -1644,8 +1668,23 @@ function openGear(bikeId, compId) {
   $("#gear-dlg").showModal();
   if (compId) $(`[data-row="${compId}"] input[data-f="name"]`)?.focus();
 }
+function lookEditor(b) {
+  const L = lookOf(b), opt = (k, map) => Object.entries(map).map(([v, t]) => `<option value="${v}" ${L[k] === v ? "selected" : ""}>${t}</option>`).join("");
+  const WH = { deep: "Hoge velg", mid: "Middelhoge velg", shallow: "Lage velg" };
+  return `<fieldset class="look"><legend>Uitzicht in de ritkaart</legend>
+    <label class="field">Type <select data-l="type">${opt("type", { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" })}</select></label>
+    <label class="field">Voorwiel <select data-l="wheel_front">${opt("wheel_front", WH)}</select></label>
+    <label class="field">Achterwiel <select data-l="wheel_rear">${opt("wheel_rear", { disc: "Dichte schijf", ...WH })}</select></label>
+    <label class="field">Remmen <select data-l="brakes">${opt("brakes", { rim: "Velgremmen", disc: "Schijfremmen" })}</select></label>
+    <label class="field col">Frame <input type="color" data-l="frame" value="${L.frame}"></label>
+    <label class="field col">Accent <input type="color" data-l="accent" value="${L.accent}"></label>
+    <label class="field col">${L.type === "tt" ? "Armkussens" : "Stuurlint"} <input type="color" data-l="tape" value="${L.tape}"></label>
+    <div class="field">Accent op <span class="chips">${[["decal", "onderbuis"], ["fork", "vork"], ["seatpost", "zadelpen"], ["rims", "velgen"]].map(([v, t]) =>
+      `<label class="chk"><input type="checkbox" data-lpart="${v}" ${L.accent_parts.includes(v) ? "checked" : ""}> ${t}</label>`).join("")}
+      <label class="chk"><input type="checkbox" data-ldecal ${L.rim_decal ? "checked" : ""}> lichte velgstrepen</label></span></div>
+  </fieldset>`;
+}
 function renderGear() {
-  document.querySelectorAll("[data-style]").forEach(b => b.setAttribute("aria-pressed", b.dataset.style === (gearData.photo_style || "duotone")));
   $("#gear-tabs").innerHTML = draft.map((b, i) => `<button type="button" class="gtab" aria-selected="${i === draftBike}" data-gtab="${i}">${esc(b.name || "Fiets")}</button>`).join("")
     + `<button type="button" class="gtab add" data-gadd>+ Fiets</button>`;
   const b = draft[draftBike], types = gearData.types;
@@ -1658,6 +1697,7 @@ function renderGear() {
       <label class="chk"><input type="checkbox" data-b="outdoor" ${b.outdoor ? "checked" : ""}> Gebruik ik buiten</label>
       ${draft.length > 1 ? `<button type="button" class="btn ghost-sm" data-gdel>Fiets verwijderen</button>` : ""}
     </div>
+    ${lookEditor(b)}
     <p class="hint">Welke fiets bij een rit hoort: zelf gekozen in de ritkaart, anders de fiets die je in Garmin aan de activiteit hangt, anders je binnen- of buitenfiets. Natte buitenritten tellen zwaarder voor ketting, cassette en remblokken.</p>
     ${!gearData.garmin ? `<p class="hint">Garmin is niet gekoppeld: alleen ritten op deze computer tellen nu mee.</p>` : !(gearData.garmin_bikes || []).length ? `<p class="hint">Geen fietsen gevonden in Garmin. Voeg ze toe in Garmin Connect bij Uitrusting, dan kun je ze hier koppelen.</p>` : ""}
     <div class="gtable" role="table">
@@ -1680,6 +1720,14 @@ function renderGear() {
 document.addEventListener("input", e => {
   if (!e.target.closest("#gear-dlg")) return;
   const b = draft[draftBike], f = e.target.dataset;
+  if (f.l || f.lpart || e.target.matches("[data-ldecal]")) {
+    const L = b.look = lookOf(b);
+    if (f.l) L[f.l] = e.target.value;
+    else if (f.lpart) L.accent_parts = e.target.checked ? [...new Set([...L.accent_parts, f.lpart])] : L.accent_parts.filter(x => x !== f.lpart);
+    else L.rim_decal = e.target.checked ? "#FFFFFF" : "";
+    if (f.l === "type") renderGear();
+    return;
+  }
   if (f.b) { b[f.b] = e.target.type === "checkbox" ? e.target.checked : e.target.value; if (f.b === "name") $(`[data-gtab="${draftBike}"]`).textContent = e.target.value || "Fiets"; return; }
   const row = e.target.closest("[data-row]"); if (!row || !f.f) return;
   const c = b.components.find(x => x.id === row.dataset.row);
@@ -1703,12 +1751,7 @@ document.addEventListener("change", async e => {
 document.addEventListener("click", e => {
   if (!e.target.closest("#gear-dlg")) return;
   const t = e.target.closest("[data-gtab]"); if (t) { draftBike = +t.dataset.gtab; return renderGear(); }
-  const sty = e.target.closest("[data-style]");
-  if (sty) {
-    api("/api/gear/style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style: sty.dataset.style }) })
-      .then(g => { gearData = { ...g }; renderGear(); drawn = true; renderHero(); }).catch(err => toast(err.message));
-    return;
-  }
+
   if (e.target.closest("[data-gadd]")) { draft.push({ id: rid(), name: `Fiets ${draft.length + 1}`, indoor: false, outdoor: true, components: [] }); draftBike = draft.length - 1; return renderGear(); }
   if (e.target.closest("[data-gdel]")) { draft.splice(draftBike, 1); draftBike = 0; return renderGear(); }
   if (e.target.closest("[data-gcomp]")) {

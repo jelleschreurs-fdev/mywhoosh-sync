@@ -9,8 +9,8 @@ Alles staat in ~/.mywhoosh-sync/gear.json en bikes/<id>.png, nooit in de repo.
 """
 import json
 import logging
+import re
 import shutil
-import struct
 import uuid
 from datetime import date, datetime, timedelta, timezone
 
@@ -18,7 +18,7 @@ from . import paths, plan
 
 log = logging.getLogger("m2g")
 FILE = paths.HOME / "gear.json"
-PHOTOS = paths.HOME / "bikes"
+PHOTOS = paths.HOME / "bikes"          # oude versie bewaarde foto's; die worden opgeruimd
 LEGACY = paths.HOME / "bike.json"
 
 COUNTS = ("outdoor", "indoor", "all")
@@ -77,8 +77,10 @@ def load():
                 comps = [new_component(rename.get(k, k), v) for k, v in old.items() if rename.get(k, k) in TYPES]
                 cfg["bikes"].append(new_bike("Mijn fiets", comps))
     cfg.setdefault("bikes", [])
+    for b in cfg["bikes"]:
+        b.pop("photo", None)
+        b["look"] = _clean_look(b.get("look"))
     cfg.setdefault("assign", {})
-    cfg.setdefault("photo_style", "duotone")
     return cfg
 
 
@@ -111,14 +113,12 @@ def _clean(cfg):
         nb = {"id": str(b.get("id") or _id())[:16], "name": str(b.get("name") or "Fiets").strip()[:60],
               "indoor": bool(b.get("indoor")), "outdoor": bool(b.get("outdoor")), "components": comps,
               "garmin_uuid": str(b.get("garmin_uuid") or "")[:64] or None}
-        if isinstance(b.get("photo"), dict):
-            nb["photo"] = b["photo"]
+        nb["look"] = _clean_look(b.get("look"))
         bikes.append(nb)
     ids = {b["id"] for b in bikes}
     assign = {str(k)[:40]: v for k, v in (cfg.get("assign") or {}).items() if v in ids}
     wet = {k: max(1.0, min(5.0, float(v))) for k, v in (cfg.get("wet_factors") or {}).items() if k in TYPES}
-    style = cfg.get("photo_style") if cfg.get("photo_style") in ("duotone", "photo", "drawing") else "duotone"
-    return {"bikes": bikes, "assign": assign, "photo_style": style, **({"wet_factors": wet} if wet else {})}
+    return {"bikes": bikes, "assign": assign, **({"wet_factors": wet} if wet else {})}
 
 
 def assign_ride(ride_keys, bike_id):
@@ -134,20 +134,43 @@ def assign_ride(ride_keys, bike_id):
 def save(cfg):
     old = {b["id"]: b for b in load()["bikes"]}
     keep_assign = "assign" not in cfg
-    if "photo_style" not in cfg:
-        cfg = {**cfg, "photo_style": load().get("photo_style")}
     cfg = _clean(cfg)
     if keep_assign:
         cfg["assign"] = _clean({"bikes": cfg["bikes"], "assign": load().get("assign")})["assign"]
-    for b in cfg["bikes"]:                     # foto-gegevens komen nooit uit de UI
-        b.pop("photo", None)
-        if old.get(b["id"], {}).get("photo"):
-            b["photo"] = old[b["id"]]["photo"]
     paths.ensure_dirs()
     FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
-    for gone in set(old) - {b["id"] for b in cfg["bikes"]}:
-        (PHOTOS / f"{gone}.png").unlink(missing_ok=True)
+    _drop_photos()
     return cfg
+
+
+def _drop_photos():
+    """Foto's uit een vorige versie weghalen: de fiets wordt altijd getekend, zonder merk of beeld van je eigen fiets."""
+    if PHOTOS.is_dir():
+        shutil.rmtree(PHOTOS, ignore_errors=True)
+
+
+def import_bikes(data):
+    """Fietsen (naam + uitzicht, eventueel onderdelen) overnemen uit een bestand; bestaande namen worden bijgewerkt."""
+    cfg = load()
+    by_name = {b["name"].lower(): b for b in cfg["bikes"]}
+    for nb in (data.get("bikes") if isinstance(data, dict) else data) or []:
+        name = str(nb.get("name") or "").strip()
+        if not name:
+            continue
+        b = by_name.get(name.lower())
+        if not b:
+            b = new_bike(name, indoor=bool(nb.get("indoor")), outdoor=bool(nb.get("outdoor")))
+            cfg["bikes"].append(b); by_name[name.lower()] = b
+        b["look"] = {**(b.get("look") or {}), **(nb.get("look") or {})}
+        for k in ("indoor", "outdoor"):
+            if k in nb:
+                b[k] = bool(nb[k])
+        have = {(c["part"], c["name"]) for c in b["components"]}
+        for c in nb.get("components") or []:
+            if c.get("part") in TYPES and (c["part"], c.get("name", "")) not in have:
+                b["components"].append(new_component(c["part"], c.get("name", ""), _d(c.get("installed")) or date.today(),
+                                                     **{k: c[k] for k in ("counts", "limit_km", "limit_months", "start_km") if k in c}))
+    return save(cfg)
 
 
 def replace(cfg, bike_id, comp_id, when=None):
@@ -164,41 +187,24 @@ def replace(cfg, bike_id, comp_id, when=None):
     raise KeyError("Onderdeel niet gevonden.")
 
 
-# ---------- foto per fiets ----------
-def _png_size(p):
-    with open(p, "rb") as f:
-        head = f.read(24)
-    if head[:8] != b"\x89PNG\r\n\x1a\n":
-        raise ValueError("Geen PNG-bestand.")
-    return struct.unpack(">II", head[16:24])
+# ---------- uitzicht ----------
+LOOK_TYPES = ("tt", "aero", "road")
+WHEELS = ("disc", "deep", "mid", "shallow")
+ACCENT_PARTS = ("decal", "fork", "seatpost", "rims")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-def photo_path(bike_id):
-    return PHOTOS / f"{bike_id}.png"
-
-
-def set_photo(bike_id, src, rear, front, anchors=None, ground_y=None, wheel_h=None):
-    cfg = load()
-    b = next((x for x in cfg["bikes"] if x["id"] == bike_id or x["name"].lower() == str(bike_id).lower()), None)
-    if not b:
-        b = new_bike(str(bike_id), indoor=False, outdoor=False)
-        cfg["bikes"].append(b)
-    w, h = _png_size(src)
-    PHOTOS.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(src, photo_path(b["id"]))
-    b["photo"] = {"width": w, "height": h, "rear_axle": list(rear), "front_axle": list(front), "anchors": anchors or {},
-                  **({"ground_y": float(ground_y)} if ground_y else {}), **({"wheel_h": float(wheel_h)} if wheel_h else {})}
-    FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
-    return b
-
-
-def remove_photo(bike_id):
-    cfg = load()
-    for b in cfg["bikes"]:
-        if b["id"] == bike_id or b["name"].lower() == str(bike_id).lower():
-            b.pop("photo", None)
-            photo_path(b["id"]).unlink(missing_ok=True)
-    FILE.write_text(json.dumps(cfg, indent=2, ensure_ascii=False))
+def _clean_look(lk):
+    """Hoe de getekende fiets eruitziet: type, kleuren, wielen, remmen. Nooit een merk of logo."""
+    lk = lk if isinstance(lk, dict) else {}
+    col = lambda v, d: v if isinstance(v, str) and _HEX.match(v) else d
+    return {"type": lk.get("type") if lk.get("type") in LOOK_TYPES else "tt",
+            "frame": col(lk.get("frame"), "#F2F4FB"), "accent": col(lk.get("accent"), "#E2621E"),
+            "tape": col(lk.get("tape"), "#141C52"), "rim_decal": col(lk.get("rim_decal"), ""),
+            "wheel_front": lk.get("wheel_front") if lk.get("wheel_front") in WHEELS[1:] else "deep",
+            "wheel_rear": lk.get("wheel_rear") if lk.get("wheel_rear") in WHEELS else "disc",
+            "brakes": "disc" if lk.get("brakes") == "disc" else "rim",
+            "accent_parts": [x for x in (lk.get("accent_parts") or ["decal"]) if x in ACCENT_PARTS]}
 
 
 # ---------- ritten en kilometers ----------
@@ -395,14 +401,12 @@ def summary(backend, today=None):
                                "km_indoor": round(sum(r["km"] for r in mine if r["indoor"])),
                                "km_wet": round(sum(r["km"] for r in mine if (r.get("weather") or {}).get("wet"))),
                                "since": (since or d_from).isoformat(), "last_ride": max((r["day"] for r in mine), default=None)}
-    for b in cfg["bikes"]:
-        b["photo_v"] = int(photo_path(b["id"]).stat().st_mtime) if b.get("photo") and photo_path(b["id"]).exists() else 0
     per_ride = {}
     for r in rl:
         if r["day"] >= today - timedelta(days=62):
             for k in r["keys"]:
                 per_ride[k] = {"bike": r["bike"], "by": r["by"], "weather": _weather_brief(r.get("weather"))}
-    return {"bikes": cfg["bikes"], "stats": stats, "bike_stats": bike_stats, "photo_style": cfg["photo_style"],
+    return {"bikes": cfg["bikes"], "stats": stats, "bike_stats": bike_stats,
             "types": list(TYPES.values()), "rides": per_ride,
             "garmin_bikes": garmin_bikes(backend) if cfg["bikes"] else [],
             "counted_rides": len(rl), "since": d_from.isoformat(),

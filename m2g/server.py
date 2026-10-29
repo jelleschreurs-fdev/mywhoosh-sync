@@ -124,12 +124,6 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/gear":
             with STATE.lock:
                 return self._send(200, _gear_summary())
-        if u.path.startswith("/bike/") and u.path.endswith(".png"):
-            bid = u.path[6:-4]
-            f = gear.photo_path(bid)
-            if not bid.isalnum() or not f.exists():
-                return self._send(404, {"error": "Geen foto."})
-            return self._send(200, f.read_bytes(), "image/png")
         if u.path == "/api/ledger":
             return self._send(200, STATE.ledger.all())
         return self._send(404, {"error": "Niet gevonden."})
@@ -207,12 +201,6 @@ class Handler(BaseHTTPRequestHandler):
                 keys = [str(k) for k in (b.get("rides") or [])][:4]
                 with STATE.lock:
                     gear.assign_ride(keys, b.get("bike") or None)
-                    _GEAR_CACHE.clear()
-                    return self._send(200, _gear_summary())
-            if u.path == "/api/gear/style":
-                with STATE.lock:
-                    cfg = gear.load(); cfg["photo_style"] = self._json().get("style")
-                    gear.save(cfg)
                     _GEAR_CACHE.clear()
                     return self._send(200, _gear_summary())
             if u.path == "/api/gear/replace":

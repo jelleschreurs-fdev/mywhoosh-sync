@@ -322,22 +322,26 @@ def test_gear_km_indoor_outdoor_and_replace(env, tmp_path):
     assert list(gear.compute(cfg, [], today).values())[0]["status"] == "due"
 
 
-def test_gear_clean_and_photo(env, tmp_path):
-    import importlib
+def test_gear_clean_look_import_and_no_photos(env, tmp_path):
+    import importlib, json
     from m2g import gear
     importlib.reload(gear)
     cfg = gear.save({"bikes": [{"name": "A", "indoor": 1, "components": [
-        {"part": "chain", "limit_km": "4000", "counts": "x"}, {"part": "raket"}], "photo": {"evil": 1}}]})
+        {"part": "chain", "limit_km": "4000", "counts": "x"}, {"part": "raket"}], "photo": {"evil": 1},
+        "look": {"type": "rocket", "frame": "red", "accent": "#FFD400", "wheel_rear": "disc", "wheel_front": "disc", "accent_parts": ["fork", "x"]}}]})
     b = cfg["bikes"][0]
     assert len(b["components"]) == 1 and b["components"][0]["counts"] == "all" and "photo" not in b
-    png = tmp_path / "f.png"
-    png.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\rIHDR" + (1600).to_bytes(4, "big") + (1000).to_bytes(4, "big"))
-    gear.set_photo("a", png, [330, 640], [1330, 640])
-    assert gear.load()["bikes"][0]["photo"]["width"] == 1600
-    gear.save(gear.load())                 # opslaan vanuit de UI behoudt de foto
-    assert gear.load()["bikes"][0]["photo"]
-    gear.save({"bikes": []})               # fiets weg, foto weg
-    assert not gear.photo_path(b["id"]).exists()
+    assert b["look"]["type"] == "tt" and b["look"]["frame"] == "#F2F4FB" and b["look"]["accent"] == "#FFD400"
+    assert b["look"]["wheel_front"] == "deep" and b["look"]["accent_parts"] == ["fork"]
+    gear.PHOTOS.mkdir(parents=True); (gear.PHOTOS / "x.png").write_bytes(b"x")
+    cfg = gear.import_bikes({"bikes": [{"name": "a", "look": {"type": "road", "frame": "#EEEEEE"}},
+                                       {"name": "Focus", "outdoor": True, "look": {"type": "road", "brakes": "disc"},
+                                        "components": [{"part": "tire_front", "name": "GP"}]}]})
+    assert [x["name"] for x in cfg["bikes"]] == ["A", "Focus"] and cfg["bikes"][0]["look"]["type"] == "road"
+    assert cfg["bikes"][1]["outdoor"] and cfg["bikes"][1]["components"][0]["part"] == "tire_front"
+    assert not gear.PHOTOS.exists()                 # oude foto's zijn opgeruimd
+    gear.import_bikes({"bikes": [{"name": "Focus", "components": [{"part": "tire_front", "name": "GP"}]}]})
+    assert len(gear.load()["bikes"][1]["components"]) == 1   # niet dubbel
 
 
 def test_gear_bike_per_ride_and_wet_weather(env):

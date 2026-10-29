@@ -130,10 +130,10 @@ Hover over the bike to see what's on it; click a point to zoom in. For every com
 - Default limits are rules of thumb (chain 4000 km, tyres 3000–4000 km or 3 years, cassette 12 000 km). Measure your chain anyway.
 - *Replace with new* closes the old component and starts a new one today, so history is kept.
 
-Your own photo instead of the drawing: a PNG with transparent background, plus where the axles are, where the wheels touch the ground and how tall a wheel is, all in pixels. The bike may face left or stand at an angle; a straight side view against a plain wall gives the cleanest cut-out.
+Bikes are always drawn, never shown as a photo: no brand names, logos or recognisable frame shapes. Per bike you set the look: type (time trial, aero road, road), frame and accent colours, bar tape, wheels and brakes. To set up several bikes at once:
 
 ```
-mywhoosh-sync bike-photo "Tijdritfiets" bike.png --rear 412,980 --front 1630,980 --ground 1320 --wheel 670 --anchor crankset=1010,1035
+mywhoosh-sync gear-import bikes.json
 ```
 
-Everything lives in `~/.mywhoosh-sync/gear.json` and `bikes/`.
+Everything lives in `~/.mywhoosh-sync/gear.json`.
