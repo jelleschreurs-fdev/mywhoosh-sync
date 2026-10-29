@@ -127,6 +127,7 @@ button, input { font: inherit; color: inherit; }
 .hero-kicker { font-size: 15px; font-weight: 600; }
 .hero-kicker span { opacity: .6; font-weight: 500; }
 .hero-sub { font-size: 13px; opacity: .65; margin-top: 2px; }
+.hero-top { text-shadow: 0 1px 10px rgba(8, 14, 60, .9), 0 0 2px rgba(8, 14, 60, .6); }
 .hero-nav { display: flex; gap: 6px; }
 .hero-nav button {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28);
@@ -208,6 +209,27 @@ button, input { font: inherit; color: inherit; }
 .part-tip .v { font-size: 14px; font-weight: 600; margin-top: 2px; }
 .part-tip .v.empty { font-weight: 400; opacity: .7; }
 .part-tip button { margin-top: 8px; border: 0; background: none; color: #fff; padding: 0; font-size: 12px; text-decoration: underline; cursor: pointer; opacity: .85; }
+.bike-switch { display: flex; gap: 6px; margin-top: 12px; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 3; }
+.bike-switch button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 13px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .28); background: rgba(12, 22, 90, .3); color: #fff; font: 600 13px var(--sans, inherit); backdrop-filter: blur(6px); }
+.bike-switch button[aria-selected="true"] { background: #fff; color: var(--cobalt-deep); border-color: #fff; }
+.bike-switch i { font-style: normal; font-weight: 500; font-size: 11px; opacity: .65; }
+.bike-switch .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); } .bike-switch .dot.due { background: #FF5A4E; }
+.hero-back { border: 1px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .08); color: #fff; height: 34px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: 600 13px var(--sans, inherit); }
+.hero-back:hover { background: rgba(255, 255, 255, .18); }
+.hero-meta .parts { display: grid; gap: 6px; width: min(300px, 40vw); }
+.prow { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; text-align: left; padding: 7px 12px 8px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .1); background: rgba(12, 22, 90, .38); color: #fff; backdrop-filter: blur(6px); }
+.prow:hover { background: rgba(12, 22, 90, .55); border-color: rgba(255, 255, 255, .25); }
+.prow .pn { font-size: 12.5px; font-weight: 600; } .prow .pk { font: 500 12px var(--mono); text-align: right; }
+.prow .pv, .prow .pw { font-size: 11.5px; opacity: .65; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .prow .pw { text-align: right; }
+.prow .pb { grid-column: 1 / -1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .12); overflow: hidden; margin-top: 5px; }
+.prow .pb i { display: block; height: 100%; background: #6BE29E; } .prow.soon .pb i { background: var(--warn); } .prow.due .pb i { background: #FF5A4E; }
+.prow .pk em { font: 600 11.5px var(--sans, inherit); font-style: normal; color: #FFC9A6; } .prow.due .pk em { color: #FFB3AD; }
+@media (max-width: 760px) { .hero-meta .parts { width: 100%; } }
+.style-seg { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--glass-strong); border: 1px solid var(--line); }
+.style-seg button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--muted); }
+.style-seg button[aria-pressed="true"] { background: var(--cobalt); color: #fff; }
 .gear-warn { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: var(--warn); color: #fff; font-size: 11px; }
 .gear-warn.due { background: #E5483D; }
 .part-tip .km { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
@@ -585,7 +607,8 @@ ol.steps li + li { margin-top: 4px; }
   <form method="dialog" class="dlg">
     <h2>Fietsen en onderdelen</h2>
     <p>Kilometers komen uit je fietsritten in Garmin en uit MyWhoosh-ritten die nog niet in Garmin staan. Een rit binnen telt voor de fiets die je binnen gebruikt, een rit buiten voor de fiets die je buiten gebruikt. Per onderdeel kies je waar het meetelt.</p>
-    <div class="gear-tabs" id="gear-tabs"></div>
+    <div class="gfoot"><div class="gear-tabs" id="gear-tabs"></div>
+      <div class="style-seg" role="group" aria-label="Weergave van je fiets"><button type="button" data-style="duotone">Duotoon</button><button type="button" data-style="photo">Foto</button><button type="button" data-style="drawing">Tekening</button></div></div>
     <div id="gear-bike"></div>
     <div class="row-btns">
       <button class="btn" value="cancel">Sluiten</button>
@@ -652,7 +675,7 @@ let checksOpen = false;
 const fresh = new Set();
 let lastEvent = null, unseen = 0;
 const BASE_TITLE = document.title;
-let gearData = null;
+let gearData = null, viewBike = null;
 let plan = null, body = null, selected = new Set(), open = new Set(), filter = "all", focusKey = null, drawn = false;
 const rideCache = new Map();
 let view = (() => { try { return localStorage.getItem("m2g-view") || "split"; } catch { return "split"; } })();
@@ -705,7 +728,7 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
-function bikeSvg(r, st) {
+function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   const pw = fmtW(r.avg_power || r.garmin?.avg_power), hr = fmtHr(r.avg_hr || r.garmin?.avg_hr);
   const dur = fmtDur(r.duration_s || r.garmin?.duration_s), km = fmtKm(r.distance_m || r.garmin?.distance_m);
   const cad = st?.cadence?.filter(Boolean);
@@ -770,8 +793,9 @@ function bikeSvg(r, st) {
   const saddle = `M${pt(-292, 702)}C${pt(-260, 724)} ${pt(-150, 722)} ${pt(-70, 704)}L${pt(-26, 696)}C${pt(-18, 690)} ${pt(-30, 684)} ${pt(-44, 684)}L${pt(-160, 686)}C${pt(-230, 684)} ${pt(-280, 682)} ${pt(-292, 702)}Z`;
   const ground = Y(70 - 336);
   // de fiets van deze rit (binnen of buiten), met eigen foto als die er is
-  const bk = rideBike(r);
-  const ph = bk?.photo && bk.photo_v ? bk.photo : null;
+  const bk = forceBike || rideBike(r);
+  const style = gearData?.photo_style || "duotone";
+  const ph = bk?.photo && bk.photo_v && style !== "drawing" ? bk.photo : null;
   // foto: wielbasis op die van de tekening, wielen op de grondlijn; werkt ook als de fiets naar links kijkt of schuin staat
   const photo = ph && (() => {
     // schaal op de wielhoogte als die gekend is: klopt ook bij een schuine foto, waar de wielbasis korter lijkt
@@ -803,6 +827,21 @@ function bikeSvg(r, st) {
       <radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#3A4690"/><stop offset=".7" stop-color="#1A2463"/><stop offset="1" stop-color="#121A4E"/></radialGradient>
       <linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2C377E"/><stop offset="1" stop-color="#121A4E"/></linearGradient>
       <linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4E8F6"/><stop offset="1" stop-color="#8F99C4"/></linearGradient>
+      <filter id="${id}duo" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+        <feColorMatrix type="saturate" values="0" result="g"/>
+        <feComponentTransfer in="g" result="duo">
+          <feFuncR type="table" tableValues="0.03 0.07 0.22 0.62 0.93 1"/>
+          <feFuncG type="table" tableValues="0.05 0.12 0.32 0.70 0.95 1"/>
+          <feFuncB type="table" tableValues="0.20 0.42 0.78 0.94 0.99 1"/>
+        </feComponentTransfer>
+        <feMorphology in="SourceAlpha" operator="erode" radius="0.6" result="core"/>
+        <feComposite in="duo" in2="core" operator="in" result="clean"/>
+        <feMorphology in="core" operator="dilate" radius="1.1" result="grow"/>
+        <feComposite in="grow" in2="core" operator="out" result="edge"/>
+        <feFlood flood-color="#DDE5FF" flood-opacity=".55"/>
+        <feComposite in2="edge" operator="in" result="rim"/>
+        <feMerge><feMergeNode in="clean"/><feMergeNode in="rim"/></feMerge>
+      </filter>
       <radialGradient id="${id}s" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".30"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
       <linearGradient id="${id}fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
       <mask id="${id}rm" maskUnits="userSpaceOnUse" x="0" y="${ground}" width="${W}" height="${H}"><rect x="${SX - 24}" y="${ground}" width="${W}" height="${(130 * s * 3).toFixed(0)}" fill="url(#${id}fade)"/></mask>
@@ -814,7 +853,7 @@ function bikeSvg(r, st) {
     <path class="floor" stroke="url(#${id}fl)" d="M90 ${ground}H620"/>
     <ellipse class="shadow" cx="${X(93)}" cy="${ground + 1}" rx="${(620 * s).toFixed(0)}" ry="5"/>
     <ellipse class="contact" cx="${X(RA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/><ellipse class="contact" cx="${X(FA[0])}" cy="${ground}" rx="${(150 * s).toFixed(0)}" ry="3"/>
-    <g class="bike" id="${id}b">${photo ? `<image href="/bike/${bk.id}.png?v=${bk.photo_v}" x="${photo.x}" y="${photo.y}" width="${photo.w}" height="${photo.h}" preserveAspectRatio="none"/>` : `
+    <g class="bike" id="${id}b">${photo ? `<image ${style === "duotone" ? `filter="url(#${id}duo)"` : ""} href="/bike/${bk.id}.png?v=${bk.photo_v}" x="${photo.x}" y="${photo.y}" width="${photo.w}" height="${photo.h}" preserveAspectRatio="none"/>` : `
       <g class="wheel">
         ${circ(RA, 311, "", `fill="url(#${id}d)"`)}
         <path class="sheen" d="${sheen(RA, 250, 2.3, 1.2)}"/>${circ([RA[0] + 150, RA[1] - 210], 5, "", 'fill="#0B1240"')}<path class="sheen soft" d="${sheen(RA, 170, 2.6, 1.6)}"/>
@@ -853,8 +892,8 @@ function bikeSvg(r, st) {
     </g>
     <g class="hotspots">${hotspots}</g>
     <g class="marks"><path class="mark" d="M${X(RA[0]) - 6} ${Y(RA[1])}h12M${X(FA[0]) - 6} ${Y(FA[1])}h12"/></g>
-    ${pw ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
-    ${cadAvg ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${Math.min(bbP[0], X(-150))} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
+    ${pw && !bikeMode ? `<path class="call" d="M${pedal[0] + 4} ${pedal[1] + 6} L${pedal[0] + 40} ${ground + 30} L380 ${ground + 30}"/><text x="386" y="${ground + 34}">${pw}${r.np ? `  NP ${Math.round(r.np)}` : ""}</text><text class="lbl" x="386" y="${ground + 48}">gem. vermogen</text>` : ""}
+    ${cadAvg && !bikeMode ? `<path class="call" d="M${bbP[0]} ${bbP[1]} L${Math.min(bbP[0], X(-150))} ${ground + 30} L${SX + 70} ${ground + 30}"/><text x="${SX}" y="${ground + 34}">${cadAvg}</text><text class="lbl" x="${SX}" y="${ground + 48}">cadans</text>` : ""}
   </svg>`;
 }
 function shoeSvg(r) {
@@ -925,6 +964,9 @@ async function renderHero() {
     st = await rideCache.get(r.key);
     if (my !== heroSeq) return;
   }
+  const rb = isRun(r) ? null : rideBike(r);
+  const vb = !isRun(r) && viewBike ? (gearData?.bikes || []).find(b => b.id === viewBike) : null;
+  if (vb) { renderBikeView(el, r, vb, rb); drawn = true; return; }
   const g = r.garmin, est = estimateFor(r.key), t = lineType(r);
   let num, lbl;
   if (g?.training_load) { num = Math.round(g.training_load); lbl = "trainingsbelasting in Garmin"; }
@@ -948,6 +990,7 @@ async function renderHero() {
         <button type="button" data-step="1" aria-label="Volgende rit" ${idx >= rows.length - 1 ? "disabled" : ""}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"/></svg></button>
       </div>
     </div>
+    ${isRun(r) ? "" : bikeSwitch(rb?.id, rb)}
     <div class="hero-figure">
       ${isRun(r) ? shoeSvg(r) : bikeSvg(r, st)}
       <div class="hero-num" aria-hidden="true"><div class="n${String(num).length > 4 ? " long" : ""}">${esc(num)}</div></div>
@@ -1250,7 +1293,7 @@ async function load() {
   finally { $("#scan").disabled = false; $("#scan").textContent = "Vergelijken"; }
 }
 
-function setFocus(key) { if (key && key !== focusKey) { focusKey = key; render(); renderHero(); } }
+function setFocus(key) { if (key && key !== focusKey) { focusKey = key; viewBike = null; render(); renderHero(); } }
 
 document.addEventListener("click", async e => {
   const t = e.target;
@@ -1478,7 +1521,8 @@ function compInfo(id) {
 function wearHtml(st, c) {
   if (st.pct == null) return `<div class="wear none">Geen grens ingesteld</div>`;
   const pct = Math.min(1, st.pct), lim = [c.limit_km ? `${fmtNum(c.limit_km)} km` : null, c.limit_months ? `${c.limit_months} mnd` : null].filter(Boolean).join(" of ");
-  const when = st.status === "due" ? "Nu vervangen" : st.eta ? `Vervangen rond ${fmtDay(st.eta)}${st.eta_by === "leeftijd" ? " (leeftijd)" : ""}` : "Nog geen tempo om te schatten";
+  const far = st.eta && (new Date(st.eta) - Date.now()) > 3 * 365 * 864e5;
+  const when = st.status === "due" ? "Nu vervangen" : far ? "Nog ruim op tijd" : st.eta ? `Vervangen rond ${fmtDay(st.eta)}${st.eta_by === "leeftijd" ? " (leeftijd)" : ""}` : "Nog geen tempo om te schatten";
   return `<div class="wear ${st.status}"><div class="bar"><i style="width:${(pct * 100).toFixed(0)}%"></i></div>
     <div class="wear-l"><span>${Math.round(st.pct * 100)}% van ${lim}</span><b>${when}</b></div></div>`;
 }
@@ -1601,6 +1645,7 @@ function openGear(bikeId, compId) {
   if (compId) $(`[data-row="${compId}"] input[data-f="name"]`)?.focus();
 }
 function renderGear() {
+  document.querySelectorAll("[data-style]").forEach(b => b.setAttribute("aria-pressed", b.dataset.style === (gearData.photo_style || "duotone")));
   $("#gear-tabs").innerHTML = draft.map((b, i) => `<button type="button" class="gtab" aria-selected="${i === draftBike}" data-gtab="${i}">${esc(b.name || "Fiets")}</button>`).join("")
     + `<button type="button" class="gtab add" data-gadd>+ Fiets</button>`;
   const b = draft[draftBike], types = gearData.types;
@@ -1658,6 +1703,12 @@ document.addEventListener("change", async e => {
 document.addEventListener("click", e => {
   if (!e.target.closest("#gear-dlg")) return;
   const t = e.target.closest("[data-gtab]"); if (t) { draftBike = +t.dataset.gtab; return renderGear(); }
+  const sty = e.target.closest("[data-style]");
+  if (sty) {
+    api("/api/gear/style", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ style: sty.dataset.style }) })
+      .then(g => { gearData = { ...g }; renderGear(); drawn = true; renderHero(); }).catch(err => toast(err.message));
+    return;
+  }
   if (e.target.closest("[data-gadd]")) { draft.push({ id: rid(), name: `Fiets ${draft.length + 1}`, indoor: false, outdoor: true, components: [] }); draftBike = draft.length - 1; return renderGear(); }
   if (e.target.closest("[data-gdel]")) { draft.splice(draftBike, 1); draftBike = 0; return renderGear(); }
   if (e.target.closest("[data-gcomp]")) {
@@ -1674,6 +1725,52 @@ $("#gear-ok").onclick = async () => {
     $("#gear-dlg").close(); drawn = true; renderHero(); toast("Fietsen en onderdelen bewaard.");
   } catch (err) { toast(err.message); }
 };
+
+/* ---------- wisselen van fiets: status per fiets in de ritkaart ---------- */
+function bikeSwitch(active, rb) {
+  const bikes = gearData?.bikes || [];
+  if (bikes.length < 2) return "";
+  const st = gearData.stats || {};
+  return `<div class="bike-switch" role="tablist" aria-label="Fiets bekijken">${bikes.map(b => {
+    const live = b.components.filter(c => !c.retired), due = live.some(c => st[c.id]?.status === "due"), soon = live.some(c => st[c.id]?.status === "soon");
+    return `<button type="button" role="tab" aria-selected="${b.id === active}" data-view-bike="${b.id}">${esc(b.name)}${b.id === rb?.id ? `<i>deze rit</i>` : ""}${due ? `<b class="dot due" title="Onderdeel te vervangen"></b>` : soon ? `<b class="dot soon" title="Onderdeel bijna op"></b>` : ""}</button>`;
+  }).join("")}</div>`;
+}
+function partRow(c) {
+  const t = gearType(c.part), s = gearData.stats?.[c.id] || {}, pct = s.pct == null ? null : Math.min(1, s.pct);
+  const when = s.status === "due" ? "nu vervangen" : s.status === "soon" ? `rond ${fmtDay(s.eta)}` : "";
+  return `<button type="button" class="prow ${s.status || "ok"}" data-zoom="${c.id}" title="${esc(c.name || "")}">
+    <span class="pn">${esc(t?.label || c.part)}</span><span class="pk">${when ? `<em>${when}</em>` : `${fmtNum(s.km)} km`}</span>
+    <span class="pb">${pct == null ? "" : `<i style="width:${(pct * 100).toFixed(0)}%"></i>`}</span></button>`;
+}
+function renderBikeView(el, r, b, rb) {
+  const bs = gearData.bike_stats?.[b.id] || {}, st = gearData.stats || {};
+  const rank = c => st[c.id]?.status === "due" ? 3 : st[c.id]?.status === "soon" ? 2 : (st[c.id]?.pct ?? -1);
+  const live = b.components.filter(c => !c.retired).sort((x, y) => rank(y) - rank(x));
+  const shown = live.slice(0, 5), more = live.length - shown.length;
+  const km = fmtNum(bs.km);
+  el.innerHTML = `
+    <div class="hero-top">
+      <div><div class="hero-kicker">${esc(b.name)} <span>status</span></div>
+        <div class="hero-sub">${bs.rides || 0} ritten sinds ${fmtDay(bs.since)}${bs.last_ride ? ` · laatste rit ${fmtDay(bs.last_ride)}` : ""}</div></div>
+      <button type="button" class="hero-back" data-view-bike="${rb?.id || ""}">Terug naar de rit</button>
+    </div>
+    ${bikeSwitch(b.id, rb)}
+    <div class="hero-figure">
+      ${bikeSvg(r, null, b, true)}
+      <div class="hero-num" aria-hidden="true"><div class="n${km.length > 4 ? " long" : ""}">${km}</div></div>
+      <div class="hero-meta"><div class="l"><span class="sr">${km} </span>km op deze fiets${bs.km_indoor ? `, ${fmtNum(bs.km_indoor)} binnen` : ""}${bs.km_wet ? `, ${fmtNum(bs.km_wet)} nat` : ""}</div>
+        <div class="parts">${shown.map(partRow).join("") || `<p class="hint">Nog geen onderdelen.</p>`}</div>
+        <button type="button" class="spec-edit" data-gear="${b.id}">${more > 0 ? `Nog ${more} onderdelen · beheren` : "Onderdelen beheren"}</button></div>
+      <div class="part-tip" role="status" hidden></div>
+    </div>`;
+}
+document.addEventListener("click", e => {
+  const vb = e.target.closest("[data-view-bike]"); if (!vb) return;
+  const rows = focusRows(), r = rows.find(x => x.key === focusKey), rb = r ? rideBike(r) : null;
+  viewBike = vb.dataset.viewBike && vb.dataset.viewBike !== rb?.id ? vb.dataset.viewBike : null;
+  unzoom(); drawn = false; renderHero();
+});
 </script>
 </body>
 </html>

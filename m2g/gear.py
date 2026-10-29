@@ -78,6 +78,7 @@ def load():
                 cfg["bikes"].append(new_bike("Mijn fiets", comps))
     cfg.setdefault("bikes", [])
     cfg.setdefault("assign", {})
+    cfg.setdefault("photo_style", "duotone")
     return cfg
 
 
@@ -116,7 +117,8 @@ def _clean(cfg):
     ids = {b["id"] for b in bikes}
     assign = {str(k)[:40]: v for k, v in (cfg.get("assign") or {}).items() if v in ids}
     wet = {k: max(1.0, min(5.0, float(v))) for k, v in (cfg.get("wet_factors") or {}).items() if k in TYPES}
-    return {"bikes": bikes, "assign": assign, **({"wet_factors": wet} if wet else {})}
+    style = cfg.get("photo_style") if cfg.get("photo_style") in ("duotone", "photo", "drawing") else "duotone"
+    return {"bikes": bikes, "assign": assign, "photo_style": style, **({"wet_factors": wet} if wet else {})}
 
 
 def assign_ride(ride_keys, bike_id):
@@ -132,6 +134,8 @@ def assign_ride(ride_keys, bike_id):
 def save(cfg):
     old = {b["id"]: b for b in load()["bikes"]}
     keep_assign = "assign" not in cfg
+    if "photo_style" not in cfg:
+        cfg = {**cfg, "photo_style": load().get("photo_style")}
     cfg = _clean(cfg)
     if keep_assign:
         cfg["assign"] = _clean({"bikes": cfg["bikes"], "assign": load().get("assign")})["assign"]
@@ -383,6 +387,14 @@ def summary(backend, today=None):
     d_from = max(min(starts + [today - timedelta(days=62)]), today - timedelta(days=3 * 365))
     rl = rides(backend, d_from, today, cfg) if cfg["bikes"] else []
     stats = compute(cfg, rl, today)
+    bike_stats = {}
+    for b in cfg["bikes"]:
+        since = min((_d(c["installed"]) for c in b["components"]), default=None)
+        mine = [r for r in rl if r["bike"] == b["id"] and (since is None or r["day"] >= since)]
+        bike_stats[b["id"]] = {"km": round(sum(r["km"] for r in mine)), "rides": len(mine),
+                               "km_indoor": round(sum(r["km"] for r in mine if r["indoor"])),
+                               "km_wet": round(sum(r["km"] for r in mine if (r.get("weather") or {}).get("wet"))),
+                               "since": (since or d_from).isoformat(), "last_ride": max((r["day"] for r in mine), default=None)}
     for b in cfg["bikes"]:
         b["photo_v"] = int(photo_path(b["id"]).stat().st_mtime) if b.get("photo") and photo_path(b["id"]).exists() else 0
     per_ride = {}
@@ -390,7 +402,8 @@ def summary(backend, today=None):
         if r["day"] >= today - timedelta(days=62):
             for k in r["keys"]:
                 per_ride[k] = {"bike": r["bike"], "by": r["by"], "weather": _weather_brief(r.get("weather"))}
-    return {"bikes": cfg["bikes"], "stats": stats, "types": list(TYPES.values()), "rides": per_ride,
+    return {"bikes": cfg["bikes"], "stats": stats, "bike_stats": bike_stats, "photo_style": cfg["photo_style"],
+            "types": list(TYPES.values()), "rides": per_ride,
             "garmin_bikes": garmin_bikes(backend) if cfg["bikes"] else [],
             "counted_rides": len(rl), "since": d_from.isoformat(),
             "garmin": bool(backend is not None and backend.connected())}

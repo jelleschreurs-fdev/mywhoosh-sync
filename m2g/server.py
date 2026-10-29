@@ -209,6 +209,12 @@ class Handler(BaseHTTPRequestHandler):
                     gear.assign_ride(keys, b.get("bike") or None)
                     _GEAR_CACHE.clear()
                     return self._send(200, _gear_summary())
+            if u.path == "/api/gear/style":
+                with STATE.lock:
+                    cfg = gear.load(); cfg["photo_style"] = self._json().get("style")
+                    gear.save(cfg)
+                    _GEAR_CACHE.clear()
+                    return self._send(200, _gear_summary())
             if u.path == "/api/gear/replace":
                 b = self._json()
                 with STATE.lock:
