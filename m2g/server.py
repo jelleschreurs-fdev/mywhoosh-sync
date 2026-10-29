@@ -52,6 +52,7 @@ def _d(v, default):
 EXTRA_GET = {}    # pad -> fn(handler, query: dict)
 EXTRA_POST = {}   # pad -> fn(handler, body: dict)
 FRONTEND = None   # fn(pad) -> (bytes, content-type) of None
+APP_NAME = "mywhoosh-sync"   # naam in de opstartmelding; Ridebase zet hier zijn eigen naam
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -288,7 +289,7 @@ def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=Fa
     ALLOWED_HOSTS.update(h.strip().lower() for h in os.environ.get("M2G_ALLOWED_HOSTS", "").split(",") if h.strip())
     srv = ThreadingHTTPServer((bind, port), Handler)
     url = f"http://127.0.0.1:{port}/"
-    print(f"mywhoosh-sync draait op {url}  (Ctrl+C om te stoppen)")
+    print(f"{APP_NAME} draait op {url}  (Ctrl+C om te stoppen)")
     if open_browser:
         webbrowser.open(url)
     try:

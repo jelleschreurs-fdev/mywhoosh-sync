@@ -108,6 +108,10 @@ Environment variables: `M2G_HOME` (data folder, default `~/.mywhoosh-sync`), `M2
 - The interface is in Dutch for now.
 - Tested with generated FIT files and a fake Garmin backend, not yet against every MyWhoosh version.
 
+## Building on it
+
+The server has small extension hooks (`EXTRA_GET`, `EXTRA_POST`, `FRONTEND`, `APP_NAME` in `m2g/server.py`). [Ridebase](../ridebase) uses them to add training, body and gear tracking with its own interface, while this package stays a plain sync tool.
+
 ## Credits
 
 - [MyWhoosh2Garmin](https://github.com/JayQueue/MyWhoosh2Garmin) by JayQueue: MyWhoosh file locations and the FIT clean-up approach.
