@@ -1,5 +1,5 @@
 """Synthetische MyWhoosh-achtige FIT (zonder avg_power in de sessie, met temperatuur)."""
-from datetime import datetime, timezone
+from datetime import datetime
 from fit_tool.fit_file_builder import FitFileBuilder
 from fit_tool.profile.messages.file_id_message import FileIdMessage
 from fit_tool.profile.messages.record_message import RecordMessage

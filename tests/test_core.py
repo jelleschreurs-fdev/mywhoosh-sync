@@ -14,7 +14,9 @@ def env(tmp_path, monkeypatch):
     (tmp_path / "mw").mkdir()
     import importlib
     from m2g import paths, plan, ledger
-    importlib.reload(paths); importlib.reload(ledger); importlib.reload(plan)
+    importlib.reload(paths)
+    importlib.reload(ledger)
+    importlib.reload(plan)
     paths.ensure_dirs()
     return tmp_path, paths, plan, ledger
 
@@ -148,10 +150,13 @@ def test_verification_after_upload(env, load, verify, state):
 
 
 def test_personal_api_reader(tmp_path, monkeypatch):
-    import importlib, io, json as _json
+    import importlib
+    import io
+    import json as _json
     monkeypatch.setenv("M2G_HOME", str(tmp_path))
     from m2g import paths, garmin
-    importlib.reload(paths); importlib.reload(garmin)
+    importlib.reload(paths)
+    importlib.reload(garmin)
     calls = []
 
     class Resp(io.BytesIO):
@@ -179,11 +184,14 @@ def test_personal_api_reader(tmp_path, monkeypatch):
 
 
 def test_personal_key_saved_privately(tmp_path, monkeypatch):
-    import importlib, os, stat
+    import importlib
+    import os
+    import stat
     monkeypatch.setenv("M2G_HOME", str(tmp_path))
     monkeypatch.delenv("GARMIN_PERSONAL_API_KEY", raising=False)
     from m2g import paths, garmin
-    importlib.reload(paths); importlib.reload(garmin)
+    importlib.reload(paths)
+    importlib.reload(garmin)
     garmin.save_personal_key("abc" * 10)
     assert garmin.read_personal_key() == "abc" * 10
     if os.name == "posix":
@@ -268,14 +276,16 @@ def test_normalized_power():
 def test_background_cycle_found_and_silent(env):
     """Niets nieuw: lege samenvatting. Nieuwe rit in MyWhoosh: sleutel komt terug, staat in de lijst."""
     tmp, paths, plan, ledger = env
-    import importlib, json
+    import importlib
     from datetime import datetime, timedelta, timezone
     from m2g import mywhoosh_cloud, autorun
-    importlib.reload(mywhoosh_cloud); importlib.reload(autorun)
+    importlib.reload(mywhoosh_cloud)
+    importlib.reload(autorun)
     from make_fit import make_fit
     from test_mywhoosh_cloud import FakeMyWhoosh
     t = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(hours=2)
-    src = tmp / "x.fit"; make_fit(src, t, minutes=5, mywhoosh=True)
+    src = tmp / "x.fit"
+    make_fit(src, t, minutes=5, mywhoosh=True)
     fake = FakeMyWhoosh([], src.read_bytes())
     orig = mywhoosh_cloud.Client.__init__
     mywhoosh_cloud.Client.__init__ = lambda self, opener=None, manifest_url=None: orig(self, opener=fake, manifest_url=None)
@@ -293,7 +303,10 @@ def test_background_cycle_found_and_silent(env):
 
 def test_server_extension_hooks(env):
     """Ridebase en andere uitbreidingen hangen eigen routes en een eigen frontend aan de sync-server."""
-    import importlib, json, threading, urllib.request
+    import importlib
+    import json
+    import threading
+    import urllib.request
     from http.server import ThreadingHTTPServer
     from m2g import server
     importlib.reload(server)

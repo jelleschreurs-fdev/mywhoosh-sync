@@ -53,7 +53,8 @@ ACTS = [
     a("11", "Ochtendrit", "road_biking", now - timedelta(days=13, hours=9), 1700, 127, 10900, load=19),
     a("12", "Ochtendrit", "road_biking", now - timedelta(days=2, hours=9), 1650, 126, 10700, load=18),
 ]
-import math, random  # noqa: E402
+import math  # noqa: E402
+import random  # noqa: E402
 random.seed(4)
 
 
@@ -66,7 +67,8 @@ def demo_health(d0, d1):
                     "rhr": round(49 + (4 if late else 0) + random.uniform(-1, 1)),
                     "sleep_score": round(78 + 8 * math.sin(i / 2) - (10 if late else 0)),
                     "sleep_s": 25200 + random.randint(-3600, 1800), "bb_max": round(82 - (20 if late else 0) + random.uniform(-5, 5))})
-        d += timedelta(days=1); i += 1
+        d += timedelta(days=1)
+        i += 1
     return out
 
 

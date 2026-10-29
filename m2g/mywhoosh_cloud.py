@@ -102,8 +102,8 @@ def save_credentials(email, password):
     env = paths.HOME / ".env.local"
     lines = []
     if env.exists():
-        lines = [l for l in env.read_text(encoding="utf-8").splitlines()
-                 if l.partition("=")[0].strip() not in ("MYWHOOSH_EMAIL", "MYWHOOSH_PASSWORD")]
+        lines = [ln for ln in env.read_text(encoding="utf-8").splitlines()
+                 if ln.partition("=")[0].strip() not in ("MYWHOOSH_EMAIL", "MYWHOOSH_PASSWORD")]
     lines += [f"MYWHOOSH_EMAIL={email.strip()}", f"MYWHOOSH_PASSWORD={password}"]
     env.parent.mkdir(parents=True, exist_ok=True)
     env.write_text("\n".join(lines) + "\n", encoding="utf-8")

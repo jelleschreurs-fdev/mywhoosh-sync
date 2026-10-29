@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mywhoosh-sync"
-version = "0.1.0"
+version = "0.2.0"
 description = "MyWhoosh-ritten zichtbaar en controleerbaar naar Garmin Connect, met historiek en duplicaatcontrole."
 readme = "README.md"
 license = { text = "GPL-3.0-or-later" }
@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 dependencies = ["fit_tool>=0.9", "garminconnect>=0.3.20", "curl_cffi>=0.7"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff==0.7.4"]
 
 [project.scripts]
 mywhoosh-sync = "m2g.cli:main"
@@ -22,3 +22,13 @@ packages = ["m2g"]
 
 [tool.setuptools.package-data]
 m2g = ["static/*.html"]
+
+[tool.ruff]
+line-length = 160
+extend-exclude = ["build", "web"]
+
+[tool.ruff.lint]
+# fouten en waarschijnlijke bugs; opmaak bewaken we niet
+select = ["E4", "E7", "E9", "F", "B"]
+# korte lambda's als lokale helpers zijn een bewuste stijlkeuze
+ignore = ["E731"]

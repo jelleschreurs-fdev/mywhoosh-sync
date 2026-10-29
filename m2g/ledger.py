@@ -20,7 +20,7 @@ class Ledger:
     def get(self, key):
         r = self.c.execute("SELECT status, garmin_id, detail, updated FROM rides WHERE key=?",
                            (key,)).fetchone()
-        return dict(zip(("status", "garmin_id", "detail", "updated"), r)) if r else None
+        return dict(zip(("status", "garmin_id", "detail", "updated"), r, strict=False)) if r else None
 
     def set(self, key, status, source=None, garmin_id=None, detail=None):
         self.c.execute("INSERT OR REPLACE INTO rides VALUES(?,?,?,?,?,?)",
@@ -34,5 +34,5 @@ class Ledger:
 
     def all(self):
         cols = ("key", "source", "status", "garmin_id", "detail", "updated")
-        return [dict(zip(cols, r)) for r in
+        return [dict(zip(cols, r, strict=False)) for r in
                 self.c.execute("SELECT * FROM rides ORDER BY key DESC")]

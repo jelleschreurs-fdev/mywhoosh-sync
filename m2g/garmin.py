@@ -85,8 +85,8 @@ def save_personal_key(key: str):
     key = key.strip()
     lines = []
     if ENV_FILE.exists():
-        lines = [l for l in ENV_FILE.read_text(encoding="utf-8").splitlines()
-                 if l.partition("=")[0].strip() != KEY_NAME]
+        lines = [ln for ln in ENV_FILE.read_text(encoding="utf-8").splitlines()
+                 if ln.partition("=")[0].strip() != KEY_NAME]
     lines.append(f"{KEY_NAME}={key}")
     _write_private(ENV_FILE, "\n".join(lines) + "\n")
     PERSONAL_TOKEN.unlink(missing_ok=True)

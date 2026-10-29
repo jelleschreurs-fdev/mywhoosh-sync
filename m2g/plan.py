@@ -114,7 +114,8 @@ def match(rides, garmin_acts):
     for _, _, rk, gid, kind in pairs:
         if rk in used_r or gid in used_g:
             continue
-        used_r.add(rk); used_g.add(gid)
+        used_r.add(rk)
+        used_g.add(gid)
         result[rk] = (gid, kind)
     return result
 
