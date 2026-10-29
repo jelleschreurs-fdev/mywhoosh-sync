@@ -206,6 +206,7 @@ def _clean_look(lk):
             "brakes": "disc" if lk.get("brakes") == "disc" else "rim",
             "accent_parts": [x for x in (lk.get("accent_parts") or ["decal"]) if x in ACCENT_PARTS],
             "frame_style": "beam" if lk.get("frame_style") == "beam" else "diamond",
+            "cockpit": lk.get("cockpit") if lk.get("cockpit") in ("tt", "drop") else "auto",
             "stays": lk.get("stays") if lk.get("stays") in ("high", "dropped", "none") else ""}
 
 

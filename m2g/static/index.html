@@ -735,7 +735,7 @@ const estimateFor = key => body?.missing?.find(m => m.key === key)?.estimate ?? 
 /* ---------- held: fiets of schoen als blauwdruk ---------- */
 let artSeq = 0;
 /* ---------- uitzicht van een fiets: altijd getekend, nooit een foto of logo ---------- */
-const LOOK_DEFAULT = { frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
+const LOOK_DEFAULT = { cockpit: "auto", frame_style: "diamond", stays: "", type: "tt", frame: "#F2F4FB", accent: "#E2621E", tape: "#141C52", wheel_front: "deep", wheel_rear: "disc", brakes: "rim", accent_parts: ["decal"], rim_decal: "" };
 const GEO = {
   tt: { RA: [-399, 70], HT: [420, 532], HB: [456, 422], seatTop: [-100, 470], seatCtrl: [-48, 250], saddle: [-146, 700], stayJoin: [-66, 290], stayCtrl: [-240, 210], bar: "tt",
     w: { seat: [58, 44], top: [46, 34], down: [80, 58], chain: [34, 20], stay: [24, 14], fork: [52, 22], post: [40, 32], head: [64, 60] } },
@@ -842,12 +842,19 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
   // stuur
   const S = add(spacer, [92, 6]);
   let cockpit, cockpitAnchor, padAnchor;
-  if (G.bar === "tt") {
-    cockpit = `<path class="dark" d="${tube([492, 551], [586, 541], 30, 24)}${tube([586, 541], [606, 504], 24, 16)}"/>
-      <path class="metal" d="${tube([508, 558], [508, 600], 12)}${tube([552, 550], [552, 600], 12)}"/>
-      <path class="dark" d="${ctube([502, 594], [600, 596], [692, 604], 22, 18)}${tube([692, 604], [716, 634], 18, 14)}${tube([716, 634], [720, 660], 12, 10)}"/>
-      <path class="pad" style="fill:${L.tape}" d="${tube([460, 610], [572, 610], 22)}"/>`;
-    cockpitAnchor = [640, 600]; padAnchor = [515, 612];
+  const bar = L.cockpit && L.cockpit !== "auto" ? L.cockpit : G.bar;
+  if (bar === "tt") {
+    // tijdritstuur vanaf de bovenkant van het balhoofd: pen, basisbar met remgrepen, steunen, kussens, extensions
+    const Q = d => add(spacer, d);
+    const padStops = [mixC(L.tape, "#FFFFFF", .4), mixC(L.tape, "#FFFFFF", .2), L.tape, mixC(L.tape, "#0B1240", .3), mixC(L.tape, "#0B1240", .5)];
+    cockpit = `<path class="dark" d="${tube(Q([-6, 0]), Q([74, 12]), 36, 32)}"/>
+      <path class="dark" d="${tube(Q([64, 10]), Q([158, 6]), 28, 24)}${ctube(Q([156, 6]), Q([206, 4]), Q([212, -48]), 24, 16)}"/>
+      <path class="dark" d="${ctube(Q([204, -30]), Q([220, -70]), Q([214, -112]), 9, 6)}"/>
+      <path class="metal" d="${tube(Q([30, 16]), Q([30, 98]), 13)}${tube(Q([104, 12]), Q([104, 98]), 13)}"/>
+      ${part(Q([-14, 106]), Q([56, 112]), Q([124, 106]), 22, 22, padStops)}
+      <path class="dark" d="${ctube(Q([40, 96]), Q([210, 98]), Q([300, 140]), 22, 18)}${tube(Q([298, 138]), Q([322, 176]), 18, 13)}"/>
+      <path class="dark" d="${tube(Q([320, 172]), Q([328, 198]), 12, 10)}"/>`;
+    cockpitAnchor = Q([190, 4]); padAnchor = Q([56, 120]);
   } else {
     const tape = L.tape, tapeStops = [mixC(tape, "#FFFFFF", .45), mixC(tape, "#FFFFFF", .25), tape, mixC(tape, "#0B1240", .3), mixC(tape, "#0B1240", .5)];
     const P = d => add(S, d);
@@ -1683,6 +1690,7 @@ function lookEditor(b) {
     <label class="field">Type <select data-l="type">${opt("type", { tt: "Tijdritfiets", aero: "Aero racefiets", road: "Racefiets" })}</select></label>
     <label class="field">Frame-opbouw <select data-l="frame_style">${opt("frame_style", { diamond: "Klassiek (ruit)", beam: "Balk, zonder zitbuis" })}</select></label>
     <label class="field">Achtervork <select data-l="stays">${opt("stays", { "": "Automatisch", high: "Hoog", dropped: "Verlaagd", none: "Geen" })}</select></label>
+    <label class="field">Stuur <select data-l="cockpit">${opt("cockpit", { auto: "Volgens type", tt: "Tijdritstuur", drop: "Racestuur" })}</select></label>
     <label class="field">Voorwiel <select data-l="wheel_front">${opt("wheel_front", WH)}</select></label>
     <label class="field">Achterwiel <select data-l="wheel_rear">${opt("wheel_rear", { disc: "Dichte schijf", ...WH })}</select></label>
     <label class="field">Remmen <select data-l="brakes">${opt("brakes", { rim: "Velgremmen", disc: "Schijfremmen" })}</select></label>
