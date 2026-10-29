@@ -824,15 +824,20 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
     return `url(#${g})`; };
   const beamParts = beam ? (() => {
     const T = HT, B = HB;
-    const spine = bez([["M", add(B, [16, 26])], ["C", add(B, [-40, -150]), [230, 80], [96, -26]], ["L", [74, -70]],
-      ["C", [24, -92], [-44, -82], [-52, -38]], ["L", [-44, 14]], ["C", [120, 110], add(B, [-150, -10]), add(B, [-62, 40])], ["Z"]]);
-    const beamP = bez([["M", add(T, [8, 18])], ["C", add(T, [-160, 14]), [60, 532], [-86, 522]], ["C", [-122, 518], [-130, 470], [-98, 452]],
-      ["C", [40, 452], add(T, [-210, -92]), add(B, [-58, 26])], ["L", add(B, [-6, 6])], ["Z"]]);
-    const mast = part([-104, 486], [-122, 590], add(G.saddle, [0, -10]), 50, 36, acc.has("seatpost") ? accStops : stops);
+    // onderbuis volgt de ronding van het voorwiel op een vaste afstand van de band
+    const R = 372, arc = (a0, a1, r = R, n = 16) => Array.from({ length: n + 1 }, (_, i) => {
+      const a = (a0 + (a1 - a0) * i / n) * Math.PI / 180; return [FA[0] + Math.cos(a) * r, FA[1] + Math.sin(a) * r]; });
+    const front = arc(112, 197);
+    const spine = `M${front.map(p => pt(...p)).join("L")}` + bez([["C", [170, -54], [96, -80], [48, -80]], ["C", [-4, -80], [-46, -64], [-50, -30]],
+      ["L", [-42, 18]], ["C", [110, 96], [280, 300], [352, 450]], ["L", add(B, [-30, 30])], ["Z"]]);
+    const beamP = bez([["M", add(T, [10, 16])], ["C", add(T, [-150, 10]), [40, 528], [-92, 520]], ["C", [-126, 516], [-134, 474], [-104, 458]],
+      ["C", [60, 452], [250, 448], [352, 452]], ["C", [384, 454], add(B, [-34, 20]), add(B, [-6, 10])], ["Z"]]);
+    const mast = part([-96, 470], [-116, 590], add(G.saddle, [0, -10]), 58, 36, acc.has("seatpost") ? accStops : stops)
+      + `<path d="${bez([["M", [-128, 500]], ["C", [-120, 540], [-70, 528], [-40, 524]], ["L", [-60, 470]], ["Z"]])}" fill="${vgrad(560, 460)}"/>`;
     const box = bez([["M", add(T, [-150, 14])], ["C", add(T, [-150, 52]), add(T, [-120, 58]), add(T, [-44, 56])], ["L", add(T, [-36, 16])], ["Z"]]);
     const hiBeam = `M${pt(...add(T, [-6, 12]))}C${pt(...add(T, [-160, 8]))} ${pt(60, 526)} ${pt(-84, 516)}`;
-    const hiSpine = `M${pt(...add(B, [6, 14]))}C${pt(...add(B, [-46, -150]))} ${pt(226, 74)} ${pt(92, -20)}`;
-    return { spine: `<path d="${spine}" fill="${dgrad(add(B, [60, -60]), [-60, 120])}"/>`,
+    const hiSpine = `M${arc(116, 192, R - 12).map(p => pt(...p)).join("L")}`;
+    return { spine: `<path d="${spine}" fill="${dgrad([360, 380], [40, -80])}"/>`,
       beam: `<path d="${beamP}" fill="${vgrad(T[1] + 20, 440)}"/>`, mast, box: `<path class="dark" d="${box}"/>`,
       hi: hiBeam + hiSpine, seam: `<path d="M${pt(-20, 4)}L${pt(60, -50)}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>` };
   })() : null;
@@ -974,7 +979,7 @@ function bikeSvg(r, st, forceBike = null, bikeMode = false) {
       <path class="frame-gloss" style="stroke:${hiColor}" filter="url(#${id}soft)" d="${highlights}"/>
       <path class="frame-rim" style="stroke:${mixC(fc, "#9FB2FF", .55)}" d="${rimLight}"/>
       ${[add(HT, [-30, -20]), beam ? [-90, 470] : add(seatTop, [0, -16]), [0, 0]].map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${(40 * s).toFixed(1)}" class="ao" filter="url(#${id}soft)"/>`).join("")}
-      ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([150, 96], [190, 150], [232, 206], 26)}"/><path style="fill:${ac}" d="${ctube([250, 228], [262, 246], [276, 266], 26)}"/>`
+      ${acc.has("decal") ? (beam ? `<path style="fill:${ac}" d="${ctube([100, 30], [124, 62], [150, 96], 26)}"/><path style="fill:${ac}" d="${ctube([164, 116], [174, 130], [186, 146], 26)}"/>`
         : `<path style="fill:${ac}" d="${ctube([150, 140], [185, 176], [222, 210], G.w.down[0] * .38)}"/><path style="fill:${ac}" d="${ctube([238, 226], [252, 240], [268, 254], G.w.down[0] * .38)}"/>`) : ""}
       ${brakes}
       <path class="cable" d="M${pt(...add(S, [30, -10]))}C${pt(...add(S, [60, -90]))} ${pt(...add(HT, [40, -40]))} ${pt(...add(HT, [-20, -40]))}"/>
