@@ -2,6 +2,12 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.2 (2026-11-01)
+
+### Changed
+- Token validity is read from the token (JWT `exp`) instead of a fixed 30 days, so the tool no longer logs in early, which could clash with a ride.
+- A token with less than 3 days left is renewed right after a successful fetch. If MyWhoosh is in use, the old token is kept and no busy note appears.
+
 ## 0.2.1 (2026-11-01)
 
 ### Fixed

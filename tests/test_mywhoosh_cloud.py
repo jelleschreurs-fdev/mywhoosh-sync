@@ -199,3 +199,48 @@ def test_autorun_treats_busy_as_retry_not_error(mc, tmp_path, monkeypatch):
     monkeypatch.setattr(mc, "fetch_new", busy)
     res = autorun.cycle(auto_upload=False)
     assert res["busy"] and res["error"] is None
+
+
+def _jwt(exp):
+    import base64
+    enc = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+    return f"{enc({'alg': 'HS256'})}.{enc({'exp': exp})}.sig"
+
+
+def test_token_expiry_comes_from_the_jwt(mc, tmp_path):
+    import time
+    # oud volgens onze vaste leeftijd, maar de JWT zegt nog een week geldig: geen login nodig
+    mc._save_private(mc.TOKEN_FILE, {"token": _jwt(time.time() + 7 * 86400), "ts": time.time() - 60 * 86400})
+    fake = BusyMyWhoosh([], b"")
+    c = mc.Client(opener=fake)
+    c.login()
+    assert not fake.calls
+    # verlopen volgens de JWT: wel opnieuw inloggen
+    mc._save_private(mc.TOKEN_FILE, {"token": _jwt(time.time() - 10), "ts": time.time()})
+    with pytest.raises(mc.MyWhooshBusy):
+        c.login()
+
+
+def test_renew_before_expiry_keeps_old_token_when_busy(mc, tmp_path):
+    import time
+    old = _jwt(time.time() + 86400)                                   # nog één dag: binnen de marge
+    mc._save_private(mc.TOKEN_FILE, {"token": old, "ts": time.time()})
+    fake = BusyMyWhoosh([], b"")
+    c = mc.Client(opener=fake)
+    c.login()
+    assert c.renew_if_due() is False                                  # je rijdt: niet doordrukken
+    assert mc._load(mc.TOKEN_FILE, {})["token"] == old and mc.status()["busy"] is None   # geen bezet-melding
+    fake.busy = False
+    assert c.renew_if_due() is True                                   # vrij: nu vernieuwd
+    assert mc._load(mc.TOKEN_FILE, {})["token"] != old
+
+
+def test_no_renew_when_far_from_expiry_or_not_a_jwt(mc, tmp_path):
+    import time
+    fake = BusyMyWhoosh([], b"")
+    c = mc.Client(opener=fake)
+    mc._save_private(mc.TOKEN_FILE, {"token": _jwt(time.time() + 20 * 86400), "ts": time.time()})
+    assert c.renew_if_due() is False
+    mc._save_private(mc.TOKEN_FILE, {"token": "ondoorzichtig", "ts": time.time()})
+    assert c.renew_if_due() is False
+    assert not fake.calls

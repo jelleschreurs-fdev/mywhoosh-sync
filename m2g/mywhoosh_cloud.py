@@ -17,6 +17,7 @@ Wat werkt, wordt bewaard in ~/.mywhoosh-sync/mywhoosh_state.json.
 import gzip
 import json
 import logging
+import base64
 import os
 import time
 import urllib.error
@@ -60,8 +61,33 @@ UA = "MyWhoosh/5 (Android)"
 
 # MyWhoosh laat maar één sessie tegelijk toe. Rijd je, dan weigert de login met deze boodschap.
 BUSY_HINTS = ("already logged in", "another device")
-# Een bewaard token hergebruiken tot MyWhoosh het weigert (401), zodat we zelden opnieuw inloggen.
+# Een bewaard token hergebruiken tot het verloopt of MyWhoosh het weigert (401), zodat we zelden opnieuw inloggen.
+# Het token is een JWT: de vervaldatum (exp) staat erin. Zonder exp valt dit terug op een vaste leeftijd.
 TOKEN_MAX_AGE = 30 * 86400
+# Loopt het token binnen deze marge af, dan vernieuwen we het op een moment dat MyWhoosh vrij is,
+# zodat er niet net tijdens een rit opnieuw ingelogd moet worden.
+RENEW_MARGIN = 3 * 86400
+
+
+def _jwt_exp(token):
+    """Vervaltijd (epoch) uit een JWT, of None als het geen leesbare JWT is. Leest alleen, controleert niets."""
+    try:
+        part = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(part + "=" * (-len(part) % 4)))
+        exp = claims.get("exp")
+        return float(exp) if isinstance(exp, (int, float)) else None
+    except (IndexError, ValueError, AttributeError, TypeError):
+        return None
+
+
+def _token_left(tok):
+    """Seconden geldigheid die een bewaard token nog heeft."""
+    if not tok.get("token"):
+        return 0
+    exp = _jwt_exp(tok["token"])
+    if exp is not None:
+        return exp - time.time()
+    return TOKEN_MAX_AGE - (time.time() - tok.get("ts", 0))
 
 
 class _Busy(Exception):
@@ -290,10 +316,10 @@ class Client:
         raise MyWhooshError(step, f"{msg}. Laatste fout: {last}", tried)
 
     # --- stappen ---
-    def login(self, force=False):
+    def login(self, force=False, mark_busy=True):
         if not force:
             tok = _load(TOKEN_FILE, {})
-            if tok.get("token") and time.time() - tok.get("ts", 0) < TOKEN_MAX_AGE:
+            if _token_left(tok) > 300:
                 self.token, self.whoosh_id = tok["token"], tok.get("whoosh_id")
                 return
         creds = read_credentials()
@@ -321,6 +347,8 @@ class Client:
             self.token, self.whoosh_id = self._try_step("login", call)
         except _Busy as e:
             # Niet doordrukken: een nieuwe login zou je rit op het andere toestel kunnen onderbreken.
+            if not mark_busy:
+                raise MyWhooshBusy("MyWhoosh is in gebruik op een ander toestel.") from e
             self.ad.state["busy_at"] = datetime.now().isoformat(timespec="seconds")
             _save_private(STATE, self.ad.state)
             raise MyWhooshBusy("MyWhoosh is in gebruik op een ander toestel, waarschijnlijk omdat je nu rijdt. "
@@ -328,6 +356,17 @@ class Client:
         if self.ad.state.pop("busy_at", None) is not None:
             _save_private(STATE, self.ad.state)
         _save_private(TOKEN_FILE, {"token": self.token, "whoosh_id": self.whoosh_id, "ts": time.time()})
+
+    def renew_if_due(self, margin=RENEW_MARGIN):
+        """Token vernieuwen als het binnenkort verloopt. Lukt dat niet (je rijdt), dan blijft het oude gewoon geldig."""
+        tok = _load(TOKEN_FILE, {})
+        if not tok.get("token") or _jwt_exp(tok["token"]) is None or _token_left(tok) > margin:
+            return False
+        try:
+            self.login(force=True, mark_busy=False)
+            return True
+        except MyWhooshBusy:
+            return False
 
     def _with_auth(self, fn):
         try:
@@ -414,6 +453,11 @@ def fetch_new(since: datetime, known_starts, client=None):
     c = client or Client()
     c.login()
     acts = c.activities(since)
+    # het token werkt nu; loopt het bijna af, dan nu vernieuwen in plaats van straks midden in een rit
+    try:
+        c.renew_if_due()
+    except MyWhooshError as e:
+        log.info("MyWhoosh: token vernieuwen lukte niet, het oude blijft: %s", e)
     CLOUD_DIR.mkdir(parents=True, exist_ok=True)
     new = []
     for a in acts:
