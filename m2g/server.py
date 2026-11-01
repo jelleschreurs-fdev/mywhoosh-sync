@@ -185,6 +185,8 @@ class Handler(BaseHTTPRequestHandler):
                 since = datetime.fromisoformat(b.get("from", date.today().isoformat())).replace(tzinfo=timezone.utc)
                 try:
                     new = mc.fetch_new(since, plan.known_starts())
+                except mc.MyWhooshBusy as e:
+                    return self._send(409, {"error": str(e), "step": "login", "busy": True})
                 except mc.MyWhooshError as e:
                     return self._send(502, {"error": str(e), "step": e.step})
                 return self._send(200, {"status": "ok", "new": len(new)})
@@ -236,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
         return self._send(404, {"error": "Niet gevonden."})
 
 
+BUSY_RETRY = 20 * 60   # rijdt de gebruiker (MyWhoosh in gebruik), dan na 20 minuten opnieuw in plaats van na een uur
+
+
 def _background(every, auto_upload, first_delay):
     """Elk uur stil controleren. Alleen bij een nieuwe rit of een fout komt er een melding."""
     from . import autorun
@@ -243,6 +248,7 @@ def _background(every, auto_upload, first_delay):
     last_error = None
     while True:
         STATE.checking = True
+        res = {}
         try:
             # ophalen buiten het slot (netwerk), uploaden binnen het slot (ledger)
             res = autorun.cycle(auto_upload=False)
@@ -269,8 +275,9 @@ def _background(every, auto_upload, first_delay):
             last_error = str(e)
         finally:
             STATE.checking = False
-        STATE.next_check = (datetime.now() + timedelta(hours=every)).isoformat(timespec="minutes")
-        time.sleep(every * 3600)
+        wait = min(every * 3600, BUSY_RETRY) if res.get("busy") else every * 3600
+        STATE.next_check = (datetime.now() + timedelta(seconds=wait)).isoformat(timespec="minutes")
+        time.sleep(wait)
 
 
 def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=False, first_delay=20):

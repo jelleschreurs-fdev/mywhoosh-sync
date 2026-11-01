@@ -1067,6 +1067,7 @@ function renderChecks(nAdd) {
     c.push(["ok", "·", `Elk uur wordt stil gekeken naar nieuwe ritten. <button class="btn ghost" data-notify>Melding op dit toestel bij een nieuwe rit</button>`]);
   const mw = plan.mywhoosh;
   if (mw?.last_failure) c.push(["no", "×", `${esc(mw.last_failure.message)} Je kan FIT-bestanden nog altijd zelf toevoegen. Een nieuwe versie van de endpoints lost dit meestal op.`]);
+  else if (mw?.busy) c.push(["ok", "·", "MyWhoosh is in gebruik op een ander toestel, waarschijnlijk omdat je rijdt. Je rit wordt opgehaald zodra je klaar bent; tot dan wordt het elke 20 minuten opnieuw geprobeerd."]);
   const noLoad = plan.rows.filter(r => r.verify === "no_load").length;
   if (noLoad) c.push(["wn", "!", `${noLoad} geüploade ${noLoad === 1 ? "rit telt" : "ritten tellen"} niet mee voor je trainingsbelasting in Garmin`]);
   const unver = plan.rows.filter(r => r.state === "unverified").length;

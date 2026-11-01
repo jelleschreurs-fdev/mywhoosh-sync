@@ -148,3 +148,54 @@ def test_fetch_new_downloads_only_unknown_and_valid(mc, tmp_path):
         f.unlink()
     assert mc.fetch_new(t1 - timedelta(days=1), [t1], client=mc.Client(opener=fake)) == []
     assert mc.status()["last_failure"]["step"] == "download"
+
+
+class BusyMyWhoosh(FakeMyWhoosh):
+    """MyWhoosh weigert de login zolang je op een ander toestel rijdt."""
+    busy = True
+
+    def __call__(self, req, timeout=30):
+        if self.routes.get(req.full_url) == "login" and self.busy:
+            self.calls.append(req.full_url)
+            return Resp(json.dumps({"Success": False, "Message": "You are already logged in from another device."}).encode())
+        return super().__call__(req, timeout)
+
+
+def test_busy_login_is_not_a_failure_and_does_not_try_other_endpoints(mc, tmp_path):
+    fake = BusyMyWhoosh([], b"")
+    c = mc.Client(opener=fake)
+    with pytest.raises(mc.MyWhooshBusy) as e:
+        c.login(force=True)
+    assert "rijdt" in str(e.value)
+    assert len([u for u in fake.calls if "login" in u]) == 1          # niet doordrukken op andere endpoints
+    st = mc.status()
+    assert st["last_failure"] is None and st["busy"]                  # geen rode fout, wel "in gebruik"
+    fake.busy = False
+    c.login(force=True)
+    assert mc.status()["busy"] is None                                # na je rit weer gewoon
+
+
+def test_saved_token_is_reused_for_days_not_hours(mc, tmp_path):
+    import time
+    mc._save_private(mc.TOKEN_FILE, {"token": "oud", "whoosh_id": "w1", "ts": time.time() - 3 * 86400})
+    fake = BusyMyWhoosh([], b"")                                      # inloggen zou nu falen
+    c = mc.Client(opener=fake)
+    c.login()
+    assert c.token == "oud" and not fake.calls                        # geen nieuwe login nodig
+
+
+def test_legacy_busy_failure_is_cleared(mc, tmp_path):
+    st = mc._load(mc.STATE, {})
+    st["last_failure"] = {"step": "login", "message": "Inloggen bij MyWhoosh lukt niet meer. Laatste fout: x: You are already logged in from another device."}
+    mc._save_private(mc.STATE, st)
+    assert mc.status()["last_failure"] is None
+
+
+def test_autorun_treats_busy_as_retry_not_error(mc, tmp_path, monkeypatch):
+    from m2g import autorun
+    importlib.reload(autorun)
+    def busy(*a, **k):
+        raise mc.MyWhooshBusy("in gebruik")
+    monkeypatch.setattr(mc, "fetch_new", busy)
+    res = autorun.cycle(auto_upload=False)
+    assert res["busy"] and res["error"] is None

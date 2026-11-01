@@ -47,11 +47,15 @@ def upload_new(days=14, backend=None, ledger=None):
 def cycle(days=14, auto_upload=False, backend=None, ledger=None):
     """Eén controle. Geeft een samenvatting voor de meldingen."""
     from . import mywhoosh_cloud as mc
-    out = {"found": [], "uploaded": [], "error": None}
+    out = {"found": [], "uploaded": [], "error": None, "busy": False}
     try:
         out["found"] = fetch(days)
         if out["found"]:
             log.info("MyWhoosh: %d nieuwe rit(ten) gevonden", len(out["found"]))
+    except mc.MyWhooshBusy as e:
+        # je rijdt: geen fout, gewoon straks opnieuw (zie BUSY_RETRY in de server)
+        out["busy"] = True
+        log.info("MyWhoosh: %s", e)
     except mc.MyWhooshError as e:
         out["error"] = f"{e}"
         log.error("MyWhoosh (%s): %s", e.step, e)

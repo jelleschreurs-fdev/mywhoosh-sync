@@ -58,12 +58,29 @@ CLOUD_DIR = paths.HOME / "cloud"
 UA = "MyWhoosh/5 (Android)"
 
 
+# MyWhoosh laat maar één sessie tegelijk toe. Rijd je, dan weigert de login met deze boodschap.
+BUSY_HINTS = ("already logged in", "another device")
+# Een bewaard token hergebruiken tot MyWhoosh het weigert (401), zodat we zelden opnieuw inloggen.
+TOKEN_MAX_AGE = 30 * 86400
+
+
+class _Busy(Exception):
+    """Intern: de login botst met een actieve sessie. Geen endpointfout, dus niet de volgende proberen."""
+
+
 class MyWhooshError(Exception):
     """Fout met de stap erbij (login, list, download), zodat de UI kan zeggen wat brak."""
 
     def __init__(self, step, message, tried=None):
         super().__init__(message)
         self.step, self.tried = step, tried or []
+
+
+class MyWhooshBusy(MyWhooshError):
+    """MyWhoosh is in gebruik op een ander toestel (meestal: je rijdt). Geen storing: later opnieuw proberen."""
+
+    def __init__(self, message):
+        super().__init__("login", message)
 
 
 # ---------- opslag ----------
@@ -276,7 +293,7 @@ class Client:
     def login(self, force=False):
         if not force:
             tok = _load(TOKEN_FILE, {})
-            if tok.get("token") and time.time() - tok.get("ts", 0) < 6 * 3600:
+            if tok.get("token") and time.time() - tok.get("ts", 0) < TOKEN_MAX_AGE:
                 self.token, self.whoosh_id = tok["token"], tok.get("whoosh_id")
                 return
         creds = read_credentials()
@@ -292,12 +309,24 @@ class Client:
                 return None
             token = data.get("AccessToken") or data.get("accessToken") or data.get("token")
             if not token:
-                if data.get("Success") is False and data.get("Message"):
-                    raise ValueError(data["Message"])
+                msg = str(data.get("Message") or "")
+                if any(h in msg.lower() for h in BUSY_HINTS):
+                    raise _Busy(msg)
+                if data.get("Success") is False and msg:
+                    raise ValueError(msg)
                 return None
             return token, data.get("WhooshId") or data.get("whooshId") or data.get("userId")
 
-        self.token, self.whoosh_id = self._try_step("login", call)
+        try:
+            self.token, self.whoosh_id = self._try_step("login", call)
+        except _Busy as e:
+            # Niet doordrukken: een nieuwe login zou je rit op het andere toestel kunnen onderbreken.
+            self.ad.state["busy_at"] = datetime.now().isoformat(timespec="seconds")
+            _save_private(STATE, self.ad.state)
+            raise MyWhooshBusy("MyWhoosh is in gebruik op een ander toestel, waarschijnlijk omdat je nu rijdt. "
+                               "De rit wordt opgehaald zodra je klaar bent.") from e
+        if self.ad.state.pop("busy_at", None) is not None:
+            _save_private(STATE, self.ad.state)
         _save_private(TOKEN_FILE, {"token": self.token, "whoosh_id": self.whoosh_id, "ts": time.time()})
 
     def _with_auth(self, fn):
@@ -403,11 +432,24 @@ def fetch_new(since: datetime, known_starts, client=None):
     return new
 
 
+def _recent(iso, hours=3):
+    try:
+        return datetime.now() - datetime.fromisoformat(iso) < timedelta(hours=hours)
+    except (TypeError, ValueError):
+        return False
+
+
 def status():
     st = _load(STATE, {})
+    lf = st.get("last_failure")
+    # oudere versies bewaarden "al ingelogd op een ander toestel" als storing; dat is het niet
+    if lf and any(h in (lf.get("message") or "").lower() for h in BUSY_HINTS):
+        st.pop("last_failure")
+        _save_private(STATE, st)
     return {
         "configured": bool(read_credentials()),
         "last_failure": st.get("last_failure"),
+        "busy": st.get("busy_at") if _recent(st.get("busy_at")) else None,
         "date_field": st.get("field_date"),
         "endpoints": {k: st.get("endpoint_" + k) for k in ("login", "list", "download")},
         "manifest": bool(os.environ.get("M2G_ENDPOINTS_URL")),

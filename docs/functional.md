@@ -37,6 +37,8 @@ The interface is one page (Dutch).
 
 - The app checks MyWhoosh every hour (`M2G_EVERY_HOURS`) and only shows something when there is a new ride.
 - `auto` (scheduled task) and `daemon` (Docker) fetch and upload only rides with no match at all in Garmin.
+- MyWhoosh allows one session at a time. While you ride on another device, its login answers "already logged in from another device". The tool treats that as *in use*, not as a failure: it never forces a login (that could interrupt your ride), shows a calm note instead of an error, and tries again every 20 minutes until the ride is finished.
+- A saved MyWhoosh token is reused until MyWhoosh rejects it (at most 30 days), so the tool rarely needs to log in at all.
 
 ### Load
 
