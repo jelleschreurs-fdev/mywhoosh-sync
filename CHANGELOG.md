@@ -2,6 +2,11 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.3 (2026-11-09)
+
+### Added
+- Readable local address: the app is also reachable at `http://<app name>.localhost:8787/` (for example `ridebase.localhost`). Browsers resolve `*.localhost` to the computer itself, so nothing opens to the network. The old `127.0.0.1` address keeps working.
+
 ## 0.2.2 (2026-11-01)
 
 ### Changed

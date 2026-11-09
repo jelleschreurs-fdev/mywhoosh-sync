@@ -280,6 +280,15 @@ def _background(every, auto_upload, first_delay):
         time.sleep(wait)
 
 
+def local_alias():
+    """Leesbaar adres zoals ridebase.localhost. Browsers sturen *.localhost altijd naar deze computer,
+    zonder hosts-bestand, dus dit opent niets naar buiten."""
+    name = "".join(c for c in APP_NAME.lower() if c.isalnum() or c == "-") or "app"
+    alias = f"{name}.localhost"
+    ALLOWED_HOSTS.add(alias)
+    return alias
+
+
 def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=False, first_delay=20):
     global STATE
     from . import envfile
@@ -295,8 +304,8 @@ def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=Fa
     bind = os.environ.get("M2G_BIND", "127.0.0.1")
     ALLOWED_HOSTS.update(h.strip().lower() for h in os.environ.get("M2G_ALLOWED_HOSTS", "").split(",") if h.strip())
     srv = ThreadingHTTPServer((bind, port), Handler)
-    url = f"http://127.0.0.1:{port}/"
-    print(f"{APP_NAME} draait op {url}  (Ctrl+C om te stoppen)")
+    url = f"http://{local_alias()}:{port}/"
+    print(f"{APP_NAME} draait op {url}  (ook http://127.0.0.1:{port}/, Ctrl+C om te stoppen)")
     if open_browser:
         webbrowser.open(url)
     try:

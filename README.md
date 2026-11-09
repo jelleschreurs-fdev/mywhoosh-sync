@@ -23,7 +23,7 @@ pipx install git+https://github.com/<you>/mywhoosh-sync
 mywhoosh-sync
 ```
 
-This opens the interface at http://127.0.0.1:8787. It only listens on your own computer.
+This opens the interface at http://mywhoosh-sync.localhost:8787 (or http://127.0.0.1:8787). It only listens on your own computer; browsers send every `*.localhost` name to the computer itself, so no hosts file is needed.
 
 ## Connecting Garmin
 

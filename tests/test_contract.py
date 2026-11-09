@@ -34,3 +34,12 @@ def test_garmin_read_api_for_gear():
 
 def test_cli_and_env():
     assert callable(cli.main) and callable(envfile.load)
+
+
+def test_local_alias_follows_app_name_and_is_allowed(monkeypatch):
+    from m2g import server
+    monkeypatch.setattr(server, "APP_NAME", "Ridebase")
+    monkeypatch.setattr(server, "ALLOWED_HOSTS", {"127.0.0.1"})
+    assert server.local_alias() == "ridebase.localhost"
+    assert "ridebase.localhost" in server.ALLOWED_HOSTS
+    assert "ridebase.example.com" not in server.ALLOWED_HOSTS
