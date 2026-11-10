@@ -2,6 +2,11 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.4 (2026-11-10)
+
+### Added
+- `mywhoosh-sync probe` (ook `ridebase probe`): inventaris voor de coach. Kijkt welke Garmin-gegevens bereikbaar zijn (trainingsstatus, gereedheid, HRV, VO2max, FTP, zones, agenda, gevoel per activiteit) en bewaart alleen veldnamen en aantallen, geen waarden. Uit je eigen ritten van de laatste 90 dagen: beste vermogens over 3, 7, 12 en 20 min en een CP-schatting. Rapport in `~/.mywhoosh-sync/probe.json`.
+
 ## 0.2.3 (2026-11-09)
 
 ### Added

@@ -136,6 +136,11 @@ def cmd_schedule(a):
         print(schedule.install(a.every))
 
 
+def cmd_probe(a):
+    from . import probe
+    print(probe.text(probe.run()))
+
+
 def cmd_status(a):
     for r in Ledger().all():
         print(f"{r['key']}  {r['status']:<13} {r['garmin_id'] or '':<12} {(r['detail'] or '')[:60]}")
@@ -189,6 +194,7 @@ def main(argv=None):
     sub.add_parser("key", help="Garmin Personal API-key instellen (lezen, officieel)")
     sub.add_parser("login", help="inloggen bij Garmin voor uploads (onofficieel)")
     sub.add_parser("status", help="ledger tonen")
+    sub.add_parser("probe", help="nakijken welke gegevens Garmin en je ritten leveren (voor de coach)")
     sub.add_parser("mywhoosh-login", help="MyWhoosh-account instellen voor automatisch ophalen")
     sub.add_parser("mywhoosh-test", help="inloggen bij MyWhoosh en je laatste ritten tonen")
     sc = sub.add_parser("schedule", help="geplande taak installeren, tonen of verwijderen")
@@ -212,7 +218,7 @@ def main(argv=None):
               every=getattr(a, "every", float(os.environ.get("M2G_EVERY_HOURS", 1))),
               auto_upload=os.environ.get("M2G_AUTO_UPLOAD", "0") == "1")
     else:
-        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status,
+        {"sync": cmd_sync, "key": cmd_key, "login": cmd_login, "device": cmd_device, "status": cmd_status, "probe": cmd_probe,
          "mywhoosh-login": cmd_mw_login, "mywhoosh-test": cmd_mw_test, "auto": cmd_auto, "daemon": cmd_daemon, "schedule": cmd_schedule, "watch": cmd_watch}[a.cmd](a)
 
 
