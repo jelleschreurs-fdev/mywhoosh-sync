@@ -64,3 +64,18 @@ def test_run_writes_report_with_rides(probe, tmp_path):
     assert rep["rides"]["rides"] == 1 and rep["rides"]["with_power"] == 1
     assert rep["rides"]["best_w"]["20 min"] >= 215
     assert probe.REPORT.exists() and "Garmin niet gekoppeld" in probe.text(rep)
+
+
+def test_both_garmin_sources_are_checked(probe):
+    class Up:
+        api = None
+        def connected(self):
+            return True
+    class Personal(FakeReader):
+        name = "personal_api"
+    class B:
+        reader, uploader = Personal(), Up()
+        def connected(self):
+            return True
+    readers = probe._readers(B())
+    assert [r.name for r in readers] == ["personal_api", "garmin_login"]

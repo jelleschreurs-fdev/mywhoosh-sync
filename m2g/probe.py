@@ -54,12 +54,27 @@ def garmin_checks(reader, today: date):
         ("VO2max", f"/metrics-service/metrics/maxmet/daily/{d}/{d}", None),
         ("FTP fietsen", "/biometric-service/biometric/latestFunctionalThresholdPower/CYCLING", None),
         ("Vermogenszones", "/biometric-service/powerZones", None),
-        ("Hartslagzones", "/biometric-service/heartRateZones", None),
+        ("Hartslagzones", "/biometric-service/heartRateZones/v2", None),
+        ("Activiteiten (velden)", "/activitylist-service/activities/search/activities", {"start": 0, "limit": 1}),
         ("Belastingsbalans", f"/metrics-service/metrics/trainingloadbalance/latest/{d}", None),
         ("Agenda deze maand", f"/calendar-service/year/{y}/month/{m0}", None),
     ]
     out = [_check(reader, n, p, q) for n, p, q in checks]
     out.append(_activity_feel(reader))
+    for c in out:
+        c["source"] = getattr(reader, "name", "?")
+    return out
+
+
+def _readers(backend):
+    """De officiële Personal API én de Garmin-login, als ze er allebei zijn: ze geven niet hetzelfde."""
+    from . import garmin
+    out = []
+    if backend and backend.reader and backend.connected():
+        out.append(backend.reader)
+    up = getattr(backend, "uploader", None)
+    if up is not None and getattr(up, "connected", lambda: False)() and not any(r.name == "garmin_login" for r in out):
+        out.append(garmin.LoginReader(up))
     return out
 
 
@@ -166,8 +181,9 @@ def run(backend=_AUTO, rides=None, today=None):
     today = today or date.today()
     backend = garmin.make_backend() if backend is _AUTO else backend
     report = {"date": today.isoformat(), "garmin_source": backend.name if backend else None}
-    if backend and backend.connected() and backend.reader:
-        report["garmin"] = garmin_checks(backend.reader, today)
+    readers = _readers(backend)
+    if readers:
+        report["garmin"] = [c for r in readers for c in garmin_checks(r, today)]
     else:
         report["garmin"] = []
         report["garmin_note"] = "Garmin niet gekoppeld; alleen eigen ritten nagekeken."
@@ -181,7 +197,11 @@ def run(backend=_AUTO, rides=None, today=None):
 def text(report):
     """Korte samenvatting voor de terminal."""
     lines = [f"Inventaris {report['date']} (Garmin via {report['garmin_source'] or 'niets'})", ""]
+    src = None
     for c in report["garmin"]:
+        if c.get("source") != src:
+            src = c.get("source")
+            lines.append(f" via {src}:")
         mark = "ja " if c["ok"] else "nee"
         extra = f" ({c['with_feel']}/{c['items']} met gevoel)" if "with_feel" in c else ""
         lines.append(f"  {mark}  {c['name']}{extra}" + (f"  [{c['error']}]" if c.get("error") else ""))

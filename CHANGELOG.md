@@ -2,6 +2,11 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.5 (2026-11-10)
+
+### Changed
+- `probe` kijkt nu bij de Personal API én de Garmin-login, en toont welke velden de activiteitenlijst levert.
+
 ## 0.2.4 (2026-11-10)
 
 ### Added
