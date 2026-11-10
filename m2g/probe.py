@@ -41,7 +41,7 @@ def _check(reader, name, path, params=None):
     except Exception as e:  # elke fout is een antwoord: deze bron is er (nog) niet
         return {"name": name, "ok": False, "error": f"{type(e).__name__}: {str(e)[:120]}"}
     keys = _keys(data)
-    return {"name": name, "ok": data not in (None, [], {}), "items": _count(data), "keys": keys[:80]}
+    return {"name": name, "ok": data not in (None, [], {}), "items": _count(data), "keys": keys[:300]}
 
 
 def garmin_checks(reader, today: date):

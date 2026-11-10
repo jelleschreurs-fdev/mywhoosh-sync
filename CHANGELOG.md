@@ -2,6 +2,12 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.6 (2026-11-10)
+
+### Added
+- Garmin activities keep their power curve (`power_best`, best average power per duration as Garmin stores it), unless the activity is excluded from power curve reports. Used to estimate critical power across all rides.
+- `probe` lists up to 300 field names per source instead of 80.
+
 ## 0.2.5 (2026-11-10)
 
 ### Changed

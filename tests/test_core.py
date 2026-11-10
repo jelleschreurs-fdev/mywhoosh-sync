@@ -324,3 +324,12 @@ def test_server_extension_hooks(env):
         assert json.loads(urllib.request.urlopen(req).read()) == {"a": 1}
     finally:
         srv.shutdown()
+
+
+def test_activity_keeps_power_curve_unless_excluded():
+    from m2g.garmin import activity_from_json
+    a = {"activityId": 1, "startTimeGMT": "2026-11-01 08:00:00", "maxAvgPower_300": 250, "maxAvgPower_1200": 220,
+         "maxAvgPower_1": 900, "maxAvgPower_x": 5, "maxAvgPower_600": None}
+    assert activity_from_json(a)["power_best"] == {300: 250, 1200: 220, 1: 900}
+    assert activity_from_json({**a, "excludeFromPowerCurveReports": True})["power_best"] is None
+    assert activity_from_json({"activityId": 2, "startTimeGMT": "2026-11-01 08:00:00"})["power_best"] is None

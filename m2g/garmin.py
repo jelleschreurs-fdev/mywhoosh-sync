@@ -57,6 +57,10 @@ def activity_from_json(a):
         "hr_zones_s": [a.get(f"hrTimeInZone_{i}") for i in range(1, 6)]
         if any(a.get(f"hrTimeInZone_{i}") for i in range(1, 6)) else None,
         "manufacturer": a.get("manufacturer"),
+        # beste gemiddelde vermogen per duur (s), zoals Garmin het per rit bewaart; voor de drempel (CP)
+        "power_best": None if a.get("excludeFromPowerCurveReports") else
+        ({int(k.split("_")[1]): v for k, v in a.items() if k.startswith("maxAvgPower_") and k.split("_")[1].isdigit() and v}
+         or None),
     }
 
 
