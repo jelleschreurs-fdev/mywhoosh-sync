@@ -12,7 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 from pathlib import Path
 
-from . import body, fitio, garmin, paths, plan
+from . import __version__, audit, body, fitio, garmin, paths, plan
 from .ledger import Ledger
 
 log = logging.getLogger("m2g")
@@ -53,6 +53,20 @@ EXTRA_GET = {}    # pad -> fn(handler, query: dict)
 EXTRA_POST = {}   # pad -> fn(handler, body: dict)
 FRONTEND = None   # fn(pad) -> (bytes, content-type) of None
 APP_NAME = "mywhoosh-sync"   # naam in de opstartmelding; Ridebase zet hier zijn eigen naam
+# Beveiligingskoppen op elk antwoord. Een app bovenop deze server mag CSP strenger zetten (Ridebase host zijn
+# lettertypes zelf en laat niets van buiten toe).
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+       "font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; "
+       "base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+MAX_BODY = 31 * 1024 * 1024   # grootste FIT-bestand (30 MB) plus marge; groter wordt geweigerd vóór het lezen
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -66,15 +80,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send(self, code, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body, default=str).encode()
+        self._status = code
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", CSP)
+        for k, v in SECURITY_HEADERS.items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(data)
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
+        if n > MAX_BODY:
+            raise ValueError("te groot")
         return self.rfile.read(n) if n else b""
 
     def _json(self):
@@ -86,6 +106,7 @@ class Handler(BaseHTTPRequestHandler):
     # -- routes --
     def do_GET(self):
         if not self._host_ok():
+            audit.record("denied", method="GET", path=urlparse(self.path).path, reason="host")
             return self._send(403, {"error": "Alleen lokaal bereikbaar."})
         u = urlparse(self.path)
         if FRONTEND and not u.path.startswith("/api/"):
@@ -127,8 +148,21 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         # Host-check tegen DNS-rebinding, eigen header tegen CSRF vanaf andere sites.
+        path = urlparse(self.path).path
         if not self._host_ok() or self.headers.get("X-M2G") != "1":
+            audit.record("denied", method="POST", path=path, reason="host" if not self._host_ok() else "csrf")
             return self._send(403, {"error": "Geweigerd."})
+        if int(self.headers.get("Content-Length") or 0) > MAX_BODY:
+            audit.record("denied", method="POST", path=path, reason="size")
+            return self._send(413, {"error": "Te groot."})
+        self._status = None
+        try:
+            return self._post()
+        finally:
+            # elke wijziging komt in het auditlog: welk pad en met welk resultaat, nooit de inhoud
+            audit.record("change", method="POST", path=path, status=self._status or 500)
+
+    def _post(self):
         u = urlparse(self.path)
         try:
             if u.path == "/api/execute":
@@ -304,6 +338,8 @@ def serve(port=8787, open_browser=True, prefer="auto", every=1.0, auto_upload=Fa
     bind = os.environ.get("M2G_BIND", "127.0.0.1")
     ALLOWED_HOSTS.update(h.strip().lower() for h in os.environ.get("M2G_ALLOWED_HOSTS", "").split(",") if h.strip())
     srv = ThreadingHTTPServer((bind, port), Handler)
+    audit.record("start", app=APP_NAME, version=__version__, detail=f"bind {bind}")
+    paths.harden_secrets()
     url = f"http://{local_alias()}:{port}/"
     print(f"{APP_NAME} draait op {url}  (ook http://127.0.0.1:{port}/, Ctrl+C om te stoppen)")
     if open_browser:

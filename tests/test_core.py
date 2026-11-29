@@ -333,3 +333,15 @@ def test_activity_keeps_power_curve_unless_excluded():
     assert activity_from_json(a)["power_best"] == {300: 250, 1200: 220, 1: 900}
     assert activity_from_json({**a, "excludeFromPowerCurveReports": True})["power_best"] is None
     assert activity_from_json({"activityId": 2, "startTimeGMT": "2026-11-01 08:00:00"})["power_best"] is None
+
+
+def test_streams_include_elevation_only_when_it_changes(tmp_path):
+    from datetime import datetime, timezone
+    from m2g import fitio
+    from make_fit import make_fit
+    f, g = tmp_path / "heuvel.fit", tmp_path / "vlak.fit"
+    make_fit(f, datetime(2026, 11, 1, 8, tzinfo=timezone.utc), minutes=20, climb=True)
+    make_fit(g, datetime(2026, 11, 1, 8, tzinfo=timezone.utc), minutes=20)
+    s = fitio.streams(fitio.read_fit(f))
+    assert len(s["alt"]) == len(s["t"]) and max(s["alt"]) - min(s["alt"]) > 40
+    assert fitio.streams(fitio.read_fit(g))["alt"] == []

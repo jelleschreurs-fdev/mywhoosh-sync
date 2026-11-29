@@ -8,7 +8,7 @@ from fit_tool.profile.profile_type import FileType, Manufacturer, Sport, SubSpor
 
 
 def make_fit(path, start: datetime, minutes=30, power=200, manufacturer=Manufacturer.DEVELOPMENT.value,
-             mywhoosh=False):
+             mywhoosh=False, climb=False):
     """mywhoosh=True bootst de echte MyWhoosh-bestanden na: fabrikant 331, product 3570,
     virtuele activiteit, virtuele GPS, geen toestelinfo."""
     if mywhoosh:
@@ -30,6 +30,8 @@ def make_fit(path, start: datetime, minutes=30, power=200, manufacturer=Manufact
             r.power = max(0, power + (i % 20) - 10)
         r.heart_rate = int(118 + 34 * (i % 900) / 900 + (12 if (i // 240) % 4 == 3 else 0))
         r.cadence = 90
+        if climb:
+            r.altitude = 40 + 60 * (1 - abs((i % 1200) - 600) / 600)  # heuvels van 60 m
         r.distance = i * 8.0
         if mywhoosh:
             r.position_lat = 51.2 + i * 1e-5

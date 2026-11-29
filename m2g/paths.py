@@ -44,3 +44,24 @@ def device_setting():
     v = (v or "").strip().lower().replace(" ", "").replace("_", "").replace("-", "") or None
     from .fitio import DEVICES
     return v if v in DEVICES else (f"onbekend:{v}" if v else None)
+
+
+SECRETS = (".env.local", "personal_token.json", "mywhoosh_token.json", "garmin_tokens")
+
+
+def harden_secrets():
+    """Inloggegevens en tokens alleen leesbaar voor de eigenaar (macOS/Linux). Op Windows staat de map in je
+    gebruikersprofiel en geldt de toegangslijst daarvan."""
+    if os.name == "nt":
+        return
+    for name in SECRETS:
+        p = HOME / name
+        try:
+            if p.is_dir():
+                p.chmod(0o700)
+                for f in p.iterdir():
+                    f.chmod(0o600)
+            elif p.exists():
+                p.chmod(0o600)
+        except OSError:
+            pass

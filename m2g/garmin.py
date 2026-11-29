@@ -57,6 +57,15 @@ def activity_from_json(a):
         "hr_zones_s": [a.get(f"hrTimeInZone_{i}") for i in range(1, 6)]
         if any(a.get(f"hrTimeInZone_{i}") for i in range(1, 6)) else None,
         "manufacturer": a.get("manufacturer"),
+        # extra kerncijfers voor de detailweergave (allemaal optioneel: niet elk toestel meet alles)
+        "moving_s": a.get("movingDuration"),
+        "avg_speed": a.get("averageSpeed"),          # m/s
+        "max_speed": a.get("maxSpeed"),
+        "elev_gain": a.get("elevationGain"),
+        "max_hr": a.get("maxHR"),
+        "cadence": a.get("averageRunningCadenceInStepsPerMinute") or a.get("averageBikingCadenceInRevPerMinute"),
+        "calories": a.get("calories"),
+        "stride_m": round(a["avgStrideLength"] / 100, 2) if a.get("avgStrideLength") else None,
         # beste gemiddelde vermogen per duur (s), zoals Garmin het per rit bewaart; voor de drempel (CP)
         "power_best": None if a.get("excludeFromPowerCurveReports") else
         ({int(k.split("_")[1]): v for k, v in a.items() if k.startswith("maxAvgPower_") and k.split("_")[1].isdigit() and v}
@@ -109,23 +118,74 @@ def weather_from_json(w):
             "wind_kmh": round(wind * 1.609) if isinstance(wind, (int, float)) else None}
 
 
+def split_from_json(x):
+    return {"distance_m": x.get("distance"), "duration_s": x.get("duration"), "moving_s": x.get("movingDuration"),
+            "avg_speed": x.get("averageSpeed"), "avg_hr": x.get("averageHR"), "max_hr": x.get("maxHR"),
+            "elev_gain": x.get("elevationGain"), "elev_loss": x.get("elevationLoss"),
+            "cadence": x.get("averageRunCadence") or x.get("averageBikeCadence"), "avg_power": x.get("averagePower")}
+
+
+DETAIL_KEYS = {"t": ("sumElapsedDuration", "sumDuration"), "dist": ("sumDistance",), "hr": ("directHeartRate",),
+               "speed": ("directSpeed", "directGradeAdjustedSpeed"), "alt": ("directElevation",),
+               "cad": ("directDoubleCadence", "directRunCadence", "directBikeCadence"), "power": ("directPower",)}
+
+
+def details_from_json(data, points=300):
+    """Tijdreeks van een activiteit (Garmin 'details'), teruggebracht tot hooguit `points` gemiddelden.
+    Elke reeks is een lijst even lang als `t`; ontbrekende metingen zijn None. Lege reeksen vallen weg."""
+    desc = {d.get("key"): d.get("metricsIndex") for d in (data or {}).get("metricDescriptors") or []}
+    rows = [x.get("metrics") or [] for x in (data or {}).get("activityDetailMetrics") or []]
+    if not rows:
+        return None
+    cols = {}
+    for k, names in DETAIL_KEYS.items():
+        i = next((desc[n] for n in names if n in desc), None)
+        if i is not None:
+            cols[k] = [r[i] if i < len(r) and isinstance(r[i], (int, float)) else None for r in rows]
+    if "t" not in cols:
+        return None
+    n = len(rows)
+    size = max(1, -(-n // points))
+    out = {}
+    for k, vals in cols.items():
+        agg = []
+        for a in range(0, n, size):
+            chunk = [v for v in vals[a:a + size] if v is not None]
+            if k in ("t", "dist"):
+                agg.append(chunk[-1] if chunk else None)
+            else:
+                agg.append(round(sum(chunk) / len(chunk), 3) if chunk else None)
+        if any(v is not None for v in agg):
+            out[k] = agg
+    return out
+
+
 class GearApi:
     """Fietsen in Garmin, welke activiteiten aan welke fiets hangen, en het weer per activiteit."""
 
     def _raw(self, path, params=None):
         raise NotImplementedError
 
-    def bike_gear(self):
+    def _gear(self, want, fallback):
         data = self._raw("/gear-service/gear/v2/list", {"start": 0, "limit": 50}) or []
         items = data if isinstance(data, list) else (data.get("gearList") or data.get("items") or data.get("gear") or [])
         out = []
         for g in items:
             kind = str(g.get("gearTypeName") or g.get("gearType") or g.get("gearTypeKey") or "").lower()
-            if kind and "bike" not in kind:
+            if kind and want not in kind:
+                continue
+            if not kind and want != "bike":
                 continue
             out.append({"uuid": g.get("uuid") or g.get("gearUuid"), "status": g.get("gearStatusName") or g.get("status"),
-                        "name": g.get("displayName") or g.get("customMakeModel") or g.get("gearModelName") or "Fiets"})
+                        "name": g.get("displayName") or g.get("customMakeModel") or g.get("gearModelName") or fallback,
+                        "max_km": round(g["maximumMeters"] / 1000) if g.get("maximumMeters") else None})
         return [g for g in out if g["uuid"]]
+
+    def bike_gear(self):
+        return self._gear("bike", "Fiets")
+
+    def shoe_gear(self):
+        return self._gear("shoe", "Schoen")
 
     def gear_activity_ids(self, uuid):
         last = None
@@ -136,6 +196,16 @@ class GearApi:
             except Exception as e:
                 last = e
         raise last
+
+    def activity_splits(self, activity_id):
+        """Rondes van de activiteit zoals het toestel ze opnam (bij lopen standaard per km)."""
+        data = self._raw(f"/activity-service/activity/{activity_id}/splits") or {}
+        return [split_from_json(x) for x in (data.get("lapDTOs") or [])]
+
+    def activity_details(self, activity_id):
+        """Verloop van de activiteit (hartslag, snelheid, hoogte, cadans) als korte tijdreeks."""
+        return details_from_json(self._raw(f"/activity-service/activity/{activity_id}/details",
+                                           {"maxChartSize": 2000, "maxPolylineSize": 0}))
 
     def activity_weather(self, activity_id):
         return weather_from_json(self._raw(f"/activity-service/activity/{activity_id}/weather"))

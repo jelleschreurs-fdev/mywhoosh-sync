@@ -2,6 +2,35 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.11 (2026-11-15)
+
+### Security
+- Audit log (`audit.log` in the data folder): server start, every POST (path and result) and every refused request (wrong host, missing CSRF header, too large). Technical fields only, never request content or personal data. Each line carries the hash of the previous one; `audit.verify()` finds the first altered or removed line.
+- Security headers on every response: Content-Security-Policy (overridable through `server.CSP`), `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy`.
+- POST bodies above 31 MB are refused before reading (was: read first, then refused).
+- On macOS/Linux, credential and token files are made owner-only at start.
+
+## 0.2.10 (2026-11-15)
+
+### Added
+- `activity_details(id)` on the Garmin readers and `details_from_json()`: the activity's time series (heart rate, speed, elevation, cadence, power, distance), averaged down to at most 300 points.
+
+## 0.2.9 (2026-11-15)
+
+### Added
+- More per-activity numbers from Garmin's activity list: moving time, average and max speed, elevation gain, max heart rate, cadence, calories and stride length.
+- `activity_splits(id)` on the Garmin readers: laps as recorded by the device (per km for runs by default).
+
+## 0.2.8 (2026-11-10)
+
+### Added
+- `shoe_gear()` on the Garmin readers: running shoes from Garmin gear, with Garmin's own distance limit when set. `bike_gear()` shares the same code.
+
+## 0.2.7 (2026-11-10)
+
+### Added
+- Ride streams (`/api/ride`) include an elevation profile (`alt`) when the ride had real elevation changes; flat trainer rides keep an empty list.
+
 ## 0.2.6 (2026-11-10)
 
 ### Added

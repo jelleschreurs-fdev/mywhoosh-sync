@@ -189,26 +189,35 @@ def write_plain(path: Path, out: Path) -> None:
 
 
 def streams(fit: FitFile, points: int = 160) -> dict:
-    """Vermogen, hartslag en cadans per tijdsvak (gemiddelde), voor de ritgrafiek."""
+    """Vermogen, hartslag, cadans en hoogte per tijdsvak (gemiddelde), voor de ritgrafiek."""
     rows = []
     for r in fit.records:
         m = r.message
         if isinstance(m, RecordMessage) and m.timestamp is not None:
-            rows.append((to_dt(m.timestamp).timestamp(), m.power, m.heart_rate, m.cadence))
+            alt = getattr(m, "enhanced_altitude", None)
+            if alt is None:
+                alt = getattr(m, "altitude", None)
+            rows.append((to_dt(m.timestamp).timestamp(), m.power, m.heart_rate, m.cadence, alt))
     if not rows:
-        return {"t": [], "power": [], "hr": [], "cadence": []}
+        return {"t": [], "power": [], "hr": [], "cadence": [], "alt": []}
     t0, t1 = rows[0][0], rows[-1][0]
     span = max(t1 - t0, 1)
     n = min(points, len(rows))
-    buckets = [[[], [], []] for _ in range(n)]
-    for t, p, h, c in rows:
+    buckets = [[[], [], [], []] for _ in range(n)]
+    for t, p, h, c, a in rows:
         i = min(int((t - t0) / span * n), n - 1)
-        for j, v in enumerate((p, h, c)):
+        for j, v in enumerate((p, h, c, a)):
             if v is not None:
                 buckets[i][j].append(v)
     mean = lambda v: round(sum(v) / len(v)) if v else None
+    alt = [mean(b[3]) for b in buckets]
+    # zonder echte hoogteverschillen (vlakke trainer, ontbrekend veld) geen hoogteprofiel
+    real = [a for a in alt if a is not None]
+    if len(real) < 2 or max(real) - min(real) < 3:
+        alt = []
     return {"t": [round(span * i / n) for i in range(n)],
             "power": [mean(b[0]) for b in buckets],
             "hr": [mean(b[1]) for b in buckets],
             "cadence": [mean(b[2]) for b in buckets],
-            "hr_samples": [h for _, _, h, _ in rows if h]}
+            "alt": alt,
+            "hr_samples": [h for _, _, h, _, _ in rows if h]}
