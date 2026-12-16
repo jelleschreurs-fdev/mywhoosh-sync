@@ -1,6 +1,6 @@
 # Threat map: mywhoosh-sync
 
-Last updated: 2026-12-14 · Reason: start of the fixed set
+Last updated: 2026-12-16 · Reason: manifest fix (0.2.12)
 
 ```mermaid
 flowchart LR
@@ -19,7 +19,7 @@ Highest-value assets: Garmin and MyWhoosh credentials and tokens, the Garmin acc
 
 | # | Threat (STRIDE) | Where | Likelihood | Impact | Mitigation | State |
 |---|---|---|---|---|---|---|
-| T1 | Tampered manifest redirects the MyWhoosh login to another host (S, I) | `M2G_ENDPOINTS_URL` | low | high | Only `https://` accepted; host allowlist `*.mywhoosh.com` | present / **open** |
+| T1 | Tampered manifest redirects the MyWhoosh login to another host (S, I) | `M2G_ENDPOINTS_URL` | low | high | Only `https://*.mywhoosh.com` accepted, no credentials in the URL (0.2.12) | present |
 | T2 | Token theft from disk (I) | `garmin_tokens/`, token files | medium | high | Owner-only modes; OS keychain | present / **open** |
 | T3 | Someone on the home network uploads or changes settings (S, T) | `M2G_ALLOWED_HOSTS` set | low | high | Localhost by default; README warning | present |
 | T4 | Garmin blocks the account because of the unofficial login (D) | Upload | medium [Likely] | medium | Reading via the official API; manual `to_upload/` fallback | present |

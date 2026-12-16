@@ -21,6 +21,7 @@ import base64
 import os
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -259,6 +260,16 @@ class Client:
             c = list(self._fetch_manifest().get(step, [])) + c
         return self.ad.order("endpoint_" + step, c)
 
+    @staticmethod
+    def _mywhoosh_url(u):
+        """Alleen https naar mywhoosh.com of een subdomein: een gemanipuleerd manifest mag de login nergens anders heen sturen."""
+        if not isinstance(u, str):
+            return False
+        p = urllib.parse.urlsplit(u)
+        host = (p.hostname or "").lower()
+        return (p.scheme == "https" and not p.username and not p.password
+                and (host == "mywhoosh.com" or host.endswith(".mywhoosh.com")))
+
     def _fetch_manifest(self):
         if self._manifest is not None:
             return self._manifest
@@ -270,8 +281,11 @@ class Client:
                             timeout=15) as r:
                 data = json.loads(r.read())
             if isinstance(data, dict):
-                self._manifest = {k: [u for u in v if isinstance(u, str) and u.startswith("https://")]
+                self._manifest = {k: [u for u in v if self._mywhoosh_url(u)]
                                   for k, v in data.items() if isinstance(v, list)}
+                dropped = sum(1 for v in data.values() if isinstance(v, list) for u in v if not self._mywhoosh_url(u))
+                if dropped:
+                    log.warning("MyWhoosh: %d endpoint(s) in het manifest genegeerd (geen https://*.mywhoosh.com)", dropped)
                 log.info("MyWhoosh: endpoint-manifest geladen (%s)", ", ".join(self._manifest))
         except Exception as e:
             log.warning("MyWhoosh: manifest niet bereikbaar: %s", e)

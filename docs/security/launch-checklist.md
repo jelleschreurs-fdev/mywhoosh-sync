@@ -1,6 +1,6 @@
 # Launch checklist: mywhoosh-sync
 
-Last updated: 2026-12-14 · Reason: start of the fixed set
+Last updated: 2026-12-16 · Reason: manifest fix (0.2.12)
 
 "Launch" here means a release (new tag, new package). The tool is not meant to be hosted for others; a hosted version would need a new threat map first.
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-14 · Reason: start of the fixed set
 - [x] Binds to `127.0.0.1` by default; Docker publishes on `127.0.0.1`
 - [x] Host check and `X-M2G` header on POST
 - [x] Security headers on every response
-- [ ] **[blocking]** Manifest host allowlist `*.mywhoosh.com` (T1)
+- [x] Manifest host allowlist `*.mywhoosh.com` (T1, 0.2.12)
 - [ ] Strict CSP for the standalone page (T8)
 - [ ] Tokens in the OS keychain (T2)
 

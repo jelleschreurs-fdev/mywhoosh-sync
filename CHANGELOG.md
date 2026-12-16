@@ -2,6 +2,12 @@
 
 Versions follow `0.minor.patch`. While below 1.0, a minor bump can break the extension contract ([ADR 0001](docs/adr/0001-separate-repos-with-hooks.md)).
 
+## 0.2.12 (2026-12-16)
+
+### Security
+- The online endpoint manifest (`M2G_ENDPOINTS_URL`) only accepts `https://` URLs on `mywhoosh.com` or a subdomain, without credentials in the URL. Before, any `https://` URL was accepted, so a tampered manifest could send the MyWhoosh login elsewhere. Ignored entries are logged.
+- Fixed set of security docs in `docs/security/`.
+
 ## 0.2.11 (2026-11-15)
 
 ### Security

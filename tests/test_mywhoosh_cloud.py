@@ -124,6 +124,15 @@ def test_manifest_heals_broken_api(mc, tmp_path, monkeypatch):
     assert mc.status()["last_failure"] is None
 
 
+def test_manifest_only_allows_mywhoosh_hosts(mc):
+    fake = FakeMyWhoosh([], b"")
+    fake.manifest = {"login": ["https://evil.example/login", "https://mywhoosh.com.evil.example/x",
+                               "http://services.mywhoosh.com/x", "https://user:pw@services.mywhoosh.com/x",
+                               "https://services.mywhoosh.com/v9/login"]}
+    c = mc.Client(opener=fake, manifest_url="https://example.test/endpoints.json")
+    assert c._fetch_manifest() == {"login": ["https://services.mywhoosh.com/v9/login"]}
+
+
 def test_everything_broken_gives_clear_error(mc, tmp_path):
     old_list = "https://service14.mywhoosh.com/v2/rider/profile/activities"
     c = mc.Client(opener=FakeMyWhoosh([], b"", dead=[old_list]))
