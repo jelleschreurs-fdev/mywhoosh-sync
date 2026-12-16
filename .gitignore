@@ -13,3 +13,14 @@ ledger.db
 .env.local
 task.xml
 data/
+
+# Sleutels en geheimen: nooit in de repo (security-rules S1)
+*.p8
+*.pem
+*.key
+*.pfx
+*.p12
+.env.*
+!.env.example
+*.db
+*.sqlite

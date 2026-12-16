@@ -1,0 +1,25 @@
+#!/bin/sh
+# Blokkeert een commit met geheimen of gevoelige bestanden. Eenmalig activeren: git config core.hooksPath .githooks
+# Werkt zonder extra software (ook in Git for Windows). Op GitHub controleert gitleaks daarna nog eens.
+fail=0
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+for f in $files; do
+  case "$f" in
+    *.env.example) ;;
+    .env|*/.env|*.env.local|*/.env.*|.env.*|*.p8|*.pem|*.key|*.pfx|*.p12|*.fit|*.FIT|*.db|*.sqlite|*token*.json|*garmin_tokens*)
+      echo "GEBLOKKEERD: gevoelig bestand: $f"; fail=1 ;;
+  esac
+done
+# toegevoegde regels: privésleutels, bekende tokenvormen, ingevulde wachtwoorden of sleutels
+added=$(git diff --cached -U0 --diff-filter=ACMR | grep '^+' | grep -v '^+++')
+if printf '%s\n' "$added" | grep -E -q 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.'; then
+  echo "GEBLOKKEERD: een privésleutel of token in de wijziging."; fail=1
+fi
+if printf '%s\n' "$added" | grep -E -i -q '(PASSWORD|PASSWD|SECRET|API_KEY|CLIENT_SECRET|PRIVATE_KEY)[A-Z_]*[[:space:]]*[=:][[:space:]]*["'"'"']?[^[:space:]"'"'"'$<{]{6,}'; then
+  echo "GEBLOKKEERD: een ingevuld wachtwoord of geheim (KEY=waarde)."; fail=1
+fi
+if [ $fail -ne 0 ]; then
+  echo "Haal het uit de commit (git restore --staged <bestand>) en zet geheimen in .env."
+  exit 1
+fi
+exit 0

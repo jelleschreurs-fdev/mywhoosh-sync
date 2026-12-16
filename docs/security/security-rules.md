@@ -1,12 +1,12 @@
 # Security rules: mywhoosh-sync
 
-Last updated: 2026-12-16 · Reason: manifest fix (0.2.12)
+Last updated: 2026-12-16 · Reason: secret protection
 
 Rules for the base server and the sync. Ridebase builds on this server and adds its own rules in its repository (`docs/security/security-rules.md`). The SOC 2 overview for both lives in Ridebase (`docs/security/soc2.md`).
 
 | # | Rule | Why | How to test |
 |---|---|---|---|
-| S1 | Credentials only in `.env` / `.env.local` or the data directory, never in the repo, logs or fixtures | The repo is public | `.gitignore`; check history before every push |
+| S1 | Credentials only in `.env` / `.env.local` or the data directory, never in the repo, logs or fixtures | The repo is public | Three layers: `.gitignore` (also `*.p8`, `*.pem`, `.env.*`), pre-commit hook `.githooks/pre-commit` blocking sensitive files and filled-in secrets, and gitleaks on GitHub on every push (`.github/workflows/secrets.yml`). History scanned 2026-12-16: clean |
 | S2 | Token files readable by the owner only (`paths.harden_secrets`, macOS/Linux) | Tokens give access to the Garmin account | `tests/test_core.py` |
 | S3 | Server binds to `127.0.0.1` by default (`M2G_BIND`) | Nothing reachable from the network | Default in `server.py`; no test on the default yet (**open**) |
 | S4 | Every request checks `Host` against `ALLOWED_HOSTS` | Blocks DNS rebinding | Request with a foreign `Host` → 403 |
