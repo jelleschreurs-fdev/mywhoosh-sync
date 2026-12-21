@@ -15,8 +15,15 @@ added=$(git diff --cached -U0 --diff-filter=ACMR | grep '^+' | grep -v '^+++')
 if printf '%s\n' "$added" | grep -E -q 'BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9_-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.eyJ[A-Za-z0-9_-]{15,}\.'; then
   echo "GEBLOKKEERD: een privésleutel of token in de wijziging."; fail=1
 fi
-if printf '%s\n' "$added" | grep -E -i -q '(PASSWORD|PASSWD|SECRET|API_KEY|CLIENT_SECRET|PRIVATE_KEY)[A-Z_]*[[:space:]]*[=:][[:space:]]*["'"'"']?[^[:space:]"'"'"'$<{]{6,}'; then
-  echo "GEBLOKKEERD: een ingevuld wachtwoord of geheim (KEY=waarde)."; fail=1
+# ingevulde geheimen: KEY=waarde in env-stijl (hoofdletters), of een geheim als letterlijke tekst tussen aanhalingstekens.
+# Code die een variabele doorgeeft (password: form.pw) of ${VAR} gebruikt, gaat wel door.
+if printf '%s\n' "$added" | grep -E -q '(^|[^A-Za-z0-9_])[A-Z0-9_]*(PASSWORD|PASSWD|SECRET|API_KEY|APIKEY|PRIVATE_KEY|ACCESS_KEY)[A-Z0-9_]*=[^[:space:]$<{"'"'"']{6,}' \
+  || printf '%s\n' "$added" | grep -E -i -q '(password|passwd|secret|api_key|apikey|private_key|access_key)[a-z0-9_]*["'"'"']?[[:space:]]*[=:][[:space:]]*["'"'"'][^"'"'"'$<{[:space:]]{6,}["'"'"']'; then
+  echo "GEBLOKKEERD: een ingevuld wachtwoord of geheim."; fail=1
+fi
+# wachtwoord in een verbindings-URL (gebruiker:wachtwoord@host); placeholders in hoofdletters (WACHTWOORD) mogen
+if printf '%s\n' "$added" | grep -E -o '://[^/[:space:]:@]+:[^@[:space:]$<{/]{6,}@' | grep -v -E -q ':[A-Z_]+@$'; then
+  echo "GEBLOKKEERD: een wachtwoord in een verbindings-URL."; fail=1
 fi
 if [ $fail -ne 0 ]; then
   echo "Haal het uit de commit (git restore --staged <bestand>) en zet geheimen in .env."
