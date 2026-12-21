@@ -22,5 +22,6 @@ data/
 *.p12
 .env.*
 !.env.example
+!*.example
 *.db
 *.sqlite

@@ -5,7 +5,7 @@ fail=0
 files=$(git diff --cached --name-only --diff-filter=ACMR)
 for f in $files; do
   case "$f" in
-    *.env.example) ;;
+    *.example) ;;
     .env|*/.env|*.env.local|*/.env.*|.env.*|*.p8|*.pem|*.key|*.pfx|*.p12|*.fit|*.FIT|*.db|*.sqlite|*token*.json|*garmin_tokens*)
       echo "GEBLOKKEERD: gevoelig bestand: $f"; fail=1 ;;
   esac
